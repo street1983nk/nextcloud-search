@@ -3212,8 +3212,21 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # The recipe over the working tree gave 9af19b73, and the independent pipeline of find, sort,
 # sed (CRLF to LF) and sha256sum over the same tree gave 9af19b73 as well; the recipe over
 # e393e565, the last commit before this change, gave 41604aec with 83 files (positive control).
+#
+# Moved on 2026-11-15 by issue #53, the Chinese chain and body_zh: config.py
+# raises SCHEMA_VERSION to 4 and adds zh to SUPPORTED_LANGUAGES,
+# STEMMERLESS_LANGUAGES and the new SCANNERLESS_LANGUAGES, main.py counts a
+# scannerless code as uncovered, index/analyzer.py brings chinese_analyzer,
+# index/schema.py and index/open.py the field and its registration,
+# store/repo.py and api/resources.py the steps and the generation of schema 4,
+# query/rewrite.py the weight of zh and index/rebuild.py the measured growth
+# beside GROWTH_PER_LANGUAGE. No file came or went, so PACKAGE_FILES_TODAY
+# stays at 83. The PHP pair does not move. Recomputed independently with find,
+# sort, sed and sha256sum over the CRLF normalised tree: 3ee096af... both ways,
+# and the same pipeline over git archive HEAD before the step gave 9af19b73...
+# (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "9af19b73398c14224c616db324c4f498302b66af44dce7060da6e6d7ab5449df"
+PACKAGE_TREE_HASH_TODAY = "3ee096af06d138739c2165502ac45eb055714687297f26aa4d3230aa6bbc8a79"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
