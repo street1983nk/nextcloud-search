@@ -3225,8 +3225,16 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # sort, sed and sha256sum over the CRLF normalised tree: 3ee096af... both ways,
 # and the same pipeline over git archive HEAD before the step gave 9af19b73...
 # (positive control).
+#
+# Moved on 2026-11-15 by the variants of 臺 and 台 (issue #53): query/rewrite.py
+# adds HAN_VARIANTS and han_variants to the token rewrite of the umlaut, and
+# index/analyzer.py names it in the docstring of chinese_analyzer. No file came
+# or went, so PACKAGE_FILES_TODAY stays at 83. The PHP pair does not move.
+# Recomputed independently with find, sort, sed and sha256sum over the CRLF
+# normalised tree: cdc730bb... both ways, and the same pipeline over the tree
+# of the step before gave 3ee096af... (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "3ee096af06d138739c2165502ac45eb055714687297f26aa4d3230aa6bbc8a79"
+PACKAGE_TREE_HASH_TODAY = "cdc730bb0ad42710c17b5769034236f9375e001c0b80ed9c17d308680c6d7e87"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
