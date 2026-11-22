@@ -3241,8 +3241,16 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # sha256sum over the CRLF normalised tree: e6ee5d15... both ways, and the same
 # pipeline over git archive HEAD before the step gave cdc730bb... (positive
 # control).
+#
+# Moved on 2026-11-23 by the repair of the Han variants (issue #53):
+# query/rewrite.py parses a line once more without them when the variants are
+# what makes the parser answer every document. No file came or went, so
+# PACKAGE_FILES_TODAY stays at 83. The PHP pair does not move. Recomputed
+# independently with find, sort, sed and sha256sum over the CRLF normalised
+# tree: 1701747e... both ways, and the same pipeline over git archive HEAD
+# before the step gave e6ee5d15... (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "e6ee5d154fa0340fec13142ff5acf70bfafd897c96d478b0d21804a788eea5ad"
+PACKAGE_TREE_HASH_TODAY = "1701747e46e13253631117c48473b01eea45f9a94017c6088d69058757f768a7"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
