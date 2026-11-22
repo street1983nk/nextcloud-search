@@ -3233,8 +3233,16 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # Recomputed independently with find, sort, sed and sha256sum over the CRLF
 # normalised tree: cdc730bb... both ways, and the same pipeline over the tree
 # of the step before gave 3ee096af... (positive control).
+#
+# Moved on 2026-11-22 by the weight of zh (issue #53, the owner's answer in pull
+# request #60): query/rewrite.py lowers BODY_BOOST zh from 0.6 to 0.3 and says
+# why beside it. No file came or went, so PACKAGE_FILES_TODAY stays at 83. The
+# PHP pair does not move. Recomputed independently with find, sort, sed and
+# sha256sum over the CRLF normalised tree: e6ee5d15... both ways, and the same
+# pipeline over git archive HEAD before the step gave cdc730bb... (positive
+# control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "cdc730bb0ad42710c17b5769034236f9375e001c0b80ed9c17d308680c6d7e87"
+PACKAGE_TREE_HASH_TODAY = "e6ee5d154fa0340fec13142ff5acf70bfafd897c96d478b0d21804a788eea5ad"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
