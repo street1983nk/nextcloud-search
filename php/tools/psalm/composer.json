@@ -11,7 +11,7 @@
 	],
 	"require-dev": {
 		"nextcloud/ocp": "v35.0.3",
-		"vimeo/psalm": "6.20.10"
+		"vimeo/psalm": "6.20.12"
 	},
 	"config": {
 		"platform": {
