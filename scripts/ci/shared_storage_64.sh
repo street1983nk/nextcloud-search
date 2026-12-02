@@ -485,6 +485,14 @@ one_round() {  # $1 name of the round, $2 stage to sample into
 
 # -- phase setup -----------------------------------------------------------------
 
+# The id of the Team Folder with mount point $m in the output of
+# "occ groupfolders:list --output=json". groupfolders 22.0.7 prints a list with
+# the key mountPoint (plan 47-05, local instance); mount_point stays for the
+# object keyed by id that older versions print. Asking for mount_point alone
+# found nothing there, and a second setup would have made every folder again.
+# shellcheck disable=SC2016  # $m is a jq variable, not a shell one
+FOLDER_ID_JQ='(if type == "object" then [.[]] else . end) | map(select(.mountPoint == $m or .mount_point == $m)) | .[0].id // empty'
+
 phase_setup() {
 	PHASE_CODE=3
 	local label id out folder storage root ids=()
@@ -510,8 +518,7 @@ phase_setup() {
 	occ groupfolders:list --output=json > "${STATE_DIR}/groupfolders.json"
 	for label in "${ALL_LABELS[@]}"; do
 		# A list that does not parse means "none found", and the folder is made.
-		id=$(jq -r --arg m "${label}" \
-			'(if type == "object" then [.[]] else . end) | map(select(.mount_point == $m)) | .[0].id // empty' \
+		id=$(jq -r --arg m "${label}" "${FOLDER_ID_JQ}" \
 			"${STATE_DIR}/groupfolders.json" 2> /dev/null | tr -d '\r' || true)
 		if [ -z "${id}" ]; then
 			id=$(occ groupfolders:create "${label}" | tr -d '\r[:space:]')

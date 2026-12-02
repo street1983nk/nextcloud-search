@@ -406,6 +406,52 @@ def test_the_root_jail_helper_uses_the_groupfolders_method_and_checks_its_signat
     assert "the setup does not have the layout of #64" in script
 
 
+# Two entries of ``occ groupfolders:list --output=json`` as groupfolders 22.0.7
+# printed them on the local instance of plan 47-05 (Nextcloud 34.0.3): a list,
+# the mount point under ``mountPoint``. The key ``mount_point`` the first filter
+# asked for is not there, so a second setup would have made every folder again.
+GROUPFOLDERS_22_LIST = (
+    '[{"id":1,"quota":-3,"acl":false,"acl_default_no_permission":false,'
+    '"groups":{"ss64-local":{"displayName":"ss64-local","permissions":31,"type":"group"}},'
+    '"manage":[],"options":{"separate-storage":false},"size":0,"groups_list":{"ss64-local":31},'
+    '"mountPoint":"T01","rootId":134,"storageId":1},'
+    '{"id":11,"quota":-3,"acl":false,"acl_default_no_permission":false,'
+    '"groups":{"ss64-local":{"displayName":"ss64-local","permissions":31,"type":"group"}},'
+    '"manage":[],"options":{"separate-storage":true},"size":0,"groups_list":{"ss64-local":31},'
+    '"mountPoint":"K11","rootId":129,"storageId":15}]'
+)
+
+
+def _folder_id(filter_text: str, listing: str, mount: str, tmp_path: Path) -> str:
+    _, jq = _tools()
+    source = _write(tmp_path / "groupfolders.json", listing)
+    result = subprocess.run(  # noqa: S603 - an argument list, jq with our own filter
+        [jq, "-r", "--arg", "m", mount, filter_text, source.as_posix()],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+def test_the_setup_finds_existing_folders_in_the_list_of_groupfolders(tmp_path: Path) -> None:
+    match = re.search(r"^FOLDER_ID_JQ='([^']+)'$", SCRIPT.read_text(encoding="utf-8"), re.MULTILINE)
+    assert match, "the jq filter of the folder lookup is not in FOLDER_ID_JQ"
+    found = match.group(1)
+    assert _folder_id(found, GROUPFOLDERS_22_LIST, "T01", tmp_path) == "1"
+    assert _folder_id(found, GROUPFOLDERS_22_LIST, "K11", tmp_path) == "11"
+    assert _folder_id(found, GROUPFOLDERS_22_LIST, "T02", tmp_path) == ""
+    # An object keyed by id with mount_point, the form older versions print.
+    older = '{"3":{"id":3,"mount_point":"T03"}}'
+    assert _folder_id(found, older, "T03", tmp_path) == "3"
+    # Positive control: the first filter, which asked only for mount_point,
+    # finds nothing in the list of groupfolders 22.
+    first = '(if type == "object" then [.[]] else . end) | map(select(.mount_point == $m)) | .[0].id // empty'
+    assert _folder_id(first, GROUPFOLDERS_22_LIST, "T01", tmp_path) == ""
+
+
 # -- the workflow ------------------------------------------------------------------------
 
 
