@@ -22,13 +22,15 @@ import logging
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
+from findling.nc.client import AsyncNextcloudApp
 from findling.nc.files import Mount, MountResult
 from findling.nc.queue import KIND_CONTENT, KIND_DELETE
 from findling.store.repo import SWEEP_MARK, Store, open_store
-from findling.worker.reconcile import ROUND_NOT_DUE, ROUND_QUEUE_BUSY, ROUND_WALKED
+from findling.worker.reconcile import ROUND_NOT_DUE, ROUND_QUEUE_BUSY, ROUND_WALKED, Reconcile
 from test_reconcile_shared_storage import (
     NOW,
     ROOTS,
@@ -142,6 +144,63 @@ async def test_a_stop_in_mount_five_resumes_there_and_leaves_one_to_four_alone(s
     marks = bookmarks(db_path)
     assert all(after == 0 and finished is not None for after, finished in marks.values())
     assert len(marks) == len(ROOTS)
+
+
+@pytest.mark.parametrize("resume_after", [600.0, 1.5 * HOUR])
+async def test_a_second_cycle_resumed_after_a_stop_in_mount_five_skips_no_mount(
+    store: Store, db_path: Path, resume_after: float
+) -> None:
+    # Audit 47-11, finding V-47-11-01: a rule that left the mounts finished
+    # since the last cycle alone read the clock, so a resume past the
+    # configured hour skipped mounts six to ten for a whole cycle. The way of
+    # 1.7.1 (Rueckschnitt E-47-12): a resumed cycle walks one to four again
+    # from the front, five from its bookmark, and skips no file, whatever the
+    # hour of the resume.
+    per_root, files = shared_setup(store)
+    queue = _Queue(files)
+    clock = _Clock()
+    hour_now = [2]
+    reconcile = Reconcile(
+        store=store,
+        client_factory=lambda: cast("AsyncNextcloudApp", None),
+        files_factory=lambda nc: cast("Any", files),
+        queue_factory=lambda nc: cast("Any", queue),
+        slice_size=1,
+        quiet_max=queue.quiet_max,
+        hour=2,
+        min_interval_hours=24,
+        pause_seconds=0.0,
+        clock=clock,
+        hour_of=lambda: hour_now[0],
+    )
+    assert (await reconcile.run_once()).state == ROUND_WALKED
+
+    # Cycle 2 a day later at 02:00; the gate closes after page one of mount 5.
+    files.asks.clear()
+    clock.now = NOW + 24 * HOUR + 60.0
+    queue.hold_after_root = ROOTS[4]
+    assert (await reconcile.run_once()).state == ROUND_QUEUE_BUSY
+    held = files.asks_of(ROOTS[4])
+    assert len(held) == 1
+    resume_at = max(held[0].served)
+    assert bookmarks(db_path)[(SHARED, ROOTS[4])] == (resume_at, None)
+
+    # The gate opens again, within the hour or after it.
+    queue.hold_after_root = None
+    clock.now = NOW + 24 * HOUR + 60.0 + resume_after
+    hour_now[0] = 2 + int((60.0 + resume_after) // HOUR)
+    since = len(files.asks)
+    resumed = await reconcile.run_once()
+
+    assert resumed.state == ROUND_WALKED
+    assert sorted({ask.root for ask in files.asks[since:]}) == list(ROOTS), "a mount was skipped in cycle 2"
+    fifth = files.asks_of(ROOTS[4], since=since)
+    assert fifth[0].after == resume_at, "the interrupted mount did not resume at its bookmark"
+    for root in (*ROOTS[:4], *ROOTS[5:]):
+        assert files.asks_of(root, since=since)[0].after == 0, f"root {root} did not start at the front"
+    for root, ids in per_root.items():
+        served = {i for ask in files.asks if ask.root == root for i in ask.served}
+        assert set(ids) <= served, f"root {root} skipped files in cycle 2"
 
 
 async def test_the_next_cycle_walks_every_mount_from_the_front_again(store: Store) -> None:
