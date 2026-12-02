@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Completed 47-03-PLAN.md (lokal, nicht gepusht)
-last_updated: "2026-12-02T11:05:54.520Z"
-last_activity: "2026-12-02 -- 47-03 complete (Abdeckungs-Zähler je Mount, Migration Version001702)"
+stopped_at: Completed 47-04-PLAN.md (lokal, nicht gepusht)
+last_updated: "2026-12-02T11:54:13.000Z"
+last_activity: "2026-12-02 -- 47-04 complete (Testaufbau 10 Team Folders auf einem Storage, Workflow shared-storage-64)"
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 3
+  completed_plans: 5
   percent: 0
 ---
 
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-04 (nächster), 3 von 23 fertig
+Plan: 47-05 (nächster), 47-01 bis 47-04 fertig (plus Nachzug 47-03b)
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-03 complete (Abdeckungs-Zähler je Mount, Migration Version001702)
-Progress: [█░░░░░░░░░] 13%
+Last activity: 2026-12-02 -- 47-04 complete (Testaufbau 10 Team Folders auf einem Storage, Workflow shared-storage-64)
+Progress: [██░░░░░░░░] 22%
 
 ## Performance Metrics
 
@@ -122,6 +122,7 @@ Progress: [█░░░░░░░░░] 13%
 - v1.9: 47-01 in ca. 35 min (2 Tasks, 2 Dateien), kein Docker
 - v1.9: 47-02 in ca. 80 min inkl. Checkpoint (2 Tasks, 13 Dateien), kein Docker
 - v1.9: 47-03 in ca. 75 min (2 Tasks, 12 Dateien), Docker 10:34 bis 11:04 UTC seriell (phpunit, psalm, php-cs-fixer)
+- v1.9: 47-04 in ca. 25 min (2 Tasks plus ein Nachtrag, 5 Dateien), Docker 11:50 bis 11:52 UTC seriell (workflow gate, shellcheck, php -l)
 
 ## Accumulated Context
 
@@ -138,6 +139,7 @@ Progress: [█░░░░░░░░░] 13%
 - 47-02 (02.12.2026, 5894ff66, 967e4c30): Tabelle reconcile_mounts (storage_id, root_id) additiv, SCHEMA_VERSION 2 unverändert, alte Tabelle reconcile weder gelesen noch geschrieben (Downgrade-Probe grün), Positionen nicht übernommen (Abweichung IDX-13, eine Wiederholung; Beleg unchanged in 47-06). gone_in_range(root_id, listed_roots) mit json_each, ohne Wurzel byte-gleich zu v1.7.1. drop_orphan_bookmarks mit Paaren, Aufruf in run_once direkt vor _sweep_vanished unter derselben Bedingung. Entscheid Bestandstests 47-02: A (Owner), 7 Bestandstest-Dateien angepasst. Fall 2 und 9 aus 47-01 jetzt grün. Hinweis 47-10: seed_probe-Kommentar deploy-harp.yml Z. 4450 bis 4454 gilt für Upgrade auf 1.7.2 nicht mehr. Lokal, nicht gepusht.
 - 47-03 (02.12.2026, 58ccc96f, 21ef0bfd): Zähler der Abdeckung je (storage_id, root_id) in neuer Tabelle findling_scan_mounts (Version001702Date20261203000000, additiv, nur Literale, setzt Neuzählungs-Marke); findling_scan_stats wird nie mehr geschrieben (Downgrade). Rückfall E-47-10: alte Zeile je Storage, bis jeder gelistete Mount fertig gezählt ist. API beginMount/add(storage, root, ...)/finishMount/replaceMount/forMount, totals und groupParts mit mountRoots aus AdminViewService (eine getMounts-Liste), countingRoots lässt innere Wurzeln überlappender Mounts weg (StorageService::knownRootPath). TABLE_NAME bleibt alte Tabelle (Version001603Test), neu MOUNT_TABLE_NAME. Lokal, nicht gepusht.
 - 47-03b Nachzug (02.12.2026, 2030b9bc, cf7f024b, 8eaf3e8c, b2e51cd8): Uninstall-Nachweise erwarten vier Tabellen, coverage_truth.sh rechnet den Phase-A-Nenner nach E-47-10 aus beiden Zähltabellen (neuer Test test_coverage_truth_counters.py), Deinstallations-Gate prüft Migrationen = Gate = Purge; Hash-Pins bleiben bis 47-11 Task 1 rot (2 Tests, gewollt). Lokal, nicht gepusht.
+- 47-04 (02.12.2026, db47f603, fb54bbc8, 63cc594a): scripts/ci/groupfolders_root_jail.php (Root-Jail über initRootAndStorageForFolder($id, false, []), Signatur per Reflection, v21/v22/v23 gleich) und scripts/ci/shared_storage_64.sh (Phasen setup 3, guard 1, upload 4, reconcile 5, evaluate 6, realchange 7; EXPECT loop|fixed; Haken OCC, NCSQL, STATEDB, EXAPP_LOG_CMD, EXAPP_URL, BACKEND_CTL, PHP_RUN, ROOT_JAIL_PHP für den lokalen Lauf in 47-05). Route ist GET /ocs/v2.php/apps/findling/mounts (nicht /reconcile/mounts). Tombstones über Container-GET /diagnose; Lösch-Aufträge und Tombstones auf lebenden Dateien werden während der Runden gesammelt. Runde fällig per Stoppen, finished_at um 3 h altern, Neustart; vorher Nachhol-Zyklus 1.5 abwarten. Workflow shared-storage-64.yml (stable33/PHP 8.2, stable35/PHP 8.3, findling_ref, expect, Action aus findling-harness), setup-test-nc stable35 -> v23.0.2. Gate test_shared_storage_steps.py führt Wächter und Auswertung mit Stubs aus, Positivkontrolle ohne Wächterblock rot. EXPECT=fixed braucht die Mount-Zeile aus 47-06. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -352,8 +354,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T11:05:54.502Z
-Stopped at: Completed 47-03-PLAN.md (lokal, nicht gepusht)
+Last session: 2026-12-02T11:54:13.000Z
+Stopped at: Completed 47-04-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps
