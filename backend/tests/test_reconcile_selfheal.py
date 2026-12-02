@@ -393,6 +393,47 @@ async def test_a_mark_fixed_in_the_middle_of_a_cycle_waits_for_the_mounts_walked
     assert mark_of(store) == "done"
 
 
+async def test_a_mount_resumed_from_a_walk_begun_before_the_mark_keeps_it_open(
+    store: Store, db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Finding V-RS-01 (E-47-13): round 1 has a refused entry and stops after
+    # page one of mount 1, which carries a stuck file. Round 2 has the whole
+    # list, fixes the mark and resumes mount 1 at its bookmark, behind the
+    # stuck file. Mount 1 then finishes after the mark, but its walk began
+    # before it: the stuck file was never compared under the mark, so round 2
+    # must not close it, and the next cycle has to offer that file once.
+    stuck_first = 19_999  # sorts first in mount 1, so it sits on page one
+    monkeypatch.setitem(STUCK_SHARED, 0, [stuck_first])
+    files = sow_issue_64(store, db_path)
+    complete = files.mount_list
+    files.mount_list = dataclasses.replace(complete, discarded=1)
+    queue = _GateQueue(files)
+    queue.hold_after_root = ROOTS[0]
+    clock = _Clock()
+    reconcile = build(store, files, queue, clock=clock, slice_size=2)
+    assert (await reconcile.run_once()).state == ROUND_QUEUE_BUSY
+    assert MARK_KEY not in store.read_meta()
+    assert store.reconcile_cursor(SHARED, ROOTS[0]).after_file_id > stuck_first
+
+    files.mount_list = complete
+    queue.hold_after_root = None
+    clock.now = NOW + 600.0
+    assert (await reconcile.run_once()).state == ROUND_WALKED
+    assert queue.content()[stuck_first] == 0
+    mark = mark_of(store)
+    assert mark is not None
+    assert mark != "done", "the mark closed although mount 1 resumed a walk begun before it"
+
+    clock.now = NOW + 49 * HOUR
+    assert (await reconcile.run_once()).state == ROUND_WALKED
+
+    content = queue.content()
+    assert content[stuck_first] == 1, "the stuck file before the bookmark of the resumed mount never got its offer"
+    for i in _flat(STUCK_SHARED):
+        assert content[i] == 1, f"stuck file {i} offered {content[i]} times"
+    assert mark_of(store) == "done"
+
+
 async def test_a_fresh_installation_without_a_shared_storage_goes_straight_to_done(store: Store, db_path: Path) -> None:
     for i in LIVING_SINGLE:
         store.record(i, meta(i, storage=SINGLE, root=SINGLE_ROOT), "indexed", content_hash=f"h{i}")
