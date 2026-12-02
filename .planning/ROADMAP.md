@@ -176,7 +176,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 47-08-PLAN.md: Selbstheilung mit oberer Grenze, Zweitangebot repeatedly_stuck mit Merker (TDD)
+- [x] 47-08-PLAN.md: Selbstheilung mit oberer Grenze, Zweitangebot repeatedly_stuck mit Merker (TDD)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
@@ -248,7 +248,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 8/23 | In Progress|  |
+| 47. Findling 1.7.2 | v1.9 | 9/23 | In Progress|  |
 
 ## Nach v1.3 (Wiedervorlage)
 

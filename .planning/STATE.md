@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Completed 47-07-PLAN.md (lokal, nicht gepusht)
-last_updated: "2026-12-02T12:59:29.670Z"
-last_activity: 2026-12-02 -- 47-07 complete (Wurzelfilter, Gegenprobe doc-keys, E-47-11 blocked)
+stopped_at: Completed 47-08-PLAN.md (lokal, nicht gepusht)
+last_updated: "2026-12-02T13:19:04.513Z"
+last_activity: 2026-12-02 -- 47-08 complete (Selbstheilung #64, Zweitangebot repeatedly_stuck, Ordnergrenze behoben)
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-08 (nächster), 47-01 bis 47-07 fertig (plus Nachzug 47-03b)
+Plan: 47-09 (nächster), 47-01 bis 47-08 fertig (plus Nachzug 47-03b)
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-07 complete (Wurzelfilter, Gegenprobe doc-keys, E-47-11 blocked)
-Progress: [████░░░░░░] 35%
+Last activity: 2026-12-02 -- 47-08 complete (Selbstheilung #64, Zweitangebot repeatedly_stuck, Ordnergrenze behoben)
+Progress: [████░░░░░░] 39%
 
 ## Performance Metrics
 
@@ -126,6 +126,7 @@ Progress: [████░░░░░░] 35%
 - v1.9: 47-05 in ca. 30 min (3 Tasks, 3 Dateien), Docker 11:57 bis 12:22 UTC seriell (lokale Nextcloud 34.0.3, groupfolders 22.0.7, beide Hälften v1.7.1)
 - v1.9: 47-06 in ca. 55 min (2 Tasks, 2 Dateien), kein Docker
 - v1.9: 47-07 in ca. 55 min (2 Tasks, 5 Dateien), kein Docker
+- v1.9: 47-08 in ca. 75 min (4 Tasks inkl. Zusatz Ordnergrenze, 6 Dateien), kein Docker, ein Checkpoint (Owner-Entscheid Catchup-Digest)
 
 ## Accumulated Context
 
@@ -146,6 +147,7 @@ Progress: [████░░░░░░] 35%
 - 47-05 (02.12.2026, e56e7334, f4537190, ead8e0c8): A1 lokal belegt (NC 34.0.3, groupfolders 22.0.7: oc_mounts 1|10 und 15|1, GET /mounts 10 auf Storage 1; Root-Jail im CLI-Prozess ohne Fehler). Rot an v1.7.1 (beide Hälften aus Worktree am Tag, weil HEAD-Backend seit 47-02 nicht mehr gleich v1.7.1 ist): Runde 1 missing=270, 30 Lösch-Aufträge und 30 Tombstones auf lebenden Dateien von Storage 1, Runde 2 stale=30 indexed=30, Runden 3 und 4 gleich; K11 0. Treiber-Fixes: Ordnersuche über mountPoint (groupfolders 22), run_crawl mit MSYS_NO_PATHCONV. Wächter gegen echte elfte Wurzel rot. Details 47-REPRO.md. PRUEF-07 bleibt offen (grün in 47-11/47-15). Lokal, nicht gepusht.
 - 47-06 (02.12.2026, f4f22917, 63f22e4e): Walk je Mount; fertiger Mount im laufenden Zyklus übersprungen (_is_done_for_now = nicht _cadence_due des eigenen finished_at, Catch-up ausgenommen); drop_orphan_bookmarks bei jeder vollständigen Liste vor dem Sweep (nie bei discarded > 0); unchanged in _Tally/RoundResult über tally-Parameter von _compare (Rückgabe bleibt Paar); Mount-Zeile im Vertrag 47-01 mit checked=0; Rundenzeile mit unchanged. Fall 12 bleibt rot bis 47-07 (missing=270, Planfehler gemeldet); IDX-13-Test auf drei Team Foldern xfail(strict) bis 47-07. Befund gemeldet: Halt genau an einer Mount-Grenze lässt restliche Mounts einen Zyklus warten (wie 1.7.1), Owner-Entscheid offen. Lokal, nicht gepusht.
 - 47-07 (02.12.2026, 151fe0ae, 5cb181a9): _scopes_of gruppiert je Runde storage_id -> listed_roots; Einzel-Storage ruft gone_in_range wie 1.7.1 ohne Gegenprobe; geteilter Storage mit root_id/listed_roots, Kandidaten gehen in Bändern von DOC_KEY_BAND durch FileList.doc_keys, nur absent wird KIND_DELETE, unbeantwortete IDs nie, None/route_missing/format_mismatch in irgendeinem Band beendet die Runde unavailable vor Übergabe und Lesezeichen; beantwortete IDs je Runde dedupliziert (Fall 5 genau ein Auftrag). E-47-11: MountResult.discarded_storages (lesbare positive Storage-ID), blockiert nur diesen Storage, blocked zählt gelistete Storages. Zähler checked in Mount- und Rundenzeile, Rundenzeile endet checked= blocked=. Muster D weggelassen. Alle 14 Fälle aus 47-01 grün, xfail in test_reconcile_mount_bookmarks.py entfernt (IDX-13-Beleg geteilt erbracht). v1.7.1 weiter rot (worktree). IDX-12 erledigt. Lokal, nicht gepusht.
+- 47-08 (02.12.2026, 3d2a6d56, 9dfffa0b, 65ae4d5a, e6b941fe): Zweitangebot failed(repeatedly_stuck) über Meta-Merker reoffer_stuck_1_7_2 (JSON storages/since/offered, dann done), festgelegt nur bei vollständiger nicht leerer Liste, nur geteilte Storages, ohne geteilten Storage sofort done, done erst wenn alle Mounts der Merker-Storages nach since fertig; Angebot gemerkt nach Übergabe, vor dem Lesezeichen; Store.stuck_rows. Tombstones und attempts ohne Sonderweg (E-47-01). Owner-Entscheid Catchup-Digest: REOFFER_STUCK_MARK im Digest von test_catchup ausgenommen wie SWEEP_MARK. Zusatz Ordnergrenze: Meta reconcile_cycle_begun_at beim Start des Walks gesetzt, nach vollständigem Durchlauf gelöscht (Store.drop_meta), _is_due liest sie; Probe 47-06 als Test grün. IDX-14 erst nach CI-Beleg 47-10. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -360,8 +362,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:05:00.000Z
-Stopped at: Completed 47-07-PLAN.md (lokal, nicht gepusht)
+Last session: 2026-12-02T13:19:04.495Z
+Stopped at: Completed 47-08-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps
