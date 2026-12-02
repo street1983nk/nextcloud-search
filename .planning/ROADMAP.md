@@ -155,28 +155,84 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 **Plans**: 23 Pläne in 19 Wellen
 
 Plans:
+**Wave 1**
+
 - [ ] 47-01-PLAN.md: Freigabeprotokoll, Bindende Vorgaben 47, roter Python-Test #64 mit Rot-Nachweis an v1.7.1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 47-02-PLAN.md: Speicher: Tabelle reconcile_mounts, Wurzelfilter in gone_in_range, Downgrade-Probe (TDD)
 - [ ] 47-03-PLAN.md: PHP: Zähler der Abdeckung je Mount, Migration Version001702 (E-47-04, TDD)
 - [ ] 47-04-PLAN.md: Testaufbau 10 Team Folders auf einem Storage: Root-Jail-Skript, Treiber, Workflow, Gate
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 47-05-PLAN.md: Lokale Erprobung (A1) und Rot-Nachweis an 1.7.1
 - [ ] 47-06-PLAN.md: Abgleich: Lesezeichen je Mount, unchanged-Zähler, Mount-Logzeile (TDD)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
 - [ ] 47-07-PLAN.md: Abgleich: Wurzelfilter, Gegenprobe doc-keys, discarded-Regel (TDD)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
 - [ ] 47-08-PLAN.md: Selbstheilung mit oberer Grenze, Zweitangebot repeatedly_stuck mit Merker (TDD)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
 - [ ] 47-09-PLAN.md: Prüfliste IDX-15, Gate gegen ungeprüfte storage_id-Stellen, docs/reconcile.md
 - [ ] 47-10-PLAN.md: CI-Upgrade ab 1.7.1 mit dem Zustand von #64
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
 - [ ] 47-11-PLAN.md: Audit, Push, CI rot an v1.7.1 und grün am Kandidaten
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
 - [ ] 47-12-PLAN.md: Testbuild 1.7.2-rc.1 mit rc-version-proof
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
 - [ ] 47-13-PLAN.md: Kommentar mit Testbuild in #64 (E-47-06, E-47-07)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+
 - [ ] 47-14-PLAN.md: Lokal grün am Kandidaten, Messwerkzeug, Schwellen vor dem Lauf
+
+**Wave 11** *(blocked on Wave 10 completion)*
+
 - [ ] 47-15-PLAN.md: Positivkontrolle 1.7.1 und 24-h-Dauerlauf lokal, Messbericht
+
+**Wave 12** *(blocked on Wave 11 completion)*
+
 - [ ] 47-16-PLAN.md: Melder-Tor, Bump 1.7.2 mit Links, Tests, Update-Probe ab 1.7.1, Migrationsliste
+
+**Wave 13** *(blocked on Wave 12 completion)*
+
 - [ ] 47-17-PLAN.md: CHANGELOG EN/DE/FR mit #64, README-Faktencheck, Freigaben je Text
+
+**Wave 14** *(blocked on Wave 13 completion)*
+
 - [ ] 47-18-PLAN.md: Nachtrag-Audit, Push, CI am 1.7.2-Kopf inkl. Migration ab 1.7.1
+
+**Wave 15** *(blocked on Wave 14 completion)*
+
 - [ ] 47-19-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
+
+**Wave 16** *(blocked on Wave 15 completion)*
+
 - [ ] 47-20-PLAN.md: Tag-Kopf und Signatur-Probe
+
+**Wave 17** *(blocked on Wave 16 completion)*
+
 - [ ] 47-21-PLAN.md: secure-phase vor dem Tag
+
+**Wave 18** *(blocked on Wave 17 completion)*
+
 - [ ] 47-22-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
+
+**Wave 19** *(blocked on Wave 18 completion)*
+
 - [ ] 47-23-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
 
 ## Progress
