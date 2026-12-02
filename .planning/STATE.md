@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Completed 47-05-PLAN.md (lokal, nicht gepusht)
-last_updated: "2026-12-02T12:23:45.808Z"
-last_activity: "2026-12-02 -- 47-05 complete (A1 belegt, Rot-Nachweis #64 an v1.7.1 lokal)"
+stopped_at: Completed 47-06-PLAN.md (lokal, nicht gepusht)
+last_updated: "2026-12-02T12:38:10.182Z"
+last_activity: "2026-12-02 -- 47-06 complete (Lesezeichen je Mount im Walk, unchanged, Mount-Zeile)"
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-06 (nächster), 47-01 bis 47-05 fertig (plus Nachzug 47-03b)
+Plan: 47-07 (nächster), 47-01 bis 47-06 fertig (plus Nachzug 47-03b)
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-05 complete (A1 belegt, Rot-Nachweis #64 an v1.7.1 lokal)
-Progress: [███░░░░░░░] 26%
+Last activity: 2026-12-02 -- 47-06 complete (Lesezeichen je Mount im Walk, unchanged, Mount-Zeile)
+Progress: [███░░░░░░░] 30%
 
 ## Performance Metrics
 
@@ -124,6 +124,7 @@ Progress: [███░░░░░░░] 26%
 - v1.9: 47-03 in ca. 75 min (2 Tasks, 12 Dateien), Docker 10:34 bis 11:04 UTC seriell (phpunit, psalm, php-cs-fixer)
 - v1.9: 47-04 in ca. 25 min (2 Tasks plus ein Nachtrag, 5 Dateien), Docker 11:50 bis 11:52 UTC seriell (workflow gate, shellcheck, php -l)
 - v1.9: 47-05 in ca. 30 min (3 Tasks, 3 Dateien), Docker 11:57 bis 12:22 UTC seriell (lokale Nextcloud 34.0.3, groupfolders 22.0.7, beide Hälften v1.7.1)
+- v1.9: 47-06 in ca. 55 min (2 Tasks, 2 Dateien), kein Docker
 
 ## Accumulated Context
 
@@ -142,6 +143,7 @@ Progress: [███░░░░░░░] 26%
 - 47-03b Nachzug (02.12.2026, 2030b9bc, cf7f024b, 8eaf3e8c, b2e51cd8): Uninstall-Nachweise erwarten vier Tabellen, coverage_truth.sh rechnet den Phase-A-Nenner nach E-47-10 aus beiden Zähltabellen (neuer Test test_coverage_truth_counters.py), Deinstallations-Gate prüft Migrationen = Gate = Purge; Hash-Pins bleiben bis 47-11 Task 1 rot (2 Tests, gewollt). Lokal, nicht gepusht.
 - 47-04 (02.12.2026, db47f603, fb54bbc8, 63cc594a): scripts/ci/groupfolders_root_jail.php (Root-Jail über initRootAndStorageForFolder($id, false, []), Signatur per Reflection, v21/v22/v23 gleich) und scripts/ci/shared_storage_64.sh (Phasen setup 3, guard 1, upload 4, reconcile 5, evaluate 6, realchange 7; EXPECT loop|fixed; Haken OCC, NCSQL, STATEDB, EXAPP_LOG_CMD, EXAPP_URL, BACKEND_CTL, PHP_RUN, ROOT_JAIL_PHP für den lokalen Lauf in 47-05). Route ist GET /ocs/v2.php/apps/findling/mounts (nicht /reconcile/mounts). Tombstones über Container-GET /diagnose; Lösch-Aufträge und Tombstones auf lebenden Dateien werden während der Runden gesammelt. Runde fällig per Stoppen, finished_at um 3 h altern, Neustart; vorher Nachhol-Zyklus 1.5 abwarten. Workflow shared-storage-64.yml (stable33/PHP 8.2, stable35/PHP 8.3, findling_ref, expect, Action aus findling-harness), setup-test-nc stable35 -> v23.0.2. Gate test_shared_storage_steps.py führt Wächter und Auswertung mit Stubs aus, Positivkontrolle ohne Wächterblock rot. EXPECT=fixed braucht die Mount-Zeile aus 47-06. Lokal, nicht gepusht.
 - 47-05 (02.12.2026, e56e7334, f4537190, ead8e0c8): A1 lokal belegt (NC 34.0.3, groupfolders 22.0.7: oc_mounts 1|10 und 15|1, GET /mounts 10 auf Storage 1; Root-Jail im CLI-Prozess ohne Fehler). Rot an v1.7.1 (beide Hälften aus Worktree am Tag, weil HEAD-Backend seit 47-02 nicht mehr gleich v1.7.1 ist): Runde 1 missing=270, 30 Lösch-Aufträge und 30 Tombstones auf lebenden Dateien von Storage 1, Runde 2 stale=30 indexed=30, Runden 3 und 4 gleich; K11 0. Treiber-Fixes: Ordnersuche über mountPoint (groupfolders 22), run_crawl mit MSYS_NO_PATHCONV. Wächter gegen echte elfte Wurzel rot. Details 47-REPRO.md. PRUEF-07 bleibt offen (grün in 47-11/47-15). Lokal, nicht gepusht.
+- 47-06 (02.12.2026, f4f22917, 63f22e4e): Walk je Mount; fertiger Mount im laufenden Zyklus übersprungen (_is_done_for_now = nicht _cadence_due des eigenen finished_at, Catch-up ausgenommen); drop_orphan_bookmarks bei jeder vollständigen Liste vor dem Sweep (nie bei discarded > 0); unchanged in _Tally/RoundResult über tally-Parameter von _compare (Rückgabe bleibt Paar); Mount-Zeile im Vertrag 47-01 mit checked=0; Rundenzeile mit unchanged. Fall 12 bleibt rot bis 47-07 (missing=270, Planfehler gemeldet); IDX-13-Test auf drei Team Foldern xfail(strict) bis 47-07. Befund gemeldet: Halt genau an einer Mount-Grenze lässt restliche Mounts einen Zyklus warten (wie 1.7.1), Owner-Entscheid offen. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -356,8 +358,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T12:25:00.000Z
-Stopped at: Completed 47-05-PLAN.md (lokal, nicht gepusht)
+Last session: 2026-12-02T12:38:10.163Z
+Stopped at: Completed 47-06-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps
