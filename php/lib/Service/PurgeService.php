@@ -25,7 +25,7 @@ use OCP\Migration\IOutput;
  * be a second truth about what uninstalling means, and the two would drift
  * apart on the day somebody adds a fourth table to only one of them.
  *
- * What it owns: three tables, all app config values of this app, and four
+ * What it owns: four tables, all app config values of this app, and four
  * background jobs. What it does not touch: the index volume of the container
  * (that belongs to AppAPI and goes with --rm-data), the pulled image, and the
  * files of the users. The read only invariant of this project has its own gate
@@ -69,7 +69,9 @@ class PurgeService {
 	];
 
 	/**
-	 * The three tables of this app, out of the constants that create them.
+	 * The four tables of this app, out of the constants that create them.
+	 * Both tables of the scan counters go: the one per mount of 1.7.2 and the
+	 * one per storage of 1.0 to 1.7.1, which 1.7.2 keeps for the way back.
 	 *
 	 * Never as a literal. A table name written a second time in this file
 	 * would be a name that is right until somebody renames the original, and a
@@ -78,6 +80,7 @@ class PurgeService {
 	private const TABLES = [
 		QueueMapper::TABLE_NAME,
 		ScanStatsService::TABLE_NAME,
+		ScanStatsService::MOUNT_TABLE_NAME,
 		FileStateService::TABLE_NAME,
 	];
 

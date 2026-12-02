@@ -61,7 +61,7 @@ use Psr\Log\LoggerInterface;
  * finished_at is the truth being built, and a recount that replaced it would
  * throw away the bands already added. So nothing is planned while any
  * StorageCrawlJob row exists, crawl or recount, or while a SchedulerJob row
- * is still waiting to plan the crawl, and replaceStorage refuses to touch a
+ * is still waiting to plan the crawl, and replaceMount refuses to touch a
  * row without a finished_at as a second line.
  *
  * What it deliberately does not do: delete the rows of mounts that left the

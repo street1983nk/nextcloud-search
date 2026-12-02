@@ -533,6 +533,27 @@ class StorageService {
 	}
 
 	/**
+	 * The internal path of one root, or null when the file cache does not know
+	 * it.
+	 *
+	 * The strict sibling of mountRootPath(): that one answers the empty string
+	 * for an unknown root, which is right for the exclusion space and wrong for
+	 * the overlap test of ScanStatsService::countingRoots(), where the empty
+	 * string is the storage root and contains every other mount of the
+	 * storage. A root that cannot be read has to stay "unknown" there, so it
+	 * never takes another mount out of the figure. Asked only for storages
+	 * with two or more mounts, once per root and page view, so it needs no
+	 * cache of its own.
+	 */
+	public function knownRootPath(int $storageId, int $rootId): ?string {
+		if ($storageId <= 0 || $rootId <= 0) {
+			return null;
+		}
+
+		return $this->fileAccess->getByFileIdInStorage($rootId, $storageId)?->getPath();
+	}
+
+	/**
 	 * The folder at one internal path of one storage, as a file id, or nought.
 	 *
 	 * The counterpart of mountRootPath(): that one turns a root into a path, this

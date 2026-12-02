@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  * job. The crawl fills a row once; after that, ScanRecountJob starts the crawl
  * in its counting mode (StorageCrawlJob, mode recount), which walks the same
  * query with the same single decision, queues nothing, and at the end replaces
- * the row of the mount with what it counted (replaceStorage). Without it the
+ * the row of the mount with what it counted (replaceMount). Without it the
  * denominator stayed at the value of the first crawl for the life of the
  * instance, while the event listener kept indexing new files into the
  * numerator.
@@ -49,9 +49,30 @@ use Psr\Log\LoggerInterface;
  * countable again. The recount follows the same idea from the other end: it
  * never adds to a row, it assigns one complete measurement to it, so no number
  * of recounts can double anything.
+ *
+ * One row per mount since 1.7.2 (issue #64, owner decisions E-47-04 and
+ * E-47-10). Up to 1.7.1 the row was keyed by the storage alone, and Team
+ * Folders in the root jail of groupfolders share one storage, ten mounts with
+ * ten roots: every crawl chain of one folder that started at last_file_id 0
+ * set the row of the whole storage back to zero, and every recount chain of
+ * one folder overwrote it with the figures of that folder. The counters now
+ * live in findling_scan_mounts, keyed by (storage_id, root_id), and every
+ * writer names the root of its mount. The table of 1.0 to 1.7.1 stays as it
+ * is and is never written again: it is what a downgrade to 1.7.1 reads and
+ * writes, and it is the figure the page keeps showing for a storage until the
+ * first count of every mount of that storage is through (see rowsOf()).
  */
 final class ScanStatsService {
+	/**
+	 * The table of 1.0 to 1.7.1, one row per storage. Read only since 1.7.2:
+	 * the figure of a storage until its first count per mount is through
+	 * (E-47-10), the signal of Version001603Date20261108000000, and the table a
+	 * downgrade to 1.7.1 goes on writing.
+	 */
 	public const TABLE_NAME = 'findling_scan_stats';
+
+	/** The counters per mount since 1.7.2, keyed by (storage_id, root_id). */
+	public const MOUNT_TABLE_NAME = 'findling_scan_mounts';
 
 	/**
 	 * The counter columns, in the order of the table, mapped onto the keys the
@@ -85,8 +106,9 @@ final class ScanStatsService {
 	}
 
 	/**
-	 * A storage starts over: every counter back to zero and finished_at back to
-	 * null.
+	 * A mount starts over: every counter of its row back to zero and
+	 * finished_at back to null. The rows of the other mounts of the same
+	 * storage stay as they are (issue #64).
 	 *
 	 * Called by the crawl when it begins a mount at last_file_id === 0, which is
 	 * a fresh installation or occ findling:index --restart. Without this call a
@@ -94,8 +116,8 @@ final class ScanStatsService {
 	 * would report roughly twice as many indexable files as the instance has
 	 * (T-04-21).
 	 */
-	public function beginStorage(int $storageId): void {
-		if ($storageId <= 0) {
+	public function beginMount(int $storageId, int $rootId): void {
+		if ($storageId <= 0 || $rootId <= 0) {
 			$this->reject();
 			return;
 		}
@@ -104,19 +126,19 @@ final class ScanStatsService {
 
 		for ($attempt = 0; $attempt < 2; $attempt++) {
 			$update = $this->db->getQueryBuilder();
-			$update->update(self::TABLE_NAME);
+			$update->update(self::MOUNT_TABLE_NAME);
 			foreach (array_keys(self::COUNTERS) as $column) {
 				$update->set($column, $update->createNamedParameter(0, IQueryBuilder::PARAM_INT));
 			}
-			$update->set('cursor_file_id', $update->createNamedParameter(0, IQueryBuilder::PARAM_INT))
-				->set('finished_at', $update->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
-				->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-				->where($update->expr()->eq('storage_id', $update->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)));
+			$update->set('cursor_file_id', $update->createNamedParameter(0, IQueryBuilder::PARAM_INT));
+			$update->set('finished_at', $update->createNamedParameter(null, IQueryBuilder::PARAM_NULL));
+			$update->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+			self::whereMount($update, $storageId, $rootId);
 			if ($update->executeStatement() >= 1) {
 				return;
 			}
 
-			if ($this->insertFresh($storageId, $now) > 0) {
+			if ($this->insertFresh($storageId, $rootId, $now) > 0) {
 				return;
 			}
 			// Zero rows twice means somebody inserted between the two
@@ -125,18 +147,29 @@ final class ScanStatsService {
 	}
 
 	/**
+	 * The key of one mount on a statement: its storage and its root, the two
+	 * values that identify a mount in oc_mounts (FileAccess::getDistinctMounts).
+	 * Two calls and no chain, so the statement is the one the caller holds.
+	 */
+	private static function whereMount(IQueryBuilder $qb, int $storageId, int $rootId): void {
+		$qb->where($qb->expr()->eq('storage_id', $qb->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)));
+		$qb->andWhere($qb->expr()->eq('root_id', $qb->createNamedParameter($rootId, IQueryBuilder::PARAM_INT)));
+	}
+
+	/**
 	 * A zero row for a mount that has no row yet.
 	 *
 	 * insertIgnoreConflict rather than insert and catch, for the same reason the
-	 * counter upsert uses it: beginStorage runs from the crawl, which is inside
+	 * counter upsert uses it: beginMount runs from the crawl, which is inside
 	 * an open transaction, and on PostgreSQL a caught constraint violation would
 	 * abort that transaction rather than just this statement.
 	 */
-	private function insertFresh(int $storageId, \DateTimeInterface $now): int {
-		return $this->db->insertIgnoreConflict(self::TABLE_NAME, array_merge(
+	private function insertFresh(int $storageId, int $rootId, \DateTimeInterface $now): int {
+		return $this->db->insertIgnoreConflict(self::MOUNT_TABLE_NAME, array_merge(
 			array_fill_keys(array_keys(self::COUNTERS), 0),
 			[
 				'storage_id' => $storageId,
+				'root_id' => $rootId,
 				'cursor_file_id' => 0,
 				'updated_at' => $now->format('Y-m-d H:i:s'),
 			],
@@ -144,7 +177,7 @@ final class ScanStatsService {
 	}
 
 	/**
-	 * Add the counters of one transaction band.
+	 * Add the counters of one transaction band of one mount.
 	 *
 	 * Called once per TX_BAND of the crawl and once more before the closing
 	 * commit, never once per file: one update per file would be exactly the
@@ -165,6 +198,7 @@ final class ScanStatsService {
 	 */
 	public function add(
 		int $storageId,
+		int $rootId,
 		int $filesSeen,
 		int $bytesSeen,
 		int $ocrCandidates,
@@ -173,7 +207,7 @@ final class ScanStatsService {
 		int $excluded,
 		int $cursorFileId,
 	): void {
-		if ($storageId <= 0) {
+		if ($storageId <= 0 || $rootId <= 0) {
 			$this->reject();
 			return;
 		}
@@ -191,24 +225,28 @@ final class ScanStatsService {
 
 		for ($attempt = 0; $attempt < 2; $attempt++) {
 			$update = $this->db->getQueryBuilder();
-			$update->update(self::TABLE_NAME);
+			$update->update(self::MOUNT_TABLE_NAME);
 			foreach ($deltas as $column => $delta) {
 				$update->set($column, $update->func()->add(
 					$column,
 					$update->createNamedParameter($delta, IQueryBuilder::PARAM_INT),
 				));
 			}
-			$update->set('cursor_file_id', $update->createNamedParameter($cursor, IQueryBuilder::PARAM_INT))
-				->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-				->where($update->expr()->eq('storage_id', $update->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)));
+			$update->set('cursor_file_id', $update->createNamedParameter($cursor, IQueryBuilder::PARAM_INT));
+			$update->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+			self::whereMount($update, $storageId, $rootId);
 			if ($update->executeStatement() >= 1) {
 				return;
 			}
 
 			// No row yet, so the deltas are the whole truth about this mount so
-			// far and the insert carries them as they are.
-			$inserted = $this->db->insertIgnoreConflict(self::TABLE_NAME, array_merge($deltas, [
+			// far and the insert carries them as they are. After the update to
+			// 1.7.2 this is also the chain of a mount that began under 1.7.1:
+			// its row starts in the middle of the walk, and the recount the
+			// migration asks for replaces it once the crawl is through.
+			$inserted = $this->db->insertIgnoreConflict(self::MOUNT_TABLE_NAME, array_merge($deltas, [
 				'storage_id' => $storageId,
+				'root_id' => $rootId,
 				'cursor_file_id' => $cursor,
 				'updated_at' => $now->format('Y-m-d H:i:s'),
 			]));
@@ -226,8 +264,8 @@ final class ScanStatsService {
 	 * to call its number provisional, which is the honest answer while a scan is
 	 * still walking.
 	 */
-	public function finishStorage(int $storageId, int $cursorFileId): void {
-		if ($storageId <= 0) {
+	public function finishMount(int $storageId, int $rootId, int $cursorFileId): void {
+		if ($storageId <= 0 || $rootId <= 0) {
 			$this->reject();
 			return;
 		}
@@ -236,21 +274,22 @@ final class ScanStatsService {
 
 		for ($attempt = 0; $attempt < 2; $attempt++) {
 			$update = $this->db->getQueryBuilder();
-			$update->update(self::TABLE_NAME)
-				->set('cursor_file_id', $update->createNamedParameter(max(0, $cursorFileId), IQueryBuilder::PARAM_INT))
-				->set('finished_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-				->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-				->where($update->expr()->eq('storage_id', $update->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)));
+			$update->update(self::MOUNT_TABLE_NAME);
+			$update->set('cursor_file_id', $update->createNamedParameter(max(0, $cursorFileId), IQueryBuilder::PARAM_INT));
+			$update->set('finished_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+			$update->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+			self::whereMount($update, $storageId, $rootId);
 			if ($update->executeStatement() >= 1) {
 				return;
 			}
 
 			// A mount that terminates without ever having been counted is an
-			// empty mount. It still gets a row, because a mount missing from
-			// this table would make mountsFinished smaller than mountsTotal
-			// forever and the page would call a finished scan provisional.
-			$inserted = $this->db->insertIgnoreConflict(self::TABLE_NAME, [
+			// empty mount. It still gets a row, because a listed mount missing
+			// from this table keeps the figure of its storage provisional (and
+			// on an updated instance at the figure of 1.7.1) forever.
+			$inserted = $this->db->insertIgnoreConflict(self::MOUNT_TABLE_NAME, [
 				'storage_id' => $storageId,
+				'root_id' => $rootId,
 				'cursor_file_id' => max(0, $cursorFileId),
 				'finished_at' => $now->format('Y-m-d H:i:s'),
 				'updated_at' => $now->format('Y-m-d H:i:s'),
@@ -270,24 +309,27 @@ final class ScanStatsService {
 	 * job argument instead of adding them band by band, and this method assigns
 	 * them. Assignment and not addition is what makes a recount unable to count
 	 * twice: however often it runs, the row afterwards holds one complete
-	 * measurement of the mount and nothing on top of it.
+	 * measurement of the mount and nothing on top of it. It touches the row of
+	 * its own mount only, so the recount of one Team Folder no longer
+	 * overwrites the figure of the nine others on the same storage (issue #64).
 	 *
 	 * The update only touches a row with a finished_at. A row without one belongs
 	 * to a real crawl that is walking this mount right now, and that crawl adds
-	 * band by band on top of the zeros beginStorage gave it; overwriting it here
+	 * band by band on top of the zeros beginMount gave it; overwriting it here
 	 * would throw away the bands it has already added and double the ones still
-	 * to come. When the update hits nothing, forStorage() tells the two cases
+	 * to come. When the update hits nothing, forMount() tells the two cases
 	 * apart: a row exists (a crawl owns it, or the values were identical in the
 	 * same second), so nothing happens; no row exists (a mount the one-off
-	 * SchedulerJob never saw, a new user for instance), so the measurement goes
-	 * in as a finished row of its own.
+	 * SchedulerJob never saw, a new user for instance, or every mount right
+	 * after the update to 1.7.2), so the measurement goes in as a finished row
+	 * of its own.
 	 *
 	 * @param array<string, int> $counters the six counter columns as keys; a
 	 *                                     missing key is zero, a negative value
 	 *                                     is clamped to zero
 	 */
-	public function replaceStorage(int $storageId, array $counters, int $cursorFileId): void {
-		if ($storageId <= 0) {
+	public function replaceMount(int $storageId, int $rootId, array $counters, int $cursorFileId): void {
+		if ($storageId <= 0 || $rootId <= 0) {
 			$this->reject();
 			return;
 		}
@@ -300,25 +342,26 @@ final class ScanStatsService {
 		$now = $this->timeFactory->getDateTime('now', new \DateTimeZone('UTC'));
 
 		$update = $this->db->getQueryBuilder();
-		$update->update(self::TABLE_NAME);
+		$update->update(self::MOUNT_TABLE_NAME);
 		foreach ($values as $column => $value) {
 			$update->set($column, $update->createNamedParameter($value, IQueryBuilder::PARAM_INT));
 		}
-		$update->set('cursor_file_id', $update->createNamedParameter($cursor, IQueryBuilder::PARAM_INT))
-			->set('finished_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-			->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
-			->where($update->expr()->eq('storage_id', $update->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)))
-			->andWhere($update->expr()->isNotNull('finished_at'));
+		$update->set('cursor_file_id', $update->createNamedParameter($cursor, IQueryBuilder::PARAM_INT));
+		$update->set('finished_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+		$update->set('updated_at', $update->createNamedParameter($now, IQueryBuilder::PARAM_DATE));
+		self::whereMount($update, $storageId, $rootId);
+		$update->andWhere($update->expr()->isNotNull('finished_at'));
 		if ($update->executeStatement() >= 1) {
 			return;
 		}
 
-		if ($this->forStorage($storageId) !== null) {
+		if ($this->forMount($storageId, $rootId) !== null) {
 			return;
 		}
 
-		$this->db->insertIgnoreConflict(self::TABLE_NAME, array_merge($values, [
+		$this->db->insertIgnoreConflict(self::MOUNT_TABLE_NAME, array_merge($values, [
 			'storage_id' => $storageId,
+			'root_id' => $rootId,
 			'cursor_file_id' => $cursor,
 			'finished_at' => $now->format('Y-m-d H:i:s'),
 			'updated_at' => $now->format('Y-m-d H:i:s'),
@@ -356,7 +399,14 @@ final class ScanStatsService {
 	 * mountsTotal is the number of rows among the named storages and
 	 * mountsFinished the number of those with a finished_at. As long as the two
 	 * differ the number is a lower bound, and the caller has to label it as
-	 * provisional and name both figures.
+	 * provisional and name both figures. A storage whose figure comes from the
+	 * rows per mount (see rowsOf()) counts with every listed mount, so a storage
+	 * of ten Team Folders is ten mounts and not one row.
+	 *
+	 * $mountRoots names, per storage, the roots of its listed mounts, the
+	 * answer of countingRoots() over the same getMounts() the storages came
+	 * from (since 1.7.2, issue #64, E-47-10). Without it, and for a storage it
+	 * does not name, the figure is the one of the table of 1.7.1 alone.
 	 *
 	 * Since plan 39-01 (Weg C, D-37-03) the answer carries a second set of the
 	 * same eight keys under ``grouped``. $groups names storages that show one
@@ -381,6 +431,7 @@ final class ScanStatsService {
 	 *
 	 * @param list<int> $mountedStorageIds the storages the crawl walks today
 	 * @param list<list<int>> $groups storages that show one tree, two or more each
+	 * @param array<int, list<int>> $mountRoots the counting roots per storage, countingRoots()
 	 * @return array{
 	 *     filesSeen:int, bytesSeen:int, ocrCandidates:int, pdfSeen:int,
 	 *     overCap:int, excluded:int, mountsTotal:int, mountsFinished:int,
@@ -391,9 +442,9 @@ final class ScanStatsService {
 	 *     leftOutStorageIds: list<int>, groupsApplied: int
 	 * }
 	 */
-	public function totals(array $mountedStorageIds, array $groups = []): array {
+	public function totals(array $mountedStorageIds, array $groups = [], array $mountRoots = []): array {
 		$ids = self::positiveIds($mountedStorageIds);
-		$rows = $this->rowsOf($ids);
+		$rows = $this->rowsOf($ids, $mountRoots);
 
 		$leftOut = $this->leftOutMembers($ids, $rows, $groups);
 
@@ -505,15 +556,19 @@ final class ScanStatsService {
 	 * off, the refused files of the representatives and of the single storages,
 	 * for the "deliberately left out" line of the page.
 	 *
+	 * $mountRoots as in totals(): the same rows for both, so the denominator
+	 * and its per group part never come from two different tables.
+	 *
 	 * @param list<int> $mountedStorageIds
 	 * @param list<list<int>> $groups
 	 * @param array<int, int> $refusedPerStorage
+	 * @param array<int, list<int>> $mountRoots the counting roots per storage, countingRoots()
 	 * @return array{groups: list<int>, singles: array<int, int>, refused: int, representatives: list<int>}
 	 */
-	public function groupParts(array $mountedStorageIds, array $groups, array $refusedPerStorage): array {
+	public function groupParts(array $mountedStorageIds, array $groups, array $refusedPerStorage, array $mountRoots = []): array {
 		$ids = self::positiveIds($mountedStorageIds);
 
-		return self::partsOf($ids, $ids === [] ? [] : $this->rowsOf($ids), $groups, $refusedPerStorage);
+		return self::partsOf($ids, $ids === [] ? [] : $this->rowsOf($ids, $mountRoots), $groups, $refusedPerStorage);
 	}
 
 	/**
@@ -585,39 +640,94 @@ final class ScanStatsService {
 	}
 
 	/**
-	 * The counter rows of the named storages, by storage id, one query per band.
+	 * The counter rows of the named storages, by storage id: one row per
+	 * storage, whichever table it comes from.
+	 *
+	 * The table of 1.7.1 is read as before, one query per band. For the
+	 * storages $mountRoots names, the rows per mount are read as well, one
+	 * query per band, and a storage takes its figure from them (the sum over
+	 * its listed roots) when either
+	 *
+	 * - every listed root of the storage has a row with a finished_at: the
+	 *   first count of the storage under 1.7.2 is through, or
+	 * - the storage has no row in the table of 1.7.1: a fresh installation or
+	 *   a storage that came after the update, where there is no older figure
+	 *   to keep and the count under way is the honest lower bound.
+	 *
+	 * Otherwise the row of 1.7.1 stands (owner decision E-47-10): right after
+	 * the update, and while the first count walks, the page shows the figure
+	 * it showed before instead of a smaller one, and an instance without
+	 * shared storages sees no step back at all. A storage without a row in
+	 * either table has no row here, as before.
+	 *
+	 * Rows of roots that are not listed take no part, the rule of issue #25
+	 * for a mount: a Team Folder that is gone keeps its row and counts nowhere,
+	 * and an inner mount that countingRoots() left out is not counted a second
+	 * time. A storage built from rows per mount carries ``mounts`` (its listed
+	 * roots) and ``mountsDone`` (those with a finished_at) for summed(), and it
+	 * counts as finished only when the two agree.
+	 *
+	 * @param list<int> $ids
+	 * @param array<int, list<int>> $mountRoots
+	 * @return array<int, array<string, int|bool>>
+	 */
+	private function rowsOf(array $ids, array $mountRoots = []): array {
+		$rows = $this->legacyRowsOf($ids);
+
+		$roots = [];
+		foreach ($ids as $storageId) {
+			$listed = self::positiveIds((array)($mountRoots[$storageId] ?? []));
+			if ($listed !== []) {
+				$roots[$storageId] = $listed;
+			}
+		}
+		if ($roots === []) {
+			return $rows;
+		}
+
+		$perMount = $this->mountRowsOf(array_keys($roots));
+		foreach ($roots as $storageId => $listed) {
+			$present = array_intersect_key($perMount[$storageId] ?? [], array_flip($listed));
+			if ($present === []) {
+				continue;
+			}
+			$done = count(array_filter($present, static fn (array $row): bool => ($row['finished'] ?? false) === true));
+			$complete = $done === count($listed);
+			if (!$complete && isset($rows[$storageId])) {
+				// E-47-10: the first count of this storage is not through yet.
+				continue;
+			}
+
+			$row = array_fill_keys(array_values(self::COUNTERS), 0);
+			foreach ($present as $mount) {
+				foreach (self::COUNTERS as $key) {
+					$row[$key] += (int)($mount[$key] ?? 0);
+				}
+			}
+			$row['finished'] = $complete;
+			$row['mounts'] = count($listed);
+			$row['mountsDone'] = $done;
+			$rows[$storageId] = $row;
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The rows of the table of 1.7.1 for the named storages, by storage id,
+	 * one query per band.
 	 *
 	 * @param list<int> $ids
 	 * @return array<int, array<string, int|bool>>
 	 */
-	private function rowsOf(array $ids): array {
+	private function legacyRowsOf(array $ids): array {
 		$rows = [];
 		foreach (array_chunk($ids, self::TOTALS_BAND) as $band) {
-			$qb = $this->db->getQueryBuilder();
-			$qb->select('storage_id', 'finished_at', ...array_keys(self::COUNTERS))
-				->from(self::TABLE_NAME)
-				->where($qb->expr()->in(
-					'storage_id',
-					$qb->createNamedParameter($band, IQueryBuilder::PARAM_INT_ARRAY),
-				));
-
-			$result = $qb->executeQuery();
-			try {
-				// is_array() and not !== false: a cursor that answers anything but
-				// a row ends the loop instead of spinning on it.
-				while (is_array($row = $result->fetch())) {
-					$storageId = (int)($row['storage_id'] ?? 0);
-					if ($storageId <= 0) {
-						continue;
-					}
-					$counted = ['finished' => ($row['finished_at'] ?? null) !== null];
-					foreach (self::COUNTERS as $column => $key) {
-						$counted[$key] = (int)($row[$column] ?? 0);
-					}
-					$rows[$storageId] = $counted;
+			foreach ($this->bandRows(self::TABLE_NAME, $band, false) as $row) {
+				$storageId = (int)($row['storage_id'] ?? 0);
+				if ($storageId > 0) {
+					$rows[$storageId] = self::counted($row);
 				}
-			} finally {
-				$result->closeCursor();
 			}
 		}
 
@@ -625,9 +735,79 @@ final class ScanStatsService {
 	}
 
 	/**
+	 * The rows per mount of the named storages, by storage id and root id,
+	 * one query per band.
+	 *
+	 * @param list<int> $ids
+	 * @return array<int, array<int, array<string, int|bool>>>
+	 */
+	private function mountRowsOf(array $ids): array {
+		$rows = [];
+		foreach (array_chunk($ids, self::TOTALS_BAND) as $band) {
+			foreach ($this->bandRows(self::MOUNT_TABLE_NAME, $band, true) as $row) {
+				$storageId = (int)($row['storage_id'] ?? 0);
+				$rootId = (int)($row['root_id'] ?? 0);
+				if ($storageId > 0 && $rootId > 0) {
+					$rows[$storageId][$rootId] = self::counted($row);
+				}
+			}
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The raw rows of one table for one band of storages.
+	 *
+	 * @param list<int> $band
+	 * @return list<array<string, mixed>>
+	 */
+	private function bandRows(string $table, array $band, bool $withRoot): array {
+		$qb = $this->db->getQueryBuilder();
+		$columns = $withRoot ? ['storage_id', 'root_id'] : ['storage_id'];
+		$qb->select(...array_merge($columns, ['finished_at'], array_keys(self::COUNTERS)))
+			->from($table)
+			->where($qb->expr()->in(
+				'storage_id',
+				$qb->createNamedParameter($band, IQueryBuilder::PARAM_INT_ARRAY),
+			));
+
+		$rows = [];
+		$result = $qb->executeQuery();
+		try {
+			// is_array() and not !== false: a cursor that answers anything but
+			// a row ends the loop instead of spinning on it.
+			while (is_array($row = $result->fetch())) {
+				$rows[] = $row;
+			}
+		} finally {
+			$result->closeCursor();
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The counters of one raw row under the keys of the page, plus finished.
+	 *
+	 * @param array<string, mixed> $row
+	 * @return array<string, int|bool>
+	 */
+	private static function counted(array $row): array {
+		$counted = ['finished' => ($row['finished_at'] ?? null) !== null];
+		foreach (self::COUNTERS as $column => $key) {
+			$counted[$key] = (int)($row[$column] ?? 0);
+		}
+
+		return $counted;
+	}
+
+	/**
 	 * The eight keys of totals() over the rows, without the named storages.
 	 *
-	 * Always all eight keys, zero where nothing was counted.
+	 * Always all eight keys, zero where nothing was counted. A row of the table
+	 * of 1.7.1 is one mount; a row built from the rows per mount brings its
+	 * own count of listed and finished mounts (rowsOf()).
 	 *
 	 * @param array<int, array<string, int|bool>> $rows
 	 * @param list<int> $without
@@ -646,10 +826,9 @@ final class ScanStatsService {
 			if (isset($skip[$storageId])) {
 				continue;
 			}
-			$totals['mountsTotal']++;
-			if (($row['finished'] ?? false) === true) {
-				$totals['mountsFinished']++;
-			}
+			$finished = ($row['finished'] ?? false) === true;
+			$totals['mountsTotal'] += (int)($row['mounts'] ?? 1);
+			$totals['mountsFinished'] += (int)($row['mountsDone'] ?? ($finished ? 1 : 0));
 			foreach (self::COUNTERS as $key) {
 				$totals[$key] += (int)($row[$key] ?? 0);
 			}
@@ -663,26 +842,26 @@ final class ScanStatsService {
 	 *
 	 * Null and not a row of zeros, because the two mean different things here:
 	 * a mount with zeros was walked and holds no document, a mount without a row
-	 * has not been reached yet. The per mount view of a later plan needs that
-	 * distinction, and totals() above is the place that answers with zeros.
+	 * has not been reached yet. The recount needs that distinction (a row
+	 * without a finished_at belongs to a crawl under way), and totals() above
+	 * is the place that answers with zeros.
 	 *
 	 * @return array{
-	 *     storageId:int, filesSeen:int, bytesSeen:int, ocrCandidates:int,
-	 *     pdfSeen:int, overCap:int, excluded:int, cursorFileId:int,
-	 *     finished:bool
+	 *     storageId:int, rootId:int, filesSeen:int, bytesSeen:int,
+	 *     ocrCandidates:int, pdfSeen:int, overCap:int, excluded:int,
+	 *     cursorFileId:int, finished:bool
 	 * }|null
 	 */
-	public function forStorage(int $storageId): ?array {
-		if ($storageId <= 0) {
+	public function forMount(int $storageId, int $rootId): ?array {
+		if ($storageId <= 0 || $rootId <= 0) {
 			$this->reject();
 			return null;
 		}
 
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from(self::TABLE_NAME)
-			->where($qb->expr()->eq('storage_id', $qb->createNamedParameter($storageId, IQueryBuilder::PARAM_INT)))
-			->setMaxResults(1);
+		$qb->select('*')->from(self::MOUNT_TABLE_NAME);
+		self::whereMount($qb, $storageId, $rootId);
+		$qb->setMaxResults(1);
 
 		$result = $qb->executeQuery();
 		$row = $result->fetch();
@@ -692,7 +871,10 @@ final class ScanStatsService {
 			return null;
 		}
 
-		$mount = ['storageId' => (int)($row['storage_id'] ?? 0)];
+		$mount = [
+			'storageId' => (int)($row['storage_id'] ?? 0),
+			'rootId' => (int)($row['root_id'] ?? 0),
+		];
 		foreach (self::COUNTERS as $column => $key) {
 			$mount[$key] = (int)($row[$column] ?? 0);
 		}
@@ -702,10 +884,106 @@ final class ScanStatsService {
 		return $mount;
 	}
 
+	/**
+	 * The roots that count, per storage, out of the mount list.
+	 *
+	 * $mounts is StorageService::getMounts(), the list the crawl walks. Every
+	 * pair (storage, root) is taken once; FileAccess::getDistinctMounts is
+	 * distinct over root, storage and provider (nextcloud/server stable35,
+	 * lib/private/Files/Cache/FileAccess.php:200-258), so the same pair can
+	 * arrive twice from two providers.
+	 *
+	 * Overlapping mounts (threat T-47-07). Nothing in that query keeps two
+	 * mounts of one storage from containing each other: an admin mount of the
+	 * type "Local" on the data directory has the storage id of the root jail of
+	 * groupfolders, and its root contains every Team Folder in that jail. The
+	 * crawl of the outer mount walks the files of the inner ones as well
+	 * (StorageService::getFilesInMount pages the subtree of the overridden
+	 * root), so an inner root is left out here and its files count once,
+	 * through the outer one. A root is inside another when the path of the
+	 * other is the storage root (empty) or a path prefix of it followed by a
+	 * slash; equal paths keep the smaller root id. A root whose path is unknown
+	 * ($rootPath answers null) is kept and never takes another away: without a
+	 * path there is no proof of an overlap, and leaving a mount out would hide
+	 * its files from the figure for good.
+	 *
+	 * $rootPath is asked only for storages with two or more roots, with the
+	 * overridden root (the node the crawl walks), so a home storage, one root
+	 * each, costs nothing.
+	 *
+	 * @param iterable<array{storage_id: int, root_id: int, overridden_root: int}> $mounts
+	 * @param \Closure(int, int): ?string $rootPath the internal path of a root, null when unknown
+	 * @return array<int, list<int>>
+	 */
+	public static function countingRoots(iterable $mounts, \Closure $rootPath): array {
+		$byStorage = [];
+		foreach ($mounts as $mount) {
+			$storageId = (int)$mount['storage_id'];
+			$rootId = (int)$mount['root_id'];
+			if ($storageId <= 0 || $rootId <= 0) {
+				continue;
+			}
+			$byStorage[$storageId][$rootId] ??= (int)$mount['overridden_root'];
+		}
+
+		$counting = [];
+		foreach ($byStorage as $storageId => $roots) {
+			ksort($roots);
+			if (count($roots) < 2) {
+				$counting[$storageId] = array_keys($roots);
+				continue;
+			}
+
+			$paths = [];
+			foreach ($roots as $rootId => $overriddenRoot) {
+				$paths[$rootId] = $rootPath($storageId, $overriddenRoot > 0 ? $overriddenRoot : $rootId);
+			}
+			$kept = [];
+			foreach (array_keys($roots) as $rootId) {
+				if (!self::insideAnother($rootId, $paths)) {
+					$kept[] = $rootId;
+				}
+			}
+			$counting[$storageId] = $kept;
+		}
+
+		return $counting;
+	}
+
+	/**
+	 * Whether the path of one root lies inside the path of another root of the
+	 * same storage.
+	 *
+	 * @param array<int, ?string> $paths
+	 */
+	private static function insideAnother(int $rootId, array $paths): bool {
+		$path = $paths[$rootId] ?? null;
+		if (!is_string($path)) {
+			return false;
+		}
+
+		foreach ($paths as $otherId => $other) {
+			if ($otherId === $rootId || !is_string($other)) {
+				continue;
+			}
+			if ($other === $path) {
+				if ($otherId < $rootId) {
+					return true;
+				}
+				continue;
+			}
+			if ($other === '' || str_starts_with($path, $other . '/')) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private function reject(): void {
 		$this->rejected++;
 		$this->logger->warning(
-			'Findling: rejected a scan counter without a usable storage',
+			'Findling: rejected a scan counter without a usable mount',
 			['rejected' => $this->rejected],
 		);
 	}
