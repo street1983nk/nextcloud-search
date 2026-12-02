@@ -56,7 +56,10 @@ a row it left hanging keeps nothing due. A cycle that a stop ended in the
 middle resumes the interrupted mount at its bookmark, and a mount that already
 reached its end leaves it alone until the cadence makes that mount due again
 (_is_done_for_now): before this, a stop in the fifth of ten mounts walked the
-first four again on every resume. A pair the list no longer carries, a team
+first four again on every resume. A stop exactly between two mounts leaves
+no bookmark above zero, so the cycle carries a mark of its own while it runs
+(CYCLE_BEGUN_MARK) and the rest of the mounts follow in the next tick
+instead of a cycle later. A pair the list no longer carries, a team
 folder deleted in the middle of its walk, goes on every complete list, not
 only on the cadence of the sweep, because until it goes it keeps the walk due
 in every tick.
@@ -175,6 +178,18 @@ GIVEN_UP_REASON: Final = "repeatedly_stuck"
 # state database of 1.7.2 keeps the schema 1.7.1 opens after a downgrade.
 REOFFER_STUCK_MARK: Final = "reoffer_stuck_1_7_2"
 REOFFER_DONE: Final = "done"
+
+# The mark of a cycle that began and has not walked every mount to its end
+# yet (finding of plan 47-06, owner decision of 02.12.2026). The cadence read
+# only bookmarks above zero as an interrupted walk, so a stop exactly between
+# two mounts, before the first page of the next one, looked like a finished
+# cycle: the rest of the mounts waited a whole cycle, and the next one began at
+# the first mount again. With many small team folders of one page each, every
+# stop is such a stop. The value is the moment the cycle began; the key is set
+# when a walk starts and removed when a round walked every listed mount to its
+# end, so a finished cycle leaves the meta table as it found it. A meta key
+# and no column: 1.7.1 ignores it after a downgrade.
+CYCLE_BEGUN_MARK: Final = "reconcile_cycle_begun_at"
 
 # How often the reconcile hands a file over again that this container judged
 # failed(gateway_error) on a version that did not move (E-40-07-03, plan 41-01,
@@ -807,6 +822,10 @@ class Reconcile:
         scopes = _scopes_of(found)
         tally = _Tally(blocked=sum(1 for scope in scopes.values() if scope.blocked))
         reoffer = await asyncio.to_thread(self._reoffer_of, store, found, scopes)
+        # The cycle has begun, and it stays begun until a round walked every
+        # listed mount to its end (CYCLE_BEGUN_MARK): a stop between two mounts
+        # keeps the walk due like a stop in the middle of one.
+        await asyncio.to_thread(_begin_cycle, store, int(self._clock()))
         for mount in found.mounts:
             ended = await self._walk(
                 store,
@@ -823,6 +842,7 @@ class Reconcile:
 
         if reoffer is not None:
             await asyncio.to_thread(self._close_reoffer, store, found, reoffer)
+        await asyncio.to_thread(store.drop_meta, CYCLE_BEGUN_MARK)
 
         # A sweep that a refused band ended keeps its back-off through the walk.
         if swept is not False:
@@ -1642,7 +1662,9 @@ class Reconcile:
         if _catchup_requested(store):
             return True
         state = store.reconcile_state()
-        if state.unfinished:
+        if state.unfinished or _cycle_begun(store):
+            # A stop exactly between two mounts leaves no bookmark above zero;
+            # CYCLE_BEGUN_MARK carries that interruption (plan 47-08).
             return True
         return self._cadence_due(state.last_finished_at)
 
@@ -1729,6 +1751,17 @@ class Reconcile:
     def _reset_cooldown(self) -> None:
         """A round that got through has no reason to wait longer than the tick."""
         self._cooldown = 0.0
+
+
+def _begin_cycle(store: Store, now: int) -> None:
+    """Set CYCLE_BEGUN_MARK unless a cycle already stands begun; the first moment wins."""
+    if not store.read_meta().get(CYCLE_BEGUN_MARK):
+        store.write_meta(CYCLE_BEGUN_MARK, str(now))
+
+
+def _cycle_begun(store: Store) -> bool:
+    """True while a cycle began and has not walked every listed mount to its end."""
+    return bool(store.read_meta().get(CYCLE_BEGUN_MARK))
 
 
 def _clear_held_since(store: Store) -> None:
