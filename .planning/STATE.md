@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: "47-01 fertig (RED-Commit 2328f4f6, Freigabeprotokoll 9696267a); als Nächstes 47-02"
-last_updated: "2026-12-02T08:58:59.308Z"
-last_activity: 2026-12-02 -- 47-01 complete (roter Nachweis #64)
+stopped_at: Completed 47-02-PLAN.md (lokal, nicht gepusht)
+last_updated: "2026-12-02T10:21:36.774Z"
+last_activity: "2026-12-02 -- 47-02 complete (reconcile_mounts, Wurzelfilter)"
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 1
-  percent: 4
+  completed_plans: 2
+  percent: 0
 ---
 
 # Project State
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-02 (nächster), 1 von 23 fertig
+Plan: 47-03 (nächster), 2 von 23 fertig
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-01 complete (roter Nachweis #64)
-Progress: [░░░░░░░░░░] 4%
+Last activity: 2026-12-02 -- 47-02 complete (reconcile_mounts, Wurzelfilter)
+Progress: [█░░░░░░░░░] 9%
 
 ## Performance Metrics
 
@@ -120,6 +120,7 @@ Progress: [░░░░░░░░░░] 4%
 - v1.7: 45-21 über mehrere Sitzungen vom 23.11. abends bis 24.11. nachmittags (3 Tasks, 9 Fixes per TDD, ca. 60 Dateien inkl. 18 Kataloge; Abschlussteil ca. 3 h inkl. zweimal volle pytest-Suite in zehn Teilen und PHP-Gates in Docker)
 - v1.7: 45-27 über zwei Sitzungen (24.11. abends, Abbruch durch das Usage-Limit, 25.11.), reine Arbeitszeit ca. 2,5 h inkl. ca. 25 min Docker (5 Tasks, 21 Dateien)
 - v1.9: 47-01 in ca. 35 min (2 Tasks, 2 Dateien), kein Docker
+- v1.9: 47-02 in ca. 80 min inkl. Checkpoint (2 Tasks, 13 Dateien), kein Docker
 
 ## Accumulated Context
 
@@ -132,6 +133,8 @@ Progress: [░░░░░░░░░░] 4%
 ### Decisions (Roadmap v1.9)
 
 - 47-01 (02.12.2026, 9696267a, 2328f4f6): 47-FREIGABEN.md mit E-47-01 bis 05, 08 bis 11 und Freigabe-Granularität (E-47-06/07 offen). RED test_reconcile_shared_storage.py, 14 Tests: an v1.7.1 (worktree) und HEAD je 12 rot, 2 grün (Fall 7 Einzel-Storage, Fall 10 Downgrade-Upsert). Verträge: Logzeile "reconcile mount done, storage= root= seen= unchanged= stale= missing= checked=", Tabelle reconcile_mounts, MountResult.discarded_storages als frozenset[int] (weggelassen = nicht lesbar). Lokal, nicht gepusht.
+
+- 47-02 (02.12.2026, 5894ff66, 967e4c30): Tabelle reconcile_mounts (storage_id, root_id) additiv, SCHEMA_VERSION 2 unverändert, alte Tabelle reconcile weder gelesen noch geschrieben (Downgrade-Probe grün), Positionen nicht übernommen (Abweichung IDX-13, eine Wiederholung; Beleg unchanged in 47-06). gone_in_range(root_id, listed_roots) mit json_each, ohne Wurzel byte-gleich zu v1.7.1. drop_orphan_bookmarks mit Paaren, Aufruf in run_once direkt vor _sweep_vanished unter derselben Bedingung. Entscheid Bestandstests 47-02: A (Owner), 7 Bestandstest-Dateien angepasst. Fall 2 und 9 aus 47-01 jetzt grün. Hinweis 47-10: seed_probe-Kommentar deploy-harp.yml Z. 4450 bis 4454 gilt für Upgrade auf 1.7.2 nicht mehr. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -346,7 +349,7 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 ## Session Continuity
 
 Last session: 2026-12-02T08:58:59.290Z
-Stopped at: Completed 47-01-PLAN.md (lokal, nicht gepusht)
+Stopped at: Completed 47-02-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps
