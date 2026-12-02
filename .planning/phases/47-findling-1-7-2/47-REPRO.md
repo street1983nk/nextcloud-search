@@ -95,3 +95,29 @@ Die Haken aus 47-04 reichen; zusätzlich nötig waren nur Hilfen im Scratchpad, 
 - Bilder der Skeleton-Dateien scheitern lokal an der fehlenden Tesseract-Installation (`failed`), nur in den Homes, nicht auf Storage 1 oder 15; sie sind vor dem ersten Testupload abgearbeitet.
 
 **Korrektur am Treiber (Task 2):** `run_crawl` rief `${OCC}` ohne `MSYS_NO_PATHCONV=1`. Unter Git-Bash wird dann `-w /var/www/html` zu einem Windows-Pfad umgeschrieben, `docker exec` scheitert ("Cwd must be an absolute path"), und das `|| true` des Aufrufs verschluckt es; der Crawl wäre nie gelaufen. `occ()` und die übrigen Aufrufe setzen die Variable schon; auf Linux (CI) wirkt sie nicht.
+
+## Umgebung
+
+| Punkt | Wert |
+|---|---|
+| Nextcloud | 34.0.3 (Image `nextcloud:34.0.3-apache`, SQLite, PHP 8.5.9 im Image) |
+| groupfolders | 22.0.7 aus dem Store (`occ app:install groupfolders`) |
+| AppAPI | 34.0.0 |
+| Findling PHP-Hälfte | 1.7.1, Tag v1.7.1 (a3c94c16), eingehängt aus einem Worktree im Scratchpad |
+| Findling Backend | 1.7.1, Quellen desselben Worktrees, Prozess auf dem Windows-Host (Python 3.13 der gelockten Umgebung, uv.lock seit v1.7.1 unverändert), angemeldet über `scripts/dev/register-exapp.sh` (Daemon manual_install), `FINDLING_EMBED_ENABLED=false` |
+| Treiber | `scripts/ci/shared_storage_64.sh` am Stand dieses Plans (HEAD), wie in CI aus `findling-harness` |
+| Stack | eigenes Compose-Projekt `findling-ss64` aus `scripts/dev/compose.yaml` des Worktrees, Containername per Override `findling-ss64-nextcloud` (ein alter, gestoppter `findling-nextcloud` des Owners blieb unberührt), frisches Volume |
+| Warum v1.7.1 statt HEAD | Der Plan nahm an, der Backend-Code am HEAD sei gleich v1.7.1. Das stimmt seit 47-02 nicht mehr: `reconcile.py` liest das Lesezeichen je (storage_id, root_id) aus `reconcile_mounts`, `repo.py` hat den Wurzelfilter (noch unverdrahtet). Damit der Rot-Nachweis den ausgelieferten Stand zeigt, liefen beide Hälften am Tag v1.7.1, so wie der Workflow sie mit `findling_ref=v1.7.1` holt. |
+
+Docker-Fenster (B4, E-47-08), seriell, kein anderer Container lief:
+
+| Zeitpunkt (UTC) | freier Speicher |
+|---|---|
+| 11:57:46, vor dem Start von Docker Desktop | 7 661 220 KiB |
+| 12:01:39 bis 12:02:25, Stack frisch gestartet | 1 038 740 bis 1 475 496 KiB (vmmemWSL 5 386 MB, der Container selbst 283 MiB); Arbeit angehalten |
+| 12:03:25, nach `echo 3 > /proc/sys/vm/drop_caches` in der WSL-VM docker-desktop | 4 173 632 KiB (vmmemWSL 1 662 MB); erst danach weitergearbeitet |
+| 12:09 bis 12:21, während der Läufe (alle 30 s, 24 Messungen) | mindestens 4 766 204 KiB, kein Abfall unter 1,5 GiB |
+| 12:22:19 `docker compose down -v` (Projekt findling-ss64), 12:22:33 nach `docker desktop stop` | 6 437 476 KiB |
+| 12:22:38 | 6 438 004 KiB |
+
+Ende: 12:22:33 UTC, `docker ps` danach ohne Verbindung zum Daemon (Docker Desktop beendet). Der v1.7.1-Worktree ist danach mit `git worktree remove` entfernt.
