@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Completed 47-08-PLAN.md (lokal, nicht gepusht)
-last_updated: "2026-12-02T13:19:04.513Z"
-last_activity: 2026-12-02 -- 47-08 complete (Selbstheilung #64, Zweitangebot repeatedly_stuck, Ordnergrenze behoben)
+stopped_at: Completed 47-09-PLAN.md (lokal, nicht gepusht)
+last_updated: "2026-12-02T13:30:18.300Z"
+last_activity: "2026-12-02 -- 47-09 complete (Prüfliste IDX-15, Gate test_storage_key_audit.py, docs/reconcile.md)"
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-09 (nächster), 47-01 bis 47-08 fertig (plus Nachzug 47-03b)
+Plan: 47-10 (nächster), 47-01 bis 47-09 fertig (plus Nachzug 47-03b)
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-08 complete (Selbstheilung #64, Zweitangebot repeatedly_stuck, Ordnergrenze behoben)
-Progress: [████░░░░░░] 39%
+Last activity: 2026-12-02 -- 47-09 complete (Prüfliste IDX-15, Gate test_storage_key_audit.py, docs/reconcile.md)
+Progress: [████░░░░░░] 43%
 
 ## Performance Metrics
 
@@ -127,6 +127,7 @@ Progress: [████░░░░░░] 39%
 - v1.9: 47-06 in ca. 55 min (2 Tasks, 2 Dateien), kein Docker
 - v1.9: 47-07 in ca. 55 min (2 Tasks, 5 Dateien), kein Docker
 - v1.9: 47-08 in ca. 75 min (4 Tasks inkl. Zusatz Ordnergrenze, 6 Dateien), kein Docker, ein Checkpoint (Owner-Entscheid Catchup-Digest)
+- v1.9: 47-09 in ca. 60 min (2 Tasks, 3 Dateien), kein Docker, kein Checkpoint
 
 ## Accumulated Context
 
@@ -148,6 +149,7 @@ Progress: [████░░░░░░] 39%
 - 47-06 (02.12.2026, f4f22917, 63f22e4e): Walk je Mount; fertiger Mount im laufenden Zyklus übersprungen (_is_done_for_now = nicht _cadence_due des eigenen finished_at, Catch-up ausgenommen); drop_orphan_bookmarks bei jeder vollständigen Liste vor dem Sweep (nie bei discarded > 0); unchanged in _Tally/RoundResult über tally-Parameter von _compare (Rückgabe bleibt Paar); Mount-Zeile im Vertrag 47-01 mit checked=0; Rundenzeile mit unchanged. Fall 12 bleibt rot bis 47-07 (missing=270, Planfehler gemeldet); IDX-13-Test auf drei Team Foldern xfail(strict) bis 47-07. Befund gemeldet: Halt genau an einer Mount-Grenze lässt restliche Mounts einen Zyklus warten (wie 1.7.1), Owner-Entscheid offen. Lokal, nicht gepusht.
 - 47-07 (02.12.2026, 151fe0ae, 5cb181a9): _scopes_of gruppiert je Runde storage_id -> listed_roots; Einzel-Storage ruft gone_in_range wie 1.7.1 ohne Gegenprobe; geteilter Storage mit root_id/listed_roots, Kandidaten gehen in Bändern von DOC_KEY_BAND durch FileList.doc_keys, nur absent wird KIND_DELETE, unbeantwortete IDs nie, None/route_missing/format_mismatch in irgendeinem Band beendet die Runde unavailable vor Übergabe und Lesezeichen; beantwortete IDs je Runde dedupliziert (Fall 5 genau ein Auftrag). E-47-11: MountResult.discarded_storages (lesbare positive Storage-ID), blockiert nur diesen Storage, blocked zählt gelistete Storages. Zähler checked in Mount- und Rundenzeile, Rundenzeile endet checked= blocked=. Muster D weggelassen. Alle 14 Fälle aus 47-01 grün, xfail in test_reconcile_mount_bookmarks.py entfernt (IDX-13-Beleg geteilt erbracht). v1.7.1 weiter rot (worktree). IDX-12 erledigt. Lokal, nicht gepusht.
 - 47-08 (02.12.2026, 3d2a6d56, 9dfffa0b, 65ae4d5a, e6b941fe): Zweitangebot failed(repeatedly_stuck) über Meta-Merker reoffer_stuck_1_7_2 (JSON storages/since/offered, dann done), festgelegt nur bei vollständiger nicht leerer Liste, nur geteilte Storages, ohne geteilten Storage sofort done, done erst wenn alle Mounts der Merker-Storages nach since fertig; Angebot gemerkt nach Übergabe, vor dem Lesezeichen; Store.stuck_rows. Tombstones und attempts ohne Sonderweg (E-47-01). Owner-Entscheid Catchup-Digest: REOFFER_STUCK_MARK im Digest von test_catchup ausgenommen wie SWEEP_MARK. Zusatz Ordnergrenze: Meta reconcile_cycle_begun_at beim Start des Walks gesetzt, nach vollständigem Durchlauf gelöscht (Store.drop_meta), _is_due liest sie; Probe 47-06 als Test grün. IDX-14 erst nach CI-Beleg 47-10. Lokal, nicht gepusht.
+- 47-09 (02.12.2026, 226d8033, b1ae7db3, 96f506d6): Prüfliste IDX-15 am Kandidaten neu erhoben (47-PRUEFLISTE.md, 31 Zeilen: 23 der Recherche, 7 neu, Abweichung IDX-13), keine kritische oder mittlere Stelle offen. Gate backend/tests/test_storage_key_audit.py über repo.py (AST, alle String-Literale), schema.sql und php/lib mit Fingerabdruck (owner, rooted), Positivliste mit Verweis auf die Prüfliste, Selbsttests, Gegenprobe an v1.7.1 rot (14 Meldungen). docs/reconcile.md (deutsch) Abschnitt Lesezeichen je Mount, Wurzelfilter, doc-keys, E-47-11 blocked=, checked=, reconcile_cycle_begun_at, reoffer_stuck_1_7_2. IDX-15 offen bis 47-11/47-23. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -362,8 +364,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:19:04.495Z
-Stopped at: Completed 47-08-PLAN.md (lokal, nicht gepusht)
+Last session: 2026-12-02T13:30:18.300Z
+Stopped at: Completed 47-09-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps

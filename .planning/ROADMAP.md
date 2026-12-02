@@ -180,7 +180,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 47-09-PLAN.md: Prüfliste IDX-15, Gate gegen ungeprüfte storage_id-Stellen, docs/reconcile.md
+- [x] 47-09-PLAN.md: Prüfliste IDX-15, Gate gegen ungeprüfte storage_id-Stellen, docs/reconcile.md
 - [ ] 47-10-PLAN.md: CI-Upgrade ab 1.7.1 mit dem Zustand von #64
 
 **Wave 7** *(blocked on Wave 6 completion)*
@@ -248,7 +248,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 9/23 | In Progress|  |
+| 47. Findling 1.7.2 | v1.9 | 10/23 | In Progress|  |
 
 ## Nach v1.3 (Wiedervorlage)
 
