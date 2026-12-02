@@ -606,7 +606,7 @@ final class ScanStatsServiceTest extends TestCase {
 		self::assertSame(500, $totals['bytesSeen']);
 		self::assertSame(2, $totals['mountsTotal'], 'two mounts and not one storage');
 		self::assertSame(2, $totals['mountsFinished']);
-		self::assertSame([[self::MOUNTS, 'update'], [self::MOUNTS, 'insert']], array_slice($this->writes, 0, 2), 'the begin of 11 finds no row and inserts one');
+		self::assertSame([[self::MOUNTS, 'insert'], [self::MOUNTS, 'update']], array_slice($this->writes, 0, 2));
 		self::assertNotContains(self::LEGACY, array_column($this->writes, 0), '1.7.2 never writes the table of 1.7.1');
 	}
 

@@ -39,8 +39,8 @@ use Psr\Log\LoggerInterface;
  * and its mimetype, before any extraction has happened, so the counters it
  * needs are the ones it is producing anyway. Until now they lived in local
  * variables and ended in a log line; since this plan they go into
- * findling_scan_stats (since 1.7.2 findling_scan_mounts, one row per mount)
- * and become the denominator of the coverage figure. A scan job of its own would be a second walk over the same file list, and the two
+ * findling_scan_stats and become the denominator of the coverage figure. A scan
+ * job of its own would be a second walk over the same file list, and the two
  * walks would disagree the moment one of them was interrupted.
  *
  * Since quick task 260929-kii the same job has a counting mode (mode recount),
@@ -194,7 +194,7 @@ class StorageCrawlJob extends QueuedJob {
 	public const MODE_RECOUNT = 'recount';
 
 	/**
-	 * The six counter columns of findling_scan_mounts, and the keys under which
+	 * The six counter columns of findling_scan_stats, and the keys under which
 	 * a recount chain carries its running sums from one slice to the next (the
 	 * way the crawl carries its cursor).
 	 *
@@ -375,16 +375,13 @@ class StorageCrawlJob extends QueuedJob {
 
 		if ($lastFileId === 0) {
 			// This mount starts from the beginning: a fresh installation or occ
-			// findling:index --restart. The scan counters of this mount go
+			// findling:index --restart. The scan counters of this storage go
 			// back to zero here, because a second walk over the same mount
 			// would otherwise add its sightings on top of the first ones and
 			// the page would claim roughly twice as many indexable files as the
-			// instance has. Of this mount and not of its storage: Team Folders
-			// in the root jail share one storage, and up to 1.7.1 the begin of
-			// every folder wiped the counts of all the others (issue #64). This
-			// is the one place a mount starts over, the termination branch
-			// below is the one place it is done.
-			$this->scanStats->beginMount($storageId, $rootId);
+			// instance has. This is the one place a storage starts over, the
+			// termination branch below is the one place it is done.
+			$this->scanStats->beginStorage($storageId);
 		}
 
 		// The two rules in force, read once before the loop and never once per
@@ -473,7 +470,7 @@ class StorageCrawlJob extends QueuedJob {
 					// per file would be exactly the doubling of write cost that
 					// the band exists to avoid, and the update belongs inside
 					// the band it counts, so it goes before the commit.
-					$this->addBand($storageId, $rootId, $bandCounts, $lastFileId);
+					$this->addBand($storageId, $bandCounts, $lastFileId);
 					$bandCounts = self::zeroSums();
 
 					$this->db->commit();
@@ -494,7 +491,7 @@ class StorageCrawlJob extends QueuedJob {
 			// condition on purpose: with zero deltas this is one update that
 			// changes nothing but the timestamp, and a condition here would be a
 			// second place deciding what a band is.
-			$this->addBand($storageId, $rootId, $bandCounts, $lastFileId);
+			$this->addBand($storageId, $bandCounts, $lastFileId);
 
 			$this->db->commit();
 		} catch (\Throwable $e) {
@@ -535,7 +532,7 @@ class StorageCrawlJob extends QueuedJob {
 			// figure as provisional and say how many of how many mounts are
 			// done, because the number is a lower bound until every mount
 			// carries a finished_at.
-			$this->scanStats->finishMount($storageId, $rootId, $lastFileId);
+			$this->scanStats->finishStorage($storageId, $lastFileId);
 
 			$this->logger->info('Findling: finished crawling a mount', [
 				'storage_id' => $storageId,
@@ -564,7 +561,7 @@ class StorageCrawlJob extends QueuedJob {
 	 * The same walk as crawlSlice() without a single write per file: nothing is
 	 * queued, no verdict is recorded, no transaction is opened. The six sums
 	 * travel in the job argument from slice to slice, and the slice that finds
-	 * nothing behind the cursor hands them to ScanStatsService::replaceMount
+	 * nothing behind the cursor hands them to ScanStatsService::replaceStorage
 	 * in one statement.
 	 *
 	 * The deadline is checked between pages only and not per entry. Without
@@ -579,7 +576,7 @@ class StorageCrawlJob extends QueuedJob {
 	 * @param array<string, int> $sums
 	 */
 	private function recountSlice(int $budgetSeconds, int $storageId, int $rootId, int $overriddenRoot, int $lastFileId, array $sums): void {
-		$row = $this->scanStats->forMount($storageId, $rootId);
+		$row = $this->scanStats->forStorage($storageId);
 		if ($row !== null && $row['finished'] === false) {
 			// A real crawl is counting this mount right now (a restart, or the
 			// first crawl of a mount that got its row a moment ago). Its row is
@@ -606,7 +603,7 @@ class StorageCrawlJob extends QueuedJob {
 
 			if ($page === 0) {
 				// The end of the mount: one complete measurement, assigned.
-				$this->scanStats->replaceMount($storageId, $rootId, $sums, $lastFileId);
+				$this->scanStats->replaceStorage($storageId, $sums, $lastFileId);
 				$this->logger->info('Findling: recounted a mount', [
 					'storage_id' => $storageId,
 					'files_seen' => $sums['files_seen'] ?? 0,
@@ -683,10 +680,9 @@ class StorageCrawlJob extends QueuedJob {
 	 *
 	 * @param array<string, int> $counts
 	 */
-	private function addBand(int $storageId, int $rootId, array $counts, int $cursor): void {
+	private function addBand(int $storageId, array $counts, int $cursor): void {
 		$this->scanStats->add(
 			$storageId,
-			$rootId,
 			$counts['files_seen'] ?? 0,
 			$counts['bytes_seen'] ?? 0,
 			$counts['ocr_candidates'] ?? 0,

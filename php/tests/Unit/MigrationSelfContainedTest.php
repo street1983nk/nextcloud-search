@@ -123,9 +123,6 @@ final class MigrationSelfContainedTest extends TestCase {
 
 		self::assertContains('Version001603Date20261108000000.php', $names);
 		self::assertContains('Version001700Date20261123000000.php', $names);
-		// The step of 1.7.2 carries the new table and the recount mark as
-		// literals; the scan above has to see it to hold it to the rule.
-		self::assertContains('Version001702Date20261203000000.php', $names);
 		self::assertGreaterThanOrEqual(count(self::GRANDFATHERED) + 1, count($names));
 		foreach (array_keys(self::GRANDFATHERED) as $name) {
 			self::assertContains($name, $names, 'the frozen list names a migration that is gone');

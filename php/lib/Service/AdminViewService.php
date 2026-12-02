@@ -51,9 +51,7 @@ use Psr\Log\LoggerInterface;
  *   switches of ADM-04 as they are in force. Those five fields are the only ones
  *   on this page an admin can change, and they are readable and writable with the
  *   container switched off, because appconfig lives in Nextcloud.
- * - Out of ``findling_scan_mounts`` (since 1.7.2, per mount; the row of a
- *   storage in ``findling_scan_stats`` until its first count per mount is
- *   through) through ScanStatsService: the denominator of
+ * - Out of ``findling_scan_stats`` through ScanStatsService: the denominator of
  *   the coverage figure and the files that were deliberately left out. Only this
  *   side owns the Nextcloud file list, so only this side can say how many files
  *   could be indexed at all.
@@ -693,21 +691,10 @@ final class AdminViewService {
 		// they stay out of the denominator, because frozen sightings of an old
 		// mount configuration padded it forever and the page answered seven
 		// per cent on an instance whose coverage was complete.
-		$mounts = [];
 		$mountedStorageIds = [];
 		foreach ($this->storageService->getMounts() as $mount) {
-			$mounts[] = $mount;
 			$mountedStorageIds[] = (int)$mount['storage_id'];
 		}
-		// The roots of the same list, per storage, for the counters per mount
-		// of 1.7.2 (issue #64, E-47-10): Team Folders in the root jail share
-		// one storage, and the figure of such a storage is the sum of its
-		// mounts once each of them is counted through. An inner mount of an
-		// overlapping pair is left out there, so its files count once.
-		$mountRoots = ScanStatsService::countingRoots(
-			$mounts,
-			fn (int $storageId, int $rootId): ?string => $this->storageService->knownRootPath($storageId, $rootId),
-		);
 		// Weg C of 35-DEDUP-NOTIZ (plan 39-01, D-37-03): storages that show
 		// one tree, a share mounted once per user, count once. Only with
 		// external storages in the crawl, because without them there is no
@@ -718,7 +705,7 @@ final class AdminViewService {
 			? $this->countingShares($mountedStorageIds)
 			: ['groups' => [], 'identities' => [], 'stats' => self::shareIdentityCounters([])];
 		$groups = $shares['groups'];
-		$scan = $this->scanStats->totals($mountedStorageIds, $groups, $mountRoots);
+		$scan = $this->scanStats->totals($mountedStorageIds, $groups);
 
 		$scheduled = (int)($queue['scheduled'] ?? 0);
 		$running = (int)($queue['running'] ?? 0);
@@ -746,7 +733,7 @@ final class AdminViewService {
 			$backendReachable = $answer !== null;
 			$backend = $this->backend($answer);
 
-			$figures = $this->perDocumentFiguresFor($scan, $coverageBody, $backend, $perDocument['answer'], $shares['identities'], $mountRoots);
+			$figures = $this->perDocumentFiguresFor($scan, $coverageBody, $backend, $perDocument['answer'], $shares['identities']);
 		} else {
 			$refusedByType = $this->fileStateService->countByReason('skipped', 'mime_not_allowed');
 
@@ -2825,12 +2812,11 @@ final class AdminViewService {
 	 * @param array<string,mixed> $backend backend() of the status answer
 	 * @param array<string,mixed> $answer perDocumentAnswer()
 	 * @param array<int, array{share: string, root: string}> $identities countingShares(), the same call the groups came from
-	 * @param array<int, list<int>> $mountRoots ScanStatsService::countingRoots() of overview(), the roots totals() was asked with
 	 * @return array{scan:array<string,int>, backend:array<string,mixed>, indexable:int, refusedByType:int, deduplicated:bool, perDocument:bool, counting:bool, notReadable:int}
 	 */
-	private function perDocumentFiguresFor(array $scan, array $body, array $backend, array $answer, array $identities, array $mountRoots = []): array {
+	private function perDocumentFiguresFor(array $scan, array $body, array $backend, array $answer, array $identities): array {
 		$refusedPerStorage = $this->fileStateService->countByReasonPerStorage('skipped', 'mime_not_allowed', $body['mounted']);
-		$parts = $this->scanStats->groupParts($body['mounted'], $body['groups'], $refusedPerStorage, $mountRoots);
+		$parts = $this->scanStats->groupParts($body['mounted'], $body['groups'], $refusedPerStorage);
 		$phpOnly = $this->fileStateService->distinctPathsByReasons($body['groups'], array_keys($parts['singles']), $identities);
 
 		return self::perDocumentFigures($scan, $backend, $answer, $parts, $phpOnly);
