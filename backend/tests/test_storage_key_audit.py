@@ -101,8 +101,13 @@ ACCEPTED: dict[Finding, str] = {
     Finding("schema.sql::mounts", rooted=True): "47-PRUEFLISTE #7",
     Finding("schema.sql::vanished_storages", rooted=False): "47-PRUEFLISTE #9",
     # php/lib
-    Finding("Service/ScanStatsService.php::whereMount", rooted=True): "47-PRUEFLISTE #13",
-    Finding("Service/ScanStatsService.php::bandRows", rooted=True): "47-PRUEFLISTE #24",
+    # The counters of 1.7.1, keyed by storage: open on purpose (E-47-12, issue).
+    Finding("Service/ScanStatsService.php::beginStorage", rooted=False): "47-PRUEFLISTE #13",
+    Finding("Service/ScanStatsService.php::add", rooted=False): "47-PRUEFLISTE #13",
+    Finding("Service/ScanStatsService.php::finishStorage", rooted=False): "47-PRUEFLISTE #13",
+    Finding("Service/ScanStatsService.php::replaceStorage", rooted=False): "47-PRUEFLISTE #13",
+    Finding("Service/ScanStatsService.php::forStorage", rooted=False): "47-PRUEFLISTE #13",
+    Finding("Service/ScanStatsService.php::rowsOf", rooted=False): "47-PRUEFLISTE #24",
     Finding("Service/StorageService.php::excludedStorageIds", rooted=False): "47-PRUEFLISTE #18",
     Finding("Service/StorageService.php::resolveHashed", rooted=False): "47-PRUEFLISTE #23",
     Finding("Service/StorageService.php::deselected", rooted=False): "47-PRUEFLISTE #18",
