@@ -442,8 +442,19 @@ backend_start() {  # $1 quiet (reconcile off) or reconcile (on, interval one hou
 	echo $! > "${EXAPP_PID}"
 	for _ in $(seq 1 60); do
 		if ${CURL} -sf "${EXAPP_URL}/heartbeat" > /dev/null 2>&1; then
-			occ app_api:app:disable findling_backend > /dev/null
-			occ app_api:app:enable findling_backend > /dev/null
+			# The toggle hands the very first PUT /enabled to a backend that was
+			# registered while no process listened; that call arms the poller. A
+			# restart needs no delivery, the backend re-arms itself over
+			# armed.marker on the volume. Worse, the toggle harms a restart: the
+			# fresh process claims queue rows at once, and a claim that falls
+			# into the disable window gets a 412 off the content gateway and
+			# parks the file as failed with no retry inside the test window (CI
+			# run 46949839221, stable33, T04/1 restored). So the toggle runs
+			# only while the mark is not there yet.
+			if [ ! -f "${RUN_TEMP}/findling/armed.marker" ]; then
+				occ app_api:app:disable findling_backend > /dev/null
+				occ app_api:app:enable findling_backend > /dev/null
+			fi
 			log "backend up (${mode})"
 			return 0
 		fi

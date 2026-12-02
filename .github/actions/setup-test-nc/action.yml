@@ -202,6 +202,22 @@ runs:
         ref: ${{ inputs.server-version }}
         path: apps/app_api
 
+    # viewer lives in its own repository but stands in core/shipped.json as
+    # shipped and alwaysEnabled. On a git checkout of the server it is therefore
+    # enabled with no files on disk, and occ upgrade stops over exactly that:
+    # OC\Updater::checkAppsRequirements throws "The files of the app \"viewer\"
+    # were not correctly replaced" for every shipped app whose getAppInfo comes
+    # back null. stable35 skips the whole check on the git channel, stable33 and
+    # stable34 have no such guard (CI run 46949839221, upgrade job, stable33).
+    # The server's own CI checks the app out for the same reason.
+    - name: Check out nextcloud/viewer
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: nextcloud/viewer
+        ref: ${{ inputs.server-version }}
+        path: apps/viewer
+
     # The directory name must be exactly the app id. If it is not, the autoloader
     # never finds the classes and the provider stays invisible with no error
     # message at all (pitfall 3, third cause). The backend stays in findling-src,

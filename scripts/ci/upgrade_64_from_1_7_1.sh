@@ -138,7 +138,13 @@ ctl_start() {  # $1 quiet or reconcile
 		-v "${DATA_DIR}:/data/findling" "${image}" > /dev/null
 	for _ in $(seq 1 180); do
 		if curl -sf "http://127.0.0.1:${EXAPP_PORT}/heartbeat" > /dev/null 2>&1; then
-			if ctl_registered; then
+			# The toggle only delivers the very first PUT /enabled; a container
+			# that finds armed.marker on the volume re-arms itself (true since
+			# v1.7.1), and a toggle over a running poller opens a disable window
+			# in which a claimed fetch gets a 412 and the file parks as failed
+			# (CI run 46949839221, stable33). Same guard as in
+			# shared_storage_64.sh backend_start.
+			if ctl_registered && [ ! -f "${DATA_DIR}/armed.marker" ]; then
 				# shellcheck disable=SC2086
 				${OCC} app_api:app:disable findling_backend > /dev/null
 				# shellcheck disable=SC2086
