@@ -1,0 +1,56 @@
+# Requirements: Milestone v1.9 Findling 1.7.2
+
+**Defined:** 2026-12-02 (Owner-Go 02.12.2026)
+**Core Value:** Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inklusive gescannter PDFs), ohne dass der Admin irgendetwas konfigurieren muss.
+**Milestone-Ziel:** Mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife (Issue #64 von hverlin); nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase in den Store.
+**Grundlage:** Issue #64 (Melderanalyse mit Zahlen aus state.db, Code-Pfade in v1.7.1), Bestätigung der Ursache am Code durch den Owner am 29.11.2026; keine Domain-Recherche.
+
+## v1.9 Requirements
+
+### Indexierung und Abgleich (IDX)
+
+- [ ] **IDX-12**: Der Abgleich eines Mounts hält nur Dateien unter der Wurzel dieses Mounts für gelöscht: die Prüfung auf fehlende Dateien (gone_in_range) filtert nach storage_id UND root_id; Dateien eines anderen Team Folders auf demselben Storage bekommen keinen Lösch-Auftrag, auch nicht auf der letzten Seite des Durchgangs
+- [ ] **IDX-13**: Das Lesezeichen des Abgleichs gilt je (storage_id, root_id) statt je storage_id, über eine Migration ohne Datenverlust; nach dem Update setzt jeder Mount eines geteilten Storage an seiner eigenen Stelle fort, und ein hängender Eintrag eines geteilten Storage (finished_at NULL) blockiert den Abgleich nicht mehr
+- [ ] **IDX-14**: Nach dem Update auf 1.7.2 heilt sich eine von #64 betroffene Instanz ohne Handgriff des Admins: zu Unrecht als gelöscht markierte Zeilen werden wieder suchbar, ohne dass unveränderte Dateien erneut extrahiert werden müssen, wo das Etag passt; hochgezählte attempts aus der Schleife führen nicht zu given_up, und das Zurückholen läuft gedrosselt wie ein normaler Abgleich
+- [ ] **IDX-15**: Alle Stellen in Backend und PHP-Companion (inklusive StorageCrawlJob), die Dateien, Lesezeichen, Zähler oder Ausschlüsse nur nach storage_id schlüsseln, sind gegen geteilte Storages mit mehreren Wurzeln geprüft; jede betroffene Stelle ist behoben oder mit Begründung als unkritisch dokumentiert
+
+### Prüfung (PRUEF)
+
+- [ ] **PRUEF-07**: Ein reproduzierbarer Testaufbau legt 10 Team Folders auf einem Storage an (lokal und in CI); ein Test zeigt den Fehler von #64 am Stand 1.7.1 (rot) und die Behebung (grün); Wächter im Test: nach dem Erstindexieren meldet jeder weitere Abgleich unchanged > 0, indexed = 0 und erzeugt keinen Tombstone ohne echtes Löschen; echtes Löschen und Wiederherstellen in einem Team Folder wirkt weiter korrekt
+
+### Messung (MESS)
+
+- [ ] **MESS-11**: Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders auf einem Storage (Groupfolders) belegt: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends stabil ohne Wachstum über den Lauf; Messbericht unter docs/measurements/
+
+### Release (REL)
+
+- [ ] **REL-09**: Findling 1.7.2 (beide Apps) steht im Store nach Testbuild beim Melder von #64 (Rückmeldung abgewartet oder vom Owner ausdrücklich freigegeben), Volltest DE/EN/FR, Umlaut-Audit, README-Faktencheck aller Sprachen, CHANGELOG EN/DE/FR, Upgrade ab 1.7.1 inklusive Migration in CI und secure-phase vor dem Tag; Push, Signatur, Tag, Store und jeder Kommentar je mit eigener Owner-Freigabe; der Tag sitzt auf dem CI-geprüften Kopf
+
+## Future Requirements
+
+- Findling 1.8.0: body_zh (#53, PR #60 von foolfitz), Schema 3 auf 4, danach OCR chi_tra und Messbericht
+- Rückmeldungen #45, #59, #25: Schließen nach Bestätigung der Melder, nur mit Owner-Freigabe
+- Dedup Weg B (D-39-02)
+
+## Out of Scope
+
+- Neue Funktionen in 1.7.2: Hotfix ohne Funktionszuwachs
+- Änderungen an Groupfolders selbst oder an Nextcloud: der Fehler liegt in Findling
+- Automatisches Fortsetzen der beim Melder pausierten Indexierung: der Admin hebt die Pause selbst auf (occ findling:resume bzw. Admin-Seite)
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| IDX-12 | | Pending |
+| IDX-13 | | Pending |
+| IDX-14 | | Pending |
+| IDX-15 | | Pending |
+| PRUEF-07 | | Pending |
+| MESS-11 | | Pending |
+| REL-09 | | Pending |
+
+**Coverage:** 7 Anforderungen, 0 zugeordnet (Roadmap folgt)
+
+---
+*Last updated: 2026-12-02, Milestone v1.9 definiert*
