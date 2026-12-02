@@ -155,16 +155,24 @@ ctl_start() {  # $1 quiet or reconcile
 }
 
 ctl_statedb() {  # $1 one SQL statement against state.db in DATA_DIR
-	local db="${DATA_DIR}/state.db" owner
+	local db="${DATA_DIR}/state.db" owner side rc=0
 	# Never opened before the backend made it (an empty file is a broken db).
 	[ -f "${db}" ] || return 1
 	owner=$(stat -c %u "${db}")
 	if [ "${owner}" = "$(id -u)" ]; then
 		sqlite3 -cmd ".timeout 10000" "${db}" "$1"
 	else
-		# As the owner of the file, so a journal it creates stays writable for
-		# the container.
-		sudo -n -u "#${owner}" sqlite3 -cmd ".timeout 10000" "${db}" "$1"
+		# As root, not as the owner: DATA_DIR lies below RUNNER_TEMP in the
+		# home of the runner, which is private since Ubuntu 22.04
+		# (actions/runner-images#6106), so uid 1000 of the image never reaches
+		# the file and every read failed (CI run 46928982399, the catch-up mark
+		# of 1.7.1 unread for 900 s). A journal this call leaves behind is
+		# handed to the owner, so it stays writable for the container.
+		sudo -n sqlite3 -cmd ".timeout 10000" "${db}" "$1" || rc=$?
+		for side in "${db}-wal" "${db}-shm" "${db}-journal"; do
+			[ ! -e "${side}" ] || sudo -n chown --reference="${db}" "${side}"
+		done
+		return "${rc}"
 	fi
 }
 

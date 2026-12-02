@@ -822,6 +822,76 @@ def test_positive_control_a_round_on_a_short_log_is_found(tmp_path: Path) -> Non
     assert "round1: walked, 1 walked round line(s)" in result.stdout
 
 
+# -- state.db of the released container, read on the runner (CI run 46928982399) -----------
+#
+# The container of 1.7.1 runs as uid 1000 and owns state.db; the runner is
+# another uid. "sudo -u #1000 sqlite3" cannot even reach the file, because the
+# home directory of the runner (RUNNER_TEMP lies below it) is private since
+# Ubuntu 22.04 (actions/runner-images#6106): the catch-up mark was never read
+# and the layout at 1.7.1 timed out (exit 11) although the container had
+# finished it. sudo and the tools are stubbed here: only root passes the home.
+
+STATEDB_SUDO = """#!/usr/bin/env bash
+printf '%s\n' "$*" >> "${SUDO_CALLS}"
+[ "${1:-}" = "-n" ] && shift
+if [ "${1:-}" = "-u" ]; then
+	case "${2:-}" in
+		root | '#0') shift 2 ;;
+		*)
+			echo "Error: unable to open database file" >&2
+			exit 1
+			;;
+	esac
+fi
+exec "$@"
+"""
+
+
+def run_ctl_statedb(tmp_path: Path) -> tuple[subprocess.CompletedProcess[str], str]:
+    bash, _ = _tools()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, body in {
+        "sudo": STATEDB_SUDO,
+        "stat": "#!/usr/bin/env bash\necho 1000\n",
+        "id": "#!/usr/bin/env bash\necho 1001\n",
+        "sqlite3": '#!/usr/bin/env bash\necho "done"\n',
+        "chown": "#!/usr/bin/env bash\nexit 0\n",
+    }.items():
+        _write(bin_dir / name, body).chmod(0o755)
+    data = tmp_path / "findling-data"
+    data.mkdir()
+    _write(data / "state.db", "")
+    _write(data / "state.db-wal", "")
+    calls = tmp_path / "sudo.calls"
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir.as_posix()}{os.pathsep}{os.environ.get('PATH', '')}",
+        "DATA_DIR": data.as_posix(),
+        "UP_DIR": (tmp_path / "up").as_posix(),
+        "SUDO_CALLS": calls.as_posix(),
+    }
+    result = subprocess.run(  # noqa: S603 - an argument list, our own script
+        [bash, UPGRADE_SCRIPT.as_posix(), "ctl", "statedb", "SELECT value FROM meta WHERE key = 'recheck_1_5_0';"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        cwd=REPO_ROOT,
+        env=env,
+    )
+    return result, calls.read_text(encoding="utf-8") if calls.exists() else ""
+
+
+def test_state_db_of_another_uid_is_read_past_the_private_home(tmp_path: Path) -> None:
+    result, calls = run_ctl_statedb(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr + calls
+    assert result.stdout.strip() == "done", result.stdout + result.stderr + calls
+    # Root reads, and the journal it may leave goes back to the owner.
+    assert "-n sqlite3 " in calls, calls
+    assert "-n chown --reference=" in calls, calls
+
+
 def test_a_failure_prints_the_whole_backend_log_without_the_sampler() -> None:
     # The last 300 lines were GET /diagnose only in run 46928982399.
     for job in (JOB, UPGRADE_JOB):
