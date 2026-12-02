@@ -155,8 +155,8 @@ PASS="Findling-ss64-${TAG}-2026-pw"
 occ() {
 	# Same retry as team_folder_acl.sh: a SQLite instance answers a write now
 	# and then with "database is locked", and such a command did nothing.
-	local out rc try
-	for try in 1 2 3 4 5; do
+	local out rc
+	for _ in 1 2 3 4 5; do
 		rc=0
 		# shellcheck disable=SC2086
 		out=$(MSYS_NO_PATHCONV=1 ${OCC} "$@" 2>&1) || rc=$?
@@ -653,12 +653,12 @@ phase_upload() {
 	deadline=$(($(date +%s) + INDEX_TIMEOUT))
 	while :; do
 		indexed=0
-		for fid in $(cut -f3 "${STATE_DIR}/files.tsv"); do
+		while IFS=$'\t' read -r -u 3 _ _ fid _; do
 			read -r state deleted <<< "$(diag "${fid}")"
 			if [ "${state}" = "indexed" ] && [ "${deleted}" = "0" ]; then
 				indexed=$((indexed + 1))
 			fi
-		done
+		done 3< "${STATE_DIR}/files.tsv"
 		[ "${indexed}" = "${total}" ] && break
 		[ "$(date +%s)" -lt "${deadline}" ] || fail "upload: ${indexed} of ${total} files indexed within ${INDEX_TIMEOUT} s"
 		sleep 10
