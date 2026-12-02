@@ -42,15 +42,15 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| IDX-12 | | Pending |
-| IDX-13 | | Pending |
-| IDX-14 | | Pending |
-| IDX-15 | | Pending |
-| PRUEF-07 | | Pending |
-| MESS-11 | | Pending |
-| REL-09 | | Pending |
+| IDX-12 | Phase 47 | Pending |
+| IDX-13 | Phase 47 | Pending |
+| IDX-14 | Phase 47 | Pending |
+| IDX-15 | Phase 47 | Pending |
+| PRUEF-07 | Phase 47 | Pending |
+| MESS-11 | Phase 47 | Pending |
+| REL-09 | Phase 47 | Pending |
 
-**Coverage:** 7 Anforderungen, 0 zugeordnet (Roadmap folgt)
+**Coverage:** 7/7 Anforderungen der Phase 47 zugeordnet, keine ohne Phase, keine doppelt
 
 ---
-*Last updated: 2026-12-02, Milestone v1.9 definiert*
+*Last updated: 2026-12-02, Milestone v1.9 definiert, Traceability nach Roadmap (Phase 47)*

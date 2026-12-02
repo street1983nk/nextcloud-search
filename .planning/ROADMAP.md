@@ -11,6 +11,7 @@
 - [x] **v1.6 Store-Sichtbarkeit und Betriebs-Feinschliff** -- Shipped 2026-11-16 (Phasen 37 bis 43; 1.6.0 eingereicht 29.10., danach 1.6.1 bis 1.6.5, zuletzt 1.6.5 am 16.11.2026, Archiv: .planning/milestones/v1.6-ROADMAP.md)
 - [x] **v1.7 Findling 1.7.0** -- Shipped 2026-11-26 (Phasen 44 bis 45; 1.7.0 eingereicht 26.11., im Store 27.11. bestätigt, Archiv: .planning/milestones/v1.7-ROADMAP.md)
 - [x] **v1.8 Findling 1.7.1** -- Shipped 2026-11-28 (Phase 46; Tag v1.7.1 auf a3c94c16, store-submit 46089033695 zweimal HTTP 201, Store-API 28.11. 01:22 UTC beide Apps 1.7.1, Archiv: .planning/milestones/v1.8-ROADMAP.md)
+- [ ] **v1.9 Findling 1.7.2** -- In Arbeit (Phase 47; Hotfix Issue #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel)
 
 ## Phases
 
@@ -132,6 +133,27 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 
 </details>
 
+### v1.9 Findling 1.7.2 (Phase 47) -- In Arbeit
+
+- [ ] **Phase 47: Findling 1.7.2** - Hotfix #64: mehrere Team Folders auf einem Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife; Release nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase
+
+## Phase Details
+
+### Phase 47: Findling 1.7.2
+
+**Goal**: Findling 1.7.2 (findling und findling_backend in gleicher Version) steht im Store: mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, der Abgleich eines Mounts hält keine Datei eines anderen Mounts für gelöscht, eine von #64 betroffene Instanz heilt sich nach dem Update ohne Handgriff, und das Release ist nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR, secure-phase und je eigener Owner-Freigabe draußen.
+**Depends on**: Phase 46 (Findling 1.7.1 im Store)
+**Requirements**: IDX-12, IDX-13, IDX-14, IDX-15, PRUEF-07, MESS-11, REL-09
+**Success Criteria** (what must be TRUE):
+
+  1. Ein reproduzierbarer Testaufbau mit 10 Team Folders auf einem Storage (lokal und in CI) zeigt den Fehler von #64: derselbe Test ist am Stand 1.7.1 nachweislich rot und am Kandidaten grün. Der Abgleich eines Mounts erzeugt keinen Lösch-Auftrag für Dateien eines anderen Team Folders, auch nicht auf der letzten Seite eines Durchgangs, und echtes Löschen und Wiederherstellen in einem Team Folder wirkt weiter korrekt (Tombstone beim Löschen, wieder suchbar nach dem Wiederherstellen).
+  2. Im Ruhezustand nach dem Erstindexieren meldet jeder weitere Abgleich jedes Mounts unchanged > 0 und indexed = 0 und legt keinen Tombstone ohne echtes Löschen an; jeder Mount eines geteilten Storage setzt an seinem eigenen Lesezeichen je (storage_id, root_id) fort, und ein Eintrag mit finished_at NULL blockiert den Abgleich nicht. Jede Stelle in Backend und PHP-Companion (inklusive StorageCrawlJob), die Dateien, Lesezeichen, Zähler oder Ausschlüsse nur nach storage_id schlüsselt, steht in einer Prüfliste: behoben mit Test oder mit Begründung als unkritisch.
+  3. Die Upgrade-Strecke ab 1.7.1 in CI läuft durch die Migration der Lesezeichen ohne Datenverlust: eine mit dem Zustand von #64 gesäte Instanz (zu Unrecht gelöschte Zeilen, hochgezählte attempts, hängendes Lesezeichen) ist nach dem Update ohne Handgriff wieder vollständig suchbar, Dateien mit passendem Etag werden nicht neu extrahiert, keine Datei endet als given_up, und das Zurückholen läuft gedrosselt wie ein normaler Abgleich.
+  4. Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders (Groupfolders) auf einem Storage belegt mit vorab im Messbericht festgelegten Schwellen: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends ohne Wachstum über den Lauf; Messbericht unter docs/measurements/.
+  5. Beide Apps tragen 1.7.2 und stehen im Store erst nach Testbuild beim Melder von #64 (Rückmeldung abgewartet oder vom Owner ausdrücklich freigegeben), Volltest DE/EN/FR ohne offenen Befund, Umlaut-Audit, README-Faktencheck aller Sprachen, CHANGELOG EN/DE/FR und secure-phase vor dem Tag mit threats_open 0; Push, Signatur, Tag, Store und jeder Kommentar sind je einzeln vom Owner freigegeben, der Tag sitzt auf dem CI-geprüften Kopf, und die Store-API nennt 1.7.2 für beide Apps.
+
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -145,6 +167,7 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
+| 47. Findling 1.7.2 | v1.9 | 0/TBD | Not started | - |
 
 ## Nach v1.3 (Wiedervorlage)
 
@@ -163,4 +186,4 @@ Offene Punkte, die bewusst NICHT in v1.3 lagen (Kandidaten fuer v1.4 und spaeter
 Aktiver Blocker unabhaengig vom Milestone: Kill-Kriterium Nextcloud Conference (kuendigt Nextcloud eine Elasticsearch-freie Volltextsuche mit OCR an, wird das Projekt neu bewertet; geprueft 21.09.2026, nicht ausgeloest).
 
 ---
-*Created: 2026-09-08. v1.1 archiviert: 2026-09-11. v1.2 archiviert: 2026-09-21. v1.3 archiviert: 2026-09-27. v1.4-Roadmap: 2026-09-27. v1.5-Roadmap: 2026-10-10. v1.5 archiviert: 2026-10-28. v1.6-Roadmap: 2026-10-28. v1.6 bereit für complete-milestone: 2026-11-21. v1.6 archiviert: 2026-11-21. v1.7-Roadmap: 2026-11-21. v1.7 bereit für complete-milestone: 2026-11-27. v1.7 archiviert: 2026-11-27. v1.8-Roadmap: 2026-11-27.*
+*Created: 2026-09-08. v1.1 archiviert: 2026-09-11. v1.2 archiviert: 2026-09-21. v1.3 archiviert: 2026-09-27. v1.4-Roadmap: 2026-09-27. v1.5-Roadmap: 2026-10-10. v1.5 archiviert: 2026-10-28. v1.6-Roadmap: 2026-10-28. v1.6 bereit für complete-milestone: 2026-11-21. v1.6 archiviert: 2026-11-21. v1.7-Roadmap: 2026-11-21. v1.7 bereit für complete-milestone: 2026-11-27. v1.7 archiviert: 2026-11-27. v1.8-Roadmap: 2026-11-27. v1.9-Roadmap: 2026-12-02.*
