@@ -95,18 +95,27 @@ log() {
 	printf '%s\n' "$*"
 }
 
-: "${EXPECT:?EXPECT is required, loop or fixed}"
-case "${EXPECT}" in
-	loop | fixed) ;;
-	*) fail "EXPECT has to be loop or fixed, got '${EXPECT}'" ;;
-esac
-PHASES="${PHASES:-setup guard upload reconcile evaluate realchange}"
-for phase in ${PHASES}; do
-	case "${phase}" in
-		setup | guard | upload | reconcile | evaluate | realchange) ;;
-		*) fail "unknown phase '${phase}', expected setup, guard, upload, reconcile, evaluate or realchange" ;;
+# SS64_LIBRARY=1: sourced for its functions only (plumbing, diagnosis, search,
+# crawl, drain, the backend control), by scripts/ci/upgrade_64_from_1_7_1.sh,
+# so the upgrade proof of plan 47-10 shares them instead of copying them. No
+# phase runs then, and EXPECT and PHASES are not read.
+if [ "${SS64_LIBRARY:-0}" = "1" ]; then
+	EXPECT="${EXPECT:-fixed}"
+	PHASES=""
+else
+	: "${EXPECT:?EXPECT is required, loop or fixed}"
+	case "${EXPECT}" in
+		loop | fixed) ;;
+		*) fail "EXPECT has to be loop or fixed, got '${EXPECT}'" ;;
 	esac
-done
+	PHASES="${PHASES:-setup guard upload reconcile evaluate realchange}"
+	for phase in ${PHASES}; do
+		case "${phase}" in
+			setup | guard | upload | reconcile | evaluate | realchange) ;;
+			*) fail "unknown phase '${phase}', expected setup, guard, upload, reconcile, evaluate or realchange" ;;
+		esac
+	done
+fi
 : "${EXAPP_SECRET:?EXAPP_SECRET is required}"
 
 OCC="${OCC:-./occ}"
@@ -841,6 +850,10 @@ phase_realchange() {
 }
 
 # -- main ------------------------------------------------------------------------
+
+if [ "${SS64_LIBRARY:-0}" = "1" ]; then
+	return 0
+fi
 
 for phase in ${PHASES}; do
 	log "--- phase ${phase} (EXPECT=${EXPECT}) ---"

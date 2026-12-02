@@ -5,15 +5,43 @@
 # cap of GitHub Actions and the bounded wait of assurance 18 needed room.
 # It runs from the workspace root, with the environment of that step and the
 # shell options of a run block (bash -e -o pipefail).
+#
+# Since plan 47-10 a second caller, scripts/ci/upgrade_64_from_1_7_1.sh,
+# starts from another release, so the tag is a parameter:
+#   $1                 the release tag (default: UPGRADE_FROM_TAG, which is
+#                      what deploy-harp.yml sets and what it keeps calling with)
+#   NC_OCC             the occ command (default: ${RUNNER_TEMP}/nc-occ.sh)
+#   RELEASE_BACKEND    register (default): the container half is registered
+#                      on the HaRP daemon harp_proxy_host, as in deploy-harp;
+#                      extract: the archive of the container half is only
+#                      unpacked and its info.xml named on the last line
+#                      (RELEASE_BACKEND_INFO=<path>), for a caller that starts
+#                      the released image itself. Nothing goes to GITHUB_ENV.
+# The caller of deploy-harp.yml passes none of these and runs as before.
 set -eo pipefail
+
+tag="${1:-${UPGRADE_FROM_TAG}}"
+if [ -z "${tag}" ]; then
+  echo "::error::no release tag, neither as the first argument nor in UPGRADE_FROM_TAG"
+  exit 1
+fi
+nc_occ="${NC_OCC:-${RUNNER_TEMP}/nc-occ.sh}"
+backend_mode="${RELEASE_BACKEND:-register}"
+case "${backend_mode}" in
+  register | extract) ;;
+  *)
+    echo "::error::RELEASE_BACKEND is '${backend_mode}', expected register or extract"
+    exit 1
+    ;;
+esac
 
 # The same URL shape store-submit.yml hands the store, built from
 # GITHUB_REPOSITORY for the same reason as in "Store install 1 from the
 # release": a second way of naming the same asset would be a second
 # inventory, and the store fetches exactly this one. The tag comes out
-# of UPGRADE_FROM_TAG at the top of this file, where the reason for its
-# value stands.
-base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${UPGRADE_FROM_TAG}"
+# of UPGRADE_FROM_TAG at the top of deploy-harp.yml, where the reason for its
+# value stands, or out of the first argument of a second caller.
+base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
 from="${RUNNER_TEMP}/upgrade-from"
 rm -rf "${from}"
 mkdir -p "${from}/dist" "${from}/extract"
@@ -26,7 +54,7 @@ for app in findling findling_backend; do
   # run.
   if ! curl -sfL --retry 3 --retry-delay 5 --retry-connrefused \
        -o "${from}/dist/${app}.tar.gz" "${url}"; then
-    echo "::error::${url} could not be loaded, so there is no ${UPGRADE_FROM_TAG} installation to upgrade from"
+    echo "::error::${url} could not be loaded, so there is no ${tag} installation to upgrade from"
     exit 1
   fi
   if [ ! -s "${from}/dist/${app}.tar.gz" ]; then
@@ -73,11 +101,11 @@ echo "the companion of the release carries version ${old_companion}"
 # v1.1.0 rather than everything outside 1.1.x, and that is still the
 # cheap floor this step is here to put in.
 if ! grep -q '<navigations>' apps/findling/appinfo/info.xml; then
-  echo "the companion of ${UPGRADE_FROM_TAG} declares no navigation entry, so this is older than v1.1.0 and not a release this proof starts from"
+  echo "the companion of ${tag} declares no navigation entry, so this is older than v1.1.0 and not a release this proof starts from"
   exit 1
 fi
-echo "the companion of ${UPGRADE_FROM_TAG} declares the navigation entry, as every release since v1.1.0 does"
-"${RUNNER_TEMP}/nc-occ.sh" app:enable findling
+echo "the companion of ${tag} declares the navigation entry, as every release since v1.1.0 does"
+"${nc_occ}" app:enable findling
 
 # The container half, out of the info.xml of the released archive and
 # out of nothing else: registry, image and image-tag are what a user
@@ -97,23 +125,29 @@ tar -xzf "${from}/dist/findling_backend.tar.gz" -C "${from}/extract"
 old_info="${from}/extract/findling_backend/appinfo/info.xml"
 test -f "${old_info}"
 grep -E '<version>|<registry>|<image>|<image-tag>' "${old_info}"
-"${RUNNER_TEMP}/nc-occ.sh" app_api:app:register findling_backend harp_proxy_host \
+if [ "${backend_mode}" = "extract" ]; then
+  # The caller starts registry/image:image-tag of this info.xml itself; the
+  # path is the last line, and nothing of this run goes to GITHUB_ENV.
+  echo "RELEASE_BACKEND_INFO=${old_info}"
+  exit 0
+fi
+"${nc_occ}" app_api:app:register findling_backend harp_proxy_host \
   --info-xml "${old_info}" --wait-finish
 
 container=$(docker ps --filter 'name=findling_backend' --format '{{.Names}}')
 if [ -z "${container}" ]; then
-  echo "the ${UPGRADE_FROM_TAG} registration created no running container"
+  echo "the ${tag} registration created no running container"
   docker ps -a
   exit 1
 fi
 volume=$(docker volume ls --filter 'name=findling_backend' --format '{{.Name}}')
 if [ -z "${volume}" ]; then
-  echo "the ${UPGRADE_FROM_TAG} registration created no volume, and an upgrade that keeps nothing proves nothing"
+  echo "the ${tag} registration created no volume, and an upgrade that keeps nothing proves nothing"
   docker volume ls
   exit 1
 fi
 docker ps --filter "name=${container}" --format '{{.Names}}\t{{.Image}}\t{{.Status}}'
-echo "the ${UPGRADE_FROM_TAG} installation runs as ${container} on the volume ${volume}"
+echo "the ${tag} installation runs as ${container} on the volume ${volume}"
 {
   echo "UPGRADE_OLD_CONTAINER=${container}"
   echo "UPGRADE_VOLUME=${volume}"
