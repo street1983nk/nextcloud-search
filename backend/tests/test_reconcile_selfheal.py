@@ -351,6 +351,42 @@ async def test_a_first_round_with_a_refused_entry_fixes_no_mark(store: Store, db
     assert mark_of(store) == "done"
 
 
+async def test_a_mark_fixed_in_the_middle_of_a_cycle_waits_for_the_mounts_walked_before_it(
+    store: Store, db_path: Path
+) -> None:
+    # Round 1 has a refused entry and stops in mount 4: mounts 1 to 3 finish
+    # without the mark. Round 2 has the whole list, fixes the mark and ends
+    # the cycle, but mount 2 with its stuck file was compared before the mark,
+    # so the mark must stay open until the next cycle walked it again.
+    files = sow_issue_64(store, db_path)
+    complete = files.mount_list
+    files.mount_list = dataclasses.replace(complete, discarded=1)
+    queue = _GateQueue(files)
+    queue.hold_after_root = ROOTS[3]
+    clock = _Clock()
+    reconcile = build(store, files, queue, clock=clock, slice_size=2)
+    assert (await reconcile.run_once()).state == ROUND_QUEUE_BUSY
+    assert MARK_KEY not in store.read_meta()
+
+    files.mount_list = complete
+    queue.hold_after_root = None
+    clock.now = NOW + 600.0
+    assert (await reconcile.run_once()).state == ROUND_WALKED
+    mark = mark_of(store)
+    assert mark is not None
+    assert mark != "done", "the mark closed although mount 2 was compared before it was fixed"
+    assert 50_001 not in queue.content()
+
+    clock.now = NOW + 49 * HOUR
+    assert (await reconcile.run_once()).state == ROUND_WALKED
+
+    content = queue.content()
+    assert content[50_001] == 1, "the stuck file of a mount walked before the mark never got its offer"
+    for i in (50_005, 50_008):
+        assert content[i] == 1
+    assert mark_of(store) == "done"
+
+
 async def test_a_fresh_installation_without_a_shared_storage_goes_straight_to_done(store: Store, db_path: Path) -> None:
     for i in LIVING_SINGLE:
         store.record(i, meta(i, storage=SINGLE, root=SINGLE_ROOT), "indexed", content_hash=f"h{i}")

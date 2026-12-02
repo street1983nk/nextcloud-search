@@ -19,3 +19,4 @@ Entscheid Bestandstests 47-02: A (Owner 02.12.2026) (2026-12-02 10:13, Claude-Co
 Entscheid Nachzug 47-03b: Tabellenliste, CI-Zählskripte, Deinstallationstest jetzt; Hash-Pins einmalig vor dem Push in 47-11 (Owner 02.12.2026)
 
 Entscheid Ordnergrenze 47-08: Befund aus 47-06 (Ruhe-Tor an Mount-Grenze, restliche Mounts warten einen Zyklus) wird in 47-08 behoben, Marke "Zyklus begonnen" im Store, testgetrieben mit der Probe aus 47-06 (Owner 02.12.2026)
+Entscheid Catchup-Digest 47-08: REOFFER_STUCK_MARK im Digest von test_catchup ausgenommen wie SWEEP_MARK, Dateizeilen bleiben byte-gleich (Owner 02.12.2026)

@@ -1661,6 +1661,31 @@ class Store:
             reasons.update({int(file_id): str(reason) for file_id, reason in rows})
         return reasons
 
+    def stuck_rows(self, file_ids: Sequence[int]) -> set[int]:
+        """The living rows among these files that carry failed(repeatedly_stuck).
+
+        The question of the one second offer after the update to 1.7.2 (issue
+        #64, E-47-03, worker/reconcile.py ``REOFFER_STUCK_MARK``). Asked once
+        per page and only for rows whose etag the page confirmed and whose
+        Nextcloud side is written off as well; banded like
+        :meth:`known_skip_reasons` and for the same reason.
+        """
+        if not file_ids:
+            return set()
+
+        stuck: set[int] = set()
+        for start in range(0, len(file_ids), _ACL_BAND):
+            band = file_ids[start : start + _ACL_BAND]
+            placeholders = ",".join("?" * len(band))
+            rows = self._conn.execute(
+                # Placeholders only, as in known_etags above.
+                "SELECT file_id FROM files WHERE deleted_at IS NULL "  # noqa: S608
+                f"AND state = 'failed' AND reason = 'repeatedly_stuck' AND file_id IN ({placeholders})",
+                tuple(band),
+            )
+            stuck.update(int(file_id) for (file_id,) in rows)
+        return stuck
+
     def gateway_retry_candidates(self, file_ids: Sequence[int], limit: int) -> set[int]:
         """The living rows among these files that carry a short streak of refusals.
 

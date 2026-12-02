@@ -90,6 +90,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
@@ -149,6 +150,31 @@ ROUND_HELD: Final = "held"
 # three lists (PHP, extract, store) and compares them in both directions.
 GIVEN_UP_STATE: Final = "failed"
 GIVEN_UP_REASON: Final = "repeatedly_stuck"
+
+# The one second offer after the update to 1.7.2 (issue #64, E-47-03).
+#
+# On a storage with several mounts, team folders in the root jail above all,
+# the walk of 1.7.1 read the files of one team folder as deleted on the last
+# page of another one, and the loop of delete and content orders that followed
+# ended for many files in failed(repeatedly_stuck): written off over there, and
+# written off here against the etag of the page, so the rule above keeps them
+# out of the index for good although nothing is wrong with their bytes. Such a
+# file is offered once more, and only on a storage the first complete mount
+# list of 1.7.2 shows as shared, because only there did the loop run.
+#
+# The value of the meta key: missing until the first round with a complete,
+# non empty mount list; then a JSON object with the shared storages of that
+# list ("storages"), the moment it was fixed ("since") and the files already
+# offered ("offered"); REOFFER_DONE once a cycle walked every mount of those
+# storages to its end after "since". "offered" is what keeps a page walked
+# twice (an abort between the handover and the bookmark, a resumed cycle) from
+# offering a file twice; the verdict itself is left alone, because a second
+# walk would read a deleted verdict as unknown work and offer the file again.
+# A file that is stuck again after its offer is written off as before and
+# rests (IN-03): REOFFER_DONE never goes back. A meta key and no column, so the
+# state database of 1.7.2 keeps the schema 1.7.1 opens after a downgrade.
+REOFFER_STUCK_MARK: Final = "reoffer_stuck_1_7_2"
+REOFFER_DONE: Final = "done"
 
 # How often the reconcile hands a file over again that this container judged
 # failed(gateway_error) on a version that did not move (E-40-07-03, plan 41-01,
@@ -362,6 +388,37 @@ def _scopes_of(found: MountResult) -> dict[int, _Scope]:
         storage_id: _Scope(frozenset(listed), blocked=storage_id in found.discarded_storages)
         for storage_id, listed in roots.items()
     }
+
+
+@dataclass(slots=True)
+class _Reoffer:
+    """The one second offer of stuck files in a round (REOFFER_STUCK_MARK, E-47-03).
+
+    ``offered`` is what the mark already carries, ``pending`` what the pages of
+    this round chose and have not handed over yet; only a handover that
+    reached the queue moves a file from the one to the other (_walk).
+    """
+
+    storages: frozenset[int]
+    since: int
+    offered: set[int] = field(default_factory=set[int])
+    pending: set[int] = field(default_factory=set[int])
+
+    def value(self) -> str:
+        """The mark as it is stored in the meta table."""
+        return json.dumps({"storages": sorted(self.storages), "since": self.since, "offered": sorted(self.offered)})
+
+
+def _reoffer_from(raw: str) -> _Reoffer | None:
+    """The stored mark read back, or None when it is no mark this code wrote."""
+    try:
+        value = json.loads(raw)
+        storages = frozenset(int(s) for s in value["storages"])
+        since = int(value["since"])
+        offered = {int(i) for i in value["offered"]}
+    except (ValueError, TypeError, KeyError):
+        return None
+    return _Reoffer(storages, since, offered)
 
 
 @dataclass(slots=True)
@@ -749,12 +806,23 @@ class Reconcile:
         #    with them the storages a refused entry blocks (issue #64, E-47-11).
         scopes = _scopes_of(found)
         tally = _Tally(blocked=sum(1 for scope in scopes.values() if scope.blocked))
+        reoffer = await asyncio.to_thread(self._reoffer_of, store, found, scopes)
         for mount in found.mounts:
             ended = await self._walk(
-                store, files, queue, mount, tally, scope=scopes[mount.storage_id], catchup_round=catchup
+                store,
+                files,
+                queue,
+                mount,
+                tally,
+                scope=scopes[mount.storage_id],
+                catchup_round=catchup,
+                reoffer=reoffer,
             )
             if ended is not None:
                 return self._report(ended, len(found.mounts), tally)
+
+        if reoffer is not None:
+            await asyncio.to_thread(self._close_reoffer, store, found, reoffer)
 
         # A sweep that a refused band ended keeps its back-off through the walk.
         if swept is not False:
@@ -782,8 +850,12 @@ class Reconcile:
         *,
         scope: _Scope | None = None,
         catchup_round: bool = False,
+        reoffer: _Reoffer | None = None,
     ) -> str | None:
         """Walk one mount to its end. Returns a state when the round has to stop.
+
+        ``reoffer`` is the one second offer of stuck files after the update
+        (REOFFER_STUCK_MARK); None when it is over or not fixed yet.
 
         ``catchup_round`` says that the round began under CATCHUP_RECONCILE and
         is therefore the catch-up cycle of 1.5 (run_once); _compare needs it to
@@ -849,7 +921,9 @@ class Reconcile:
             upto = max((row.file_id for row in page.files), default=after)
 
             counted = _Tally()
-            stale, given_up = await asyncio.to_thread(self._compare, store, mount, page.files, catchup_round, counted)
+            stale, given_up = await asyncio.to_thread(
+                self._compare, store, mount, page.files, catchup_round, counted, reoffer=reoffer
+            )
             missing = await asyncio.to_thread(self._missing_of, store, mount, after, upto, page, scope)
             if scope.shared and missing:
                 # The presence check of a shared storage (issue #64). No
@@ -874,6 +948,12 @@ class Reconcile:
             if not await self._hand_over(queue, stale, missing):
                 self._back_off()
                 return ROUND_UNAVAILABLE
+            if reoffer is not None and reoffer.pending:
+                # Only an offer that reached the queue is remembered, and it is
+                # remembered before the bookmark moves: an abort in between
+                # repeats the page, and the mark keeps the stuck files of that
+                # page from a second offer (E-47-03).
+                await asyncio.to_thread(self._keep_offers, store, reoffer)
             tally.stale += len(stale)
             tally.missing += len(missing)
             tally.unchanged += counted.unchanged
@@ -916,6 +996,64 @@ class Reconcile:
             after = upto
             await asyncio.sleep(self._pause)
 
+    # -- the one second offer of stuck files (REOFFER_STUCK_MARK) ---------
+
+    def _reoffer_of(self, store: Store, found: MountResult, scopes: dict[int, _Scope]) -> _Reoffer | None:
+        """The second offer of this round, fixing the mark on the first complete list (E-47-03).
+
+        The set of shared storages comes from a list that is neither empty nor
+        short of a refused entry, and from nothing else: a refused entry may be
+        the second team folder of a storage that looks single (P5). Such a
+        round fixes nothing and offers nothing, the next complete one does. A
+        first complete list without a shared storage ends the matter at once.
+        A value nobody could have written ends it as well: no second offer is
+        better than an offer that may come back every night (IN-03).
+        """
+        raw = store.read_meta().get(REOFFER_STUCK_MARK, "")
+        if raw == REOFFER_DONE:
+            return None
+        if raw:
+            reoffer = _reoffer_from(raw)
+            if reoffer is None:
+                LOGGER.warning("the mark of the second offer of stuck files is unreadable, no second offer")
+                store.write_meta(REOFFER_STUCK_MARK, REOFFER_DONE)
+            return reoffer
+        if not found.mounts or found.discarded:
+            return None
+        shared = frozenset(storage_id for storage_id, scope in scopes.items() if scope.shared)
+        if not shared:
+            store.write_meta(REOFFER_STUCK_MARK, REOFFER_DONE)
+            return None
+        reoffer = _Reoffer(shared, int(self._clock()))
+        store.write_meta(REOFFER_STUCK_MARK, reoffer.value())
+        LOGGER.info("stuck files on shared storages get one second offer, storages=%d", len(shared))
+        return reoffer
+
+    @staticmethod
+    def _keep_offers(store: Store, reoffer: _Reoffer) -> None:
+        """Move the offers a handover delivered into the mark."""
+        reoffer.offered |= reoffer.pending
+        reoffer.pending.clear()
+        store.write_meta(REOFFER_STUCK_MARK, reoffer.value())
+
+    @staticmethod
+    def _close_reoffer(store: Store, found: MountResult, reoffer: _Reoffer) -> None:
+        """Put the mark on done once every listed mount of its storages finished after it was fixed.
+
+        A mount that finished before ``since`` was compared without the mark,
+        so a round that fixed the mark in the middle of a cycle is not enough;
+        the next cycle walks that mount again and closes it then. Counters
+        only in the line (T-03-1205).
+        """
+        for mount in found.mounts:
+            if mount.storage_id not in reoffer.storages:
+                continue
+            finished = store.reconcile_cursor(mount.storage_id, mount.root_id).finished_at
+            if finished is None or finished < reoffer.since:
+                return
+        store.write_meta(REOFFER_STUCK_MARK, REOFFER_DONE)
+        LOGGER.info("the second offer of stuck files is complete, offered=%d", len(reoffer.offered))
+
     def _is_done_for_now(self, after: int, finished_at: int | None) -> bool:
         """Whether a mount reached its end in the running cycle and is left alone (issue #64).
 
@@ -944,6 +1082,8 @@ class Reconcile:
         rows: Sequence[FileRow],
         catchup_round: bool = True,
         tally: _Tally | None = None,
+        *,
+        reoffer: _Reoffer | None = None,
     ) -> tuple[list[int], int]:
         """Split one page into work and into verdicts, and remember the verdicts.
 
@@ -1062,6 +1202,22 @@ class Reconcile:
         page confirmed and that no branch turned into work (unchanged, issue
         #64). Counted into a tally rather than returned, so the pair this
         method returns stays what every caller unpacks.
+
+        **After the update to 1.7.2 a stuck file on a shared storage is work
+        once** (issue #64, E-47-03, ``reoffer``): a row this container holds
+        as failed(repeatedly_stuck) against the etag of the page, whose page
+        row is written off as well, on a storage of the mark and not offered
+        yet. It goes into ``reoffer.pending``; _walk remembers it once the
+        handover reached the queue. Without ``reoffer`` the rule of IN-03
+        holds unchanged.
+
+        **The other wrong turns of #64 need no rule of their own (E-47-01).**
+        A deletion 1.7.1 executed by mistake left a tombstone, and a tombstone
+        is not in ``known``: the page turns it into ordinary content work, once,
+        because the poller lifts the tombstone with its verdict. A living row
+        whose etag matches stays unchanged whatever ``attempts`` the loop
+        counted up, because attempts is read only for the capped retry of a
+        refusal (gateway_retry_candidates), never here and never by a give-up.
         """
         known = store.known_etags([row.file_id for row in rows])
         # Asked once per page rather than once per row: it is a cached lookup,
@@ -1076,6 +1232,21 @@ class Reconcile:
         ours = Reconcile._substitute_candidates(store, rows, known) if catchup else {}
         unmoved = [row.file_id for row in rows if row.file_id in known and known[row.file_id] == row.etag]
         retry = store.gateway_retry_candidates(unmoved, GATEWAY_ERROR_RETRIES) if unmoved else set()
+        stuck: set[int] = set()
+        if reoffer is not None and mount.storage_id in reoffer.storages:
+            # Asked once per page, and only for rows written off over there
+            # whose etag did not move and that were not offered yet.
+            unmoved_ids = set(unmoved)
+            written_off_here = [
+                row.file_id
+                for row in rows
+                if row.file_id in unmoved_ids
+                and row.state == GIVEN_UP_STATE
+                and row.reason == GIVEN_UP_REASON
+                and row.file_id not in reoffer.offered
+                and row.file_id not in reoffer.pending
+            ]
+            stuck = store.stuck_rows(written_off_here)
         stale: list[int] = []
         given_up = 0
         unchanged = 0
@@ -1095,6 +1266,12 @@ class Reconcile:
                 if row.file_id in retry:
                     # The capped retry of a refusal (E-40-07-03): see the
                     # constant and the docstring.
+                    stale.append(row.file_id)
+                    continue
+                if row.file_id in stuck and reoffer is not None:
+                    # The one second offer after the update (E-47-03): see
+                    # REOFFER_STUCK_MARK and the docstring.
+                    reoffer.pending.add(row.file_id)
                     stale.append(row.file_id)
                     continue
                 reason = ours.get(row.file_id)

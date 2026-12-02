@@ -42,7 +42,14 @@ from findling.store.repo import (
 )
 from findling.worker import catchup as catchup_module
 from findling.worker.catchup import NEW_MIMETYPES, catchup_step, select_catchup_candidates
-from findling.worker.reconcile import GIVEN_UP_REASON, GIVEN_UP_STATE, REQUEUE_BAND, ROUND_WALKED, Reconcile
+from findling.worker.reconcile import (
+    GIVEN_UP_REASON,
+    GIVEN_UP_STATE,
+    REOFFER_STUCK_MARK,
+    REQUEUE_BAND,
+    ROUND_WALKED,
+    Reconcile,
+)
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -109,13 +116,15 @@ def _digest(db: Path) -> str:
 
     The stamp of the storage sweep is left out as well (plan 43-02): every
     round with a due sweep writes it, it is bookkeeping of the reconcile and
-    says nothing about a file row.
+    says nothing about a file row. The same for the mark of the second offer
+    of stuck files after 1.7.2 (plan 47-08, E-47-03).
     """
     conn = sqlite3.connect(db)
     try:
         rows = conn.execute("SELECT * FROM files ORDER BY file_id").fetchall()
         meta = conn.execute(
-            "SELECT key, value FROM meta WHERE key NOT IN (?, ?) ORDER BY key", (CATCHUP_MARK, SWEEP_MARK)
+            "SELECT key, value FROM meta WHERE key NOT IN (?, ?, ?) ORDER BY key",
+            (CATCHUP_MARK, SWEEP_MARK, REOFFER_STUCK_MARK),
         ).fetchall()
     finally:
         conn.close()
