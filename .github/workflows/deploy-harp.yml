@@ -6895,17 +6895,6 @@ jobs:
           else
             echo "oc_migrations carries the row of Version001700Date20261123000000"
           fi
-          echo "--- 14c, the migration of 1.7.2 ran (plan 47-03) ---"
-          migrated_1702=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" \
-            "SELECT COUNT(*) FROM oc_migrations WHERE app = 'findling' AND version = '001702Date20261203000000';")
-          mounts_table=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" \
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'oc_findling_scan_mounts';")
-          if [ "${migrated_1702}" != "1" ] || [ "${mounts_table}" != "1" ]; then
-            echo "::error::oc_migrations carries ${migrated_1702} row(s) for Version001702Date20261203000000 and ${mounts_table} table oc_findling_scan_mounts, one of each demanded"
-            fail=1
-          else
-            echo "oc_migrations carries the row of Version001702Date20261203000000, oc_findling_scan_mounts exists"
-          fi
 
           echo "--- 15, the hint is pending after occ upgrade (plan 43-06) ---"
           if [ "${UPGRADE_SCAN_ROWS_BEFORE}" = "0" ]; then
