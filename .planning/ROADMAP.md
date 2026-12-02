@@ -152,7 +152,7 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
   4. Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders (Groupfolders) auf einem Storage belegt mit vorab im Messbericht festgelegten Schwellen: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends ohne Wachstum über den Lauf; Messbericht unter docs/measurements/.
   5. Beide Apps tragen 1.7.2 und stehen im Store erst nach Testbuild beim Melder von #64 (Rückmeldung abgewartet oder vom Owner ausdrücklich freigegeben), Volltest DE/EN/FR ohne offenen Befund, Umlaut-Audit, README-Faktencheck aller Sprachen, CHANGELOG EN/DE/FR und secure-phase vor dem Tag mit threats_open 0; Push, Signatur, Tag, Store und jeder Kommentar sind je einzeln vom Owner freigegeben, der Tag sitzt auf dem CI-geprüften Kopf, und die Store-API nennt 1.7.2 für beide Apps.
 
-**Plans**: 22 Pläne in 18 Wellen
+**Plans**: 23 Pläne in 19 Wellen
 
 Plans:
 - [ ] 47-01-PLAN.md: Freigabeprotokoll, Bindende Vorgaben 47, roter Python-Test #64 mit Rot-Nachweis an v1.7.1
@@ -170,13 +170,14 @@ Plans:
 - [ ] 47-13-PLAN.md: Kommentar mit Testbuild in #64 (E-47-06, E-47-07)
 - [ ] 47-14-PLAN.md: Lokal grün am Kandidaten, Messwerkzeug, Schwellen vor dem Lauf
 - [ ] 47-15-PLAN.md: Positivkontrolle 1.7.1 und 24-h-Dauerlauf lokal, Messbericht
-- [ ] 47-16-PLAN.md: Melder-Tor, Bump 1.7.2, CHANGELOG EN/DE/FR, README-Faktencheck
-- [ ] 47-17-PLAN.md: Nachtrag-Audit, Push, CI am 1.7.2-Kopf inkl. Migration ab 1.7.1
-- [ ] 47-18-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
-- [ ] 47-19-PLAN.md: Tag-Kopf und Signatur-Probe
-- [ ] 47-20-PLAN.md: secure-phase vor dem Tag
-- [ ] 47-21-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
-- [ ] 47-22-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
+- [ ] 47-16-PLAN.md: Melder-Tor, Bump 1.7.2 mit Links, Tests, Update-Probe ab 1.7.1, Migrationsliste
+- [ ] 47-17-PLAN.md: CHANGELOG EN/DE/FR mit #64, README-Faktencheck, Freigaben je Text
+- [ ] 47-18-PLAN.md: Nachtrag-Audit, Push, CI am 1.7.2-Kopf inkl. Migration ab 1.7.1
+- [ ] 47-19-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
+- [ ] 47-20-PLAN.md: Tag-Kopf und Signatur-Probe
+- [ ] 47-21-PLAN.md: secure-phase vor dem Tag
+- [ ] 47-22-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
+- [ ] 47-23-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
 
 ## Progress
 
@@ -191,7 +192,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 0/22 | Not started | - |
+| 47. Findling 1.7.2 | v1.9 | 0/23 | Not started | - |
 
 ## Nach v1.3 (Wiedervorlage)
 

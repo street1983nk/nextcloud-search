@@ -399,15 +399,15 @@ Keine neuen externen Pakete in dieser Phase. slopcheck nicht nötig. **Removed:*
 | A4 | Geteilte Storages entstehen außer Root-Jail-Team-Folders praktisch nur bei Objektspeicher | Pitfalls P8 | weitere Fälle; Muster C deckt sie ab |
 | A5 | RSS-Wachstum beim Melder kommt von der Schleife | 24-h-Dauerlauf | eigener Speicherfehler bleibt; Positivkontrolle klärt |
 
-## Open Questions (Owner-Entscheide vor dem Planen)
+## Open Questions (Owner-Entscheide vor dem Planen; Stand nach 47-CONTEXT.md)
 
-1. **E-47-01 Formulierung IDX-14:** Tombstones und schon ausgeführte Fehl-Löschungen brauchen eine einmalige Neuextraktion (Dokument ist aus dem Index). Präzisieren auf "lebende Zeilen mit passendem Etag werden nie neu extrahiert, Tombstones genau einmal, danach Ruhe"? Empfehlung: ja.
-2. **E-47-02 Repair-Schritt für offene Fehl-Löschungen in oc_findling_queue:** bauen (weniger Neuextraktion beim Melder, mehr PHP-Fläche) oder nicht (Empfehlung: nicht bauen, einmalige Neuextraktion gedrosselt in Kauf nehmen; Melder hat ~3.900 Dokumente).
-3. **E-47-03 Zweite Chance für failed(repeatedly_stuck) aus der Schleife:** einmal unter Merker erneut anbieten (alle repeatedly_stuck, nicht unterscheidbar welche aus #64) oder belassen bis zur nächsten Änderung. Empfehlung: einmalig erneut anbieten, nur auf Storages, die beim ersten 1.7.2-Abgleich als geteilt erkannt werden; Mechanik wie Catch-up D-31-02 (reconcile.py:919-922) braucht dafür das lokale Löschen der Verdikt-Zeile oder eine eigene Markierung.
-4. **E-47-04 Nenner der Abdeckung (ScanStatsService je Storage):** in 1.7.2 mit PHP-Migration beheben oder als bekannten Anzeigefehler dokumentieren. Empfehlung: beheben, wenn klein (Spalte root_id in Schlüssel und Aufrufer in StorageCrawlJob), sonst 1.7.3; die Anzeige beim Melder ist heute sicher falsch.
-5. **E-47-05 Ort des 24-h-Dauerlaufs:** lokal (Docker seriell, blockiert 24 h) oder AWS-Box (Owner-Frage nötig).
-6. **E-47-06 Testbuild-Kommentar im Issue #64:** Ausnahme zur Dauerregel "Fix-Antworten erst nach Store-Release" ausdrücklich freigeben; Textentwurf vom Owner.
-7. **E-47-07 Rückfrage an den Melder (über Owner):** Anteil Tombstones vs. offene Lösch-Aufträge und Zahl `failed(repeatedly_stuck)` (z. B. Ausgabe von `occ findling:index` / Diagnose) vor dem Testbuild, um E-47-02/03 zu entscheiden.
+1. **E-47-01 Formulierung IDX-14:** **RESOLVED** (47-CONTEXT.md E-47-01: präzisiert wie empfohlen). Tombstones und schon ausgeführte Fehl-Löschungen brauchen eine einmalige Neuextraktion (Dokument ist aus dem Index). Präzisieren auf "lebende Zeilen mit passendem Etag werden nie neu extrahiert, Tombstones genau einmal, danach Ruhe"? Empfehlung: ja.
+2. **E-47-02 Repair-Schritt für offene Fehl-Löschungen in oc_findling_queue:** **RESOLVED** (47-CONTEXT.md E-47-02: kein Repair-Schritt). bauen (weniger Neuextraktion beim Melder, mehr PHP-Fläche) oder nicht (Empfehlung: nicht bauen, einmalige Neuextraktion gedrosselt in Kauf nehmen; Melder hat ~3.900 Dokumente).
+3. **E-47-03 Zweite Chance für failed(repeatedly_stuck) aus der Schleife:** **RESOLVED** (47-CONTEXT.md E-47-03: einmal erneut anbieten, nur geteilte Storages, Merker). einmal unter Merker erneut anbieten (alle repeatedly_stuck, nicht unterscheidbar welche aus #64) oder belassen bis zur nächsten Änderung. Empfehlung: einmalig erneut anbieten, nur auf Storages, die beim ersten 1.7.2-Abgleich als geteilt erkannt werden; Mechanik wie Catch-up D-31-02 (reconcile.py:919-922) braucht dafür das lokale Löschen der Verdikt-Zeile oder eine eigene Markierung.
+4. **E-47-04 Nenner der Abdeckung (ScanStatsService je Storage):** **RESOLVED** (47-CONTEXT.md E-47-04: in 1.7.2 beheben; ergänzt durch E-47-10). in 1.7.2 mit PHP-Migration beheben oder als bekannten Anzeigefehler dokumentieren. Empfehlung: beheben, wenn klein (Spalte root_id in Schlüssel und Aufrufer in StorageCrawlJob), sonst 1.7.3; die Anzeige beim Melder ist heute sicher falsch.
+5. **E-47-05 Ort des 24-h-Dauerlaufs:** **RESOLVED** (47-CONTEXT.md E-47-05: lokal; ergänzt durch E-47-08). lokal (Docker seriell, blockiert 24 h) oder AWS-Box (Owner-Frage nötig).
+6. **E-47-06 Testbuild-Kommentar im Issue #64:** **Gated in 47-13** (eigener Owner-Entscheid dort). Ausnahme zur Dauerregel "Fix-Antworten erst nach Store-Release" ausdrücklich freigeben; Textentwurf vom Owner.
+7. **E-47-07 Rückfrage an den Melder (über Owner):** **Gated in 47-13** (eigener Owner-Entscheid dort). Anteil Tombstones vs. offene Lösch-Aufträge und Zahl `failed(repeatedly_stuck)` (z. B. Ausgabe von `occ findling:index` / Diagnose) vor dem Testbuild, um E-47-02/03 zu entscheiden.
 
 ## Sources
 
