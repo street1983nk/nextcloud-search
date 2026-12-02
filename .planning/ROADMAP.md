@@ -157,7 +157,7 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 Plans:
 **Wave 1**
 
-- [ ] 47-01-PLAN.md: Freigabeprotokoll, Bindende Vorgaben 47, roter Python-Test #64 mit Rot-Nachweis an v1.7.1
+- [x] 47-01-PLAN.md: Freigabeprotokoll, Bindende Vorgaben 47, roter Python-Test #64 mit Rot-Nachweis an v1.7.1
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -248,7 +248,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 0/23 | Not started | - |
+| 47. Findling 1.7.2 | v1.9 | 1/23 | In Progress|  |
 
 ## Nach v1.3 (Wiedervorlage)
 

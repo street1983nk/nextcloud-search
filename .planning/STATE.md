@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: "Roadmap v1.9 erstellt (Phase 47); als Nächstes /gsd:plan-phase 47 nach Owner-Freigabe der Roadmap"
-last_updated: "2026-12-02T08:51:10.795Z"
-last_activity: 2026-12-02 -- Phase 47 planning complete
+stopped_at: "47-01 fertig (RED-Commit 2328f4f6, Freigabeprotokoll 9696267a); als Nächstes 47-02"
+last_updated: "2026-12-02T08:58:59.308Z"
+last_activity: 2026-12-02 -- 47-01 complete (roter Nachweis #64)
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 4
 ---
 
 # Project State
@@ -25,11 +25,11 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 
 ## Current Position
 
-Phase: 47 (Findling 1.7.2), noch nicht geplant
-Plan: -
+Phase: 47 (Findling 1.7.2), in Ausführung
+Plan: 47-02 (nächster), 1 von 23 fertig
 Status: Ready to execute
-Last activity: 2026-12-02 -- Phase 47 planning complete
-Progress: [----------] 0 % (0/1 Phasen)
+Last activity: 2026-12-02 -- 47-01 complete (roter Nachweis #64)
+Progress: [░░░░░░░░░░] 4%
 
 ## Performance Metrics
 
@@ -119,6 +119,7 @@ Progress: [----------] 0 % (0/1 Phasen)
 - v1.7: 45-20 in ca. 12 h laut Systemzeit, davon über 6 h echtes Warten auf Abgleich-Intervalle (3 Tasks plus drei TDD-Fixes, 24 Dateien)
 - v1.7: 45-21 über mehrere Sitzungen vom 23.11. abends bis 24.11. nachmittags (3 Tasks, 9 Fixes per TDD, ca. 60 Dateien inkl. 18 Kataloge; Abschlussteil ca. 3 h inkl. zweimal volle pytest-Suite in zehn Teilen und PHP-Gates in Docker)
 - v1.7: 45-27 über zwei Sitzungen (24.11. abends, Abbruch durch das Usage-Limit, 25.11.), reine Arbeitszeit ca. 2,5 h inkl. ca. 25 min Docker (5 Tasks, 21 Dateien)
+- v1.9: 47-01 in ca. 35 min (2 Tasks, 2 Dateien), kein Docker
 
 ## Accumulated Context
 
@@ -127,6 +128,10 @@ Progress: [----------] 0 % (0/1 Phasen)
 - Phase 43 added (2026-11-07): Findling 1.6.3, Löschlauf unabhängig vom Quiet-Gate und Zähler pro Dokument (#25)
 - Roadmap v1.7 (2026-11-21): Phase 44 PHP-Sicherheits-Gates (PRUEF-02 bis 04), Phase 45 Findling 1.7.0 (KAT-03/04, EXCL-04 bis 06, STORE-03/04, REL-07), Phase 45 hängt an Phase 44
 - Roadmap v1.9 (2026-12-02): genau eine Phase 47 "Findling 1.7.2" (Owner-Entscheid, wie v1.8 mit Phase 46), Hotfix #64: IDX-12 bis IDX-15, PRUEF-07, MESS-11, REL-09; hängt an Phase 46
+
+### Decisions (Roadmap v1.9)
+
+- 47-01 (02.12.2026, 9696267a, 2328f4f6): 47-FREIGABEN.md mit E-47-01 bis 05, 08 bis 11 und Freigabe-Granularität (E-47-06/07 offen). RED test_reconcile_shared_storage.py, 14 Tests: an v1.7.1 (worktree) und HEAD je 12 rot, 2 grün (Fall 7 Einzel-Storage, Fall 10 Downgrade-Upsert). Verträge: Logzeile "reconcile mount done, storage= root= seen= unchanged= stale= missing= checked=", Tabelle reconcile_mounts, MountResult.discarded_storages als frozenset[int] (weggelassen = nicht lesbar). Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
@@ -340,8 +345,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T09:00:00.000Z
-Stopped at: Roadmap v1.9 erstellt (Phase 47); als Nächstes /gsd:plan-phase 47 nach Owner-Freigabe der Roadmap
+Last session: 2026-12-02T08:58:59.290Z
+Stopped at: Completed 47-01-PLAN.md (lokal, nicht gepusht)
 Resume file: None
 
 ## Operator Next Steps
