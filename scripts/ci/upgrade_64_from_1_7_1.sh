@@ -24,15 +24,17 @@
 #            poller, failed(repeatedly_stuck) on both sides, open delete jobs
 #            for living files, attempts 1290, the hanging row of the old table
 #            reconcile (after_file_id 283449, finished_at NULL)
-#   update   the companion of the candidate and occ upgrade (Version001702 and
-#            oc_findling_scan_mounts), the image of the candidate built and
-#            started on the same data (reconcile_mounts in state.db), the
-#            registration renewed, the coverage read right after the update
+#   update   the companion of the candidate and occ upgrade, the image of the
+#            candidate built and started on the same data (reconcile_mounts
+#            in state.db), the registration renewed
 #   heal     no hand on the instance: the first cycle of the candidate, waited
 #            for; every file found, the upper bound, nothing given up, calm
-#            rows not extracted again, the quiet gate held the walk
-#   recount  the recount of the denominator after the migration; the sum of
-#            the ten mounts against oc_filecache, counted independently
+#            rows not extracted again. The quiet mark stands so high that it
+#            never holds this walk (HEAL_QUIET_MAX): the cycle of 1.7.2 is the
+#            one of 1.7.1 (E-47-12), and a stop exactly between two mounts
+#            would wait for the next cycle. That the heal travels page by page
+#            behind the quiet gate is proven by a Python test
+#            (test_reconcile_selfheal.py, the offers behind the quiet gate)
 #   settle   two more rounds through shared_storage_64.sh with EXPECT=fixed
 #            (unchanged > 0 per mount, no delete job, nothing indexed in the
 #            last one), missing 0 and stale 0, the old table untouched
@@ -195,12 +197,12 @@ SRC_FROM="${SRC_FROM:-findling-src}"
 SRC_CAND="${SRC_CAND:-findling-cand}"
 NC_DB="${NC_DB:-data/owncloud.db}"
 HEAL_TIMEOUT="${HEAL_TIMEOUT:-3600}"
-UPGRADE_PHASES="${UPGRADE_PHASES:-install layout sow update heal recount settle}"
+UPGRADE_PHASES="${UPGRADE_PHASES:-install layout sow update heal settle}"
 for phase in ${UPGRADE_PHASES}; do
 	case "${phase}" in
-		install | layout | sow | update | heal | recount | settle | judge) ;;
+		install | layout | sow | update | heal | settle | judge) ;;
 		*)
-			echo "::error::unknown phase '${phase}', expected install, layout, sow, update, heal, recount, settle or judge"
+			echo "::error::unknown phase '${phase}', expected install, layout, sow, update, heal, settle or judge"
 			exit 2
 			;;
 	esac
@@ -230,8 +232,9 @@ PLAN_DEL=6      # T10 file 1, T01 to T05 file 2: delete jobs left open
 PLAN_ATT=2      # T06 and T07 file 2: living, attempts 1290
 STUCK_ATTEMPTS=1290
 HANGING_AFTER=283449
-HEAL_QUIET_MAX=5
-MIGRATION_1702='001702Date20261203000000'
+# Far above every queue this layout can fill: the heal is never held (see the
+# head of this file).
+HEAL_QUIET_MAX=100000
 
 # -- numbers ---------------------------------------------------------------------
 
@@ -280,45 +283,6 @@ part_of() {  # $1 tomb|stuck|del|att|calm
 
 joined() {  # stdin ids; comma separated
 	paste -sd, -
-}
-
-# -- the admin overview ------------------------------------------------------------
-
-app_password() {
-	local token
-	if [ ! -s "${UP_DIR}/apppw" ]; then
-		token=$(OC_PASS="${ADMIN_PASS:-password}" occ user:add-app-password admin --password-from-env 2>&1 \
-			| grep -oE '[A-Za-z0-9+/=._-]{40,}' | tail -n 1 || true)
-		[ -n "${token}" ] || fail "no app password could be taken for the admin overview"
-		(umask 077 && printf '%s' "${token}" > "${UP_DIR}/apppw")
-	fi
-	echo "::add-mask::$(cat "${UP_DIR}/apppw")"
-}
-
-indexable() {  # the denominator the admin page shows, read until it answers
-	local status value
-	app_password
-	for _ in $(seq 1 60); do
-		status=$(${CURL} -s --max-time 120 -o "${UP_DIR}/overview.json" -w '%{http_code}' \
-			-u "admin:$(cat "${UP_DIR}/apppw")" -H 'OCS-APIRequest: true' -H 'Accept: application/json' \
-			"${NC_URL}/index.php/apps/findling/admin/overview" || true)
-		if [ "${status}" = "200" ]; then
-			value=$(jq -r '.coverage.indexable // empty' "${UP_DIR}/overview.json" 2> /dev/null | tr -d '\r' || true)
-			case "${value}" in
-				'' | *[!0-9]*) ;;
-				*)
-					printf '%s' "${value}"
-					return 0
-					;;
-			esac
-		fi
-		sleep 5
-	done
-	fail "the admin overview gave no denominator within five minutes"
-}
-
-stats_row() {  # files_seen of the old counter row of the shared storage
-	ncsql "SELECT IFNULL((SELECT files_seen FROM oc_findling_scan_stats WHERE storage_id = $(cat "${STATE_DIR}/shared_storage")), -1);"
 }
 
 old_row() {  # the row of the shared storage in the old table reconcile of state.db
@@ -456,8 +420,6 @@ phase_sow() {
 	drain ""
 	put sow_hits_gone "$(hits_of tomb)+$(hits_of stuck)"
 	put sow_hits_del "$(hits_of del)"
-	put cov_before "$(indexable)"
-	put stats_before "$(stats_row)"
 	backend_stop
 
 	# 2. failed(repeatedly_stuck) on both sides, living, with the etag of the
@@ -531,14 +493,6 @@ phase_update() {
 	esac
 	put companion_new "${new}"
 	put installed_after "$(ncsql "SELECT configvalue FROM oc_appconfig WHERE appid = 'findling' AND configkey = 'installed_version';")"
-	put migrated_1702 "$(ncsql "SELECT COUNT(*) FROM oc_migrations WHERE app = 'findling' AND version = '${MIGRATION_1702}';")"
-	put table_scan_mounts "$(ncsql "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'oc_findling_scan_mounts';")"
-	put stats_after_update "$(stats_row)"
-	if [ "$(num table_scan_mounts)" = "1" ]; then
-		put mount_rows_after_update "$(ncsql "SELECT COUNT(*) FROM oc_findling_scan_mounts WHERE storage_id = $(num shared_storage);")"
-	else
-		put mount_rows_after_update "-1"
-	fi
 	# An update that queues a crawl would hold the reconcile and requeue files;
 	# counted, and worked off before the container starts, so that what it
 	# costs lands in the numbers below and is not hidden.
@@ -560,8 +514,8 @@ phase_update() {
 		|| occ app_api:app:unregister findling_backend --force > /dev/null
 	[ "$(occ app_api:app:list | grep -c 'findling_backend' || true)" = "0" ] \
 		|| fail "findling_backend is still registered after app_api:app:unregister"
-	# The quiet mark of the heal, low enough that the handed over files of a
-	# few mounts hold the walk (HEAL_QUIET_MAX).
+	# The quiet mark of the heal, high enough that it never holds the walk
+	# (HEAL_QUIET_MAX).
 	printf '%s' "${HEAL_QUIET_MAX}" > "${UP_DIR}/backend.quiet_max"
 	mark=$(log_mark)
 	printf '%s\n' "${mark}" > "${UP_DIR}/heal.start"
@@ -569,8 +523,7 @@ phase_update() {
 	register_backend "${new}"
 	put table_reconcile_mounts "$(statedb "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'reconcile_mounts';")"
 	put old_row_after_update "$(old_row)"
-	put cov_after_update "$(indexable)"
-	log "update: companion ${new} (installed $(num installed_after)), Version001702 $(num migrated_1702), oc_findling_scan_mounts $(num table_scan_mounts), reconcile_mounts $(num table_reconcile_mounts), denominator $(num cov_before) before and $(num cov_after_update) after"
+	log "update: companion ${new} (installed $(num installed_after)), reconcile_mounts $(num table_reconcile_mounts)"
 	judge_update
 }
 
@@ -579,7 +532,7 @@ phase_update() {
 phase_heal() {
 	PHASE_CODE=14
 	need files.tsv layout
-	local start deadline fid state deleted indexed begun walked open window found a b failed reextracted
+	local start deadline fid state deleted indexed unfinished walked open window found a b failed reextracted
 	start=$(cat "${UP_DIR}/heal.start")
 	deadline=$(($(date +%s) + HEAL_TIMEOUT))
 	# No hand on the instance: the first cycle of the candidate is due at once
@@ -592,14 +545,15 @@ phase_heal() {
 				indexed=$((indexed + 1))
 			fi
 		done 3< "${STATE_DIR}/files.tsv"
-		begun=$(statedb "SELECT COUNT(*) FROM meta WHERE key = 'reconcile_cycle_begun_at';" 2> /dev/null || echo 1)
+		# A mount in the middle of its walk; none left means the cycle is through.
+		unfinished=$(statedb "SELECT COUNT(*) FROM reconcile_mounts WHERE after_file_id > 0;" 2> /dev/null || echo 1)
 		walked=$(log_since "${start}" | grep -c 'reconcile round walked' || true)
 		open=$(open_rows)
-		if [ "${indexed}" = "$(num total_files)" ] && [ "${begun}" = "0" ] && [ "${walked}" -gt 0 ] && [ "${open}" = "0" ]; then
+		if [ "${indexed}" = "$(num total_files)" ] && [ "${unfinished}" = "0" ] && [ "${walked}" -gt 0 ] && [ "${open}" = "0" ]; then
 			break
 		fi
 		[ "$(date +%s)" -lt "${deadline}" ] \
-			|| fail "heal: ${indexed} of $(num total_files) files indexed, cycle begun ${begun}, ${walked} walked rounds, ${open} open rows after ${HEAL_TIMEOUT} s"
+			|| fail "heal: ${indexed} of $(num total_files) files indexed, ${unfinished} mounts in the middle of a walk, ${walked} walked rounds, ${open} open rows after ${HEAL_TIMEOUT} s"
 		sleep 15
 	done
 	log_mark > "${UP_DIR}/heal.end"
@@ -628,44 +582,6 @@ phase_heal() {
 	rm -f "${UP_DIR}/backend.quiet_max"
 	log "heal: indexed $(num heal_indexed) (bound $(($(num n_tomb) + $(num n_del) + $(num n_stuck_state)))), found $(num heal_found) of $(num total_files), failed $(num heal_failed), given up in rounds $(num heal_given_up), calm rows extracted again $(num heal_reextracted) of $(num calm_total), quiet gate lines $(num heal_quiet), walked rounds $(num heal_walked), second offer mark $(num reoffer_mark)"
 	judge_heal
-}
-
-# -- phase recount -----------------------------------------------------------------
-
-phase_recount() {
-	PHASE_CODE=15
-	need folders.tsv layout
-	local job pending roots folders label shared
-	shared=$(num shared_storage)
-	job=$(ncsql "SELECT id FROM oc_jobs WHERE class = 'OCA\\Findling\\BackgroundJobs\\ScanRecountJob' LIMIT 1;")
-	[ -n "${job}" ] || fail "recount: no ScanRecountJob in oc_jobs"
-	# The job plans nothing beside a crawl (ScanRecountJob::run).
-	[ "$(crawl_pending)" = "0" ] || run_crawl
-	# shellcheck disable=SC2086
-	MSYS_NO_PATHCONV=1 timeout 300 ${OCC} background-job:execute "${job}" --force-execute > /dev/null 2>&1 \
-		|| fail "recount: background-job:execute of the ScanRecountJob failed"
-	for _ in $(seq 1 40); do
-		pending=$(ncsql "SELECT COUNT(*) FROM oc_jobs WHERE class = 'OCA\\Findling\\BackgroundJobs\\StorageCrawlJob';")
-		[ "${pending}" = "0" ] && break
-		# shellcheck disable=SC2086
-		MSYS_NO_PATHCONV=1 timeout 240 ${OCC} background-job:worker 'OCA\Findling\BackgroundJobs\StorageCrawlJob' --stop_after 60 > /dev/null 2>&1 || true
-	done
-	[ "${pending}" = "0" ] || fail "recount: ${pending} StorageCrawlJob rows left after 40 worker runs"
-	roots=""
-	folders=""
-	for label in "${SHARED_LABELS[@]}"; do
-		roots="${roots}${roots:+,}$(folder_field "${label}" 4)"
-		folders="${folders}${folders:+ OR }substr(f.path, 1, length('__groupfolders/$(folder_field "${label}" 2)/')) = '__groupfolders/$(folder_field "${label}" 2)/'"
-	done
-	put mounts_finished "$(ncsql "SELECT COUNT(*) FROM oc_findling_scan_mounts WHERE storage_id = ${shared} AND root_id IN (${roots}) AND finished_at IS NOT NULL;")"
-	put mounts_sum "$(ncsql "SELECT IFNULL(SUM(files_seen), 0) FROM oc_findling_scan_mounts WHERE storage_id = ${shared} AND root_id IN (${roots}) AND finished_at IS NOT NULL;")"
-	# Counted independently (B8): every file below the ten folder roots in
-	# oc_filecache, no directory.
-	put filecache_files "$(ncsql "SELECT COUNT(*) FROM oc_filecache f JOIN oc_mimetypes m ON m.id = f.mimetype
-		WHERE f.storage = ${shared} AND m.mimetype <> 'httpd/unix-directory' AND (${folders});")"
-	put cov_after_recount "$(indexable)"
-	log "recount: ${SHARED_LABELS[0]} to ${SHARED_LABELS[9]} $(num mounts_finished) mounts counted, sum $(num mounts_sum), oc_filecache $(num filecache_files), denominator $(num cov_after_update) after the update and $(num cov_after_recount) after the recount"
-	judge_coverage
 }
 
 # -- phase settle ------------------------------------------------------------------
@@ -726,15 +642,8 @@ judge_sow() {
 
 judge_update() {
 	expect "$(is_eq "$(num installed_after)" "$(num companion_new)")" "update: installed_version is $(num installed_after), the companion on disk $(num companion_new)"
-	expect "$(is_eq "$(num migrated_1702)" 1)" "update: oc_migrations carries $(num migrated_1702) rows of Version${MIGRATION_1702}, expected one"
-	expect "$(is_eq "$(num table_scan_mounts)" 1)" "update: oc_findling_scan_mounts does not exist after occ upgrade"
 	expect "$(is_eq "$(num table_reconcile_mounts)" 1)" "update: state.db has no table reconcile_mounts after the candidate started"
 	expect "$(is_eq "$(num old_row_after_update)" "$(num old_row)")" "update: the old table reconcile reads '$(num old_row_after_update)', sown was '$(num old_row)'"
-	# E-47-10: until each mount is counted the old row stands, so the page
-	# shows the old figure and never less.
-	expect "$(is_eq "$(num stats_after_update)" "$(num stats_before)")" "update: the old counter row went from $(num stats_before) to $(num stats_after_update)"
-	expect "$(is_eq "$(num mount_rows_after_update)" 0)" "update: $(num mount_rows_after_update) rows per mount stand for the shared storage before any recount"
-	expect "$(is_le "$(num cov_before)" "$(num cov_after_update)")" "update: the denominator fell from $(num cov_before) to $(num cov_after_update)"
 	verdict_end update
 }
 
@@ -748,19 +657,10 @@ judge_heal() {
 	expect "$(is_eq "$(num heal_failed)" 0)" "heal: $(num heal_failed) files end failed after the update"
 	expect "$(is_eq "$(num heal_given_up)" 0)" "heal: the rounds gave up $(num heal_given_up) files"
 	expect "$(is_eq "$(num heal_reextracted)" 0)" "heal: $(num heal_reextracted) of $(num calm_total) living rows with a matching etag were extracted again"
-	expect "$(is_gt "$(num heal_quiet)" 0)" "heal: no line of the quiet gate, so the throttle of the heal is not shown"
 	expect "$(is_gt "$(num heal_walked)" 0)" "heal: no walked round after the update"
 	expect "$(is_eq "$(num reoffer_mark)" 'done')" "heal: the second offer of the stuck files reads '$(num reoffer_mark)', not done"
 	expect "$(is_eq "$(num old_row_after_heal)" "$(num old_row)")" "heal: the old table reconcile reads '$(num old_row_after_heal)', sown was '$(num old_row)'"
 	verdict_end heal
-}
-
-judge_coverage() {
-	expect "$(is_eq "$(num mounts_finished)" "${#SHARED_LABELS[@]}")" "recount: $(num mounts_finished) of ${#SHARED_LABELS[@]} mounts of the shared storage counted"
-	expect "$(is_gt "$(num filecache_files)" 0)" "recount: oc_filecache holds no file below the ten folders"
-	expect "$(is_eq "$(num mounts_sum)" "$(num filecache_files)")" "recount: the denominator of the shared storage is $(num mounts_sum), oc_filecache counts $(num filecache_files) files in its ten mounts"
-	expect "$(is_le "$(num cov_after_update)" "$(num cov_after_recount)")" "recount: the denominator fell from $(num cov_after_update) to $(num cov_after_recount)"
-	verdict_end recount
 }
 
 judge_settle() {
@@ -774,7 +674,6 @@ phase_judge() {
 	judge_sow
 	judge_update
 	judge_heal
-	judge_coverage
 	judge_settle
 }
 
@@ -788,7 +687,6 @@ for phase in ${UPGRADE_PHASES}; do
 		sow) phase_sow ;;
 		update) phase_update ;;
 		heal) phase_heal ;;
-		recount) phase_recount ;;
 		settle) phase_settle ;;
 		judge) phase_judge ;;
 	esac

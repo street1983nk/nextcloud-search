@@ -154,8 +154,8 @@ jobs:
     # Estimated shape of one leg (plan 47-10, until the first run measures it):
     # the setup about 6 min, the released image pulled and the candidate image
     # built about 10 min, the layout with two 1.7.1 rounds about 15 min, the
-    # heal with the quiet gate holding the walk a few ticks of 5 min, the
-    # recount and two more rounds about 15 min.
+    # heal in one cycle the quiet gate does not hold, and two more rounds
+    # about 15 min.
     timeout-minutes: 150
     strategy:
       fail-fast: false

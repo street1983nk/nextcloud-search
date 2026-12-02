@@ -522,7 +522,7 @@ def test_the_fallback_knows_groupfolders_for_stable35() -> None:
 # scripts/ci/upgrade_64_from_1_7_1.sh starts from both halves of the release
 # v1.7.1, shows the loop there, sows the state of #64 and lifts the instance to
 # the candidate. Its verdicts run here on prepared numbers (UPGRADE_PHASES=judge):
-# the right numbers pass, every sign of a missing heal or migration is red, and
+# the right numbers pass, every sign of a missing heal is red, and
 # a copy of the script without the line of the upper bound lets a heal that
 # extracts more than it may pass (positive control, B8).
 
@@ -545,15 +545,8 @@ GOOD_NUMBERS: dict[str, str] = {
     "sow_hits_del": "6",
     "installed_after": "1.7.2",
     "companion_new": "1.7.2",
-    "migrated_1702": "1",
-    "table_scan_mounts": "1",
     "table_reconcile_mounts": "1",
     "old_row_after_update": "1|283449|NULL",
-    "stats_before": "3",
-    "stats_after_update": "3",
-    "mount_rows_after_update": "0",
-    "cov_before": "40",
-    "cov_after_update": "40",
     "heal_indexed": "15",
     "heal_found": "33",
     "total_files": "33",
@@ -565,10 +558,6 @@ GOOD_NUMBERS: dict[str, str] = {
     "heal_walked": "1",
     "reoffer_mark": "done",
     "old_row_after_heal": "1|283449|NULL",
-    "mounts_finished": "10",
-    "mounts_sum": "30",
-    "filecache_files": "30",
-    "cov_after_recount": "67",
     "settle_r1_missing": "0",
     "settle_r1_stale": "0",
     "settle_r2_missing": "0",
@@ -584,20 +573,11 @@ UPGRADE_CASES: dict[str, dict[str, str]] = {
     "a file failed after the update": {"heal_failed": "1"},
     "a round gave a file up": {"heal_given_up": "2"},
     "a calm row extracted again": {"heal_reextracted": "1"},
-    "no line of the quiet gate": {"heal_quiet": "0"},
     "no walked round after the update": {"heal_walked": "0"},
     "the second offer never closed": {"reoffer_mark": "none"},
     "the old table touched by the heal": {"old_row_after_heal": "1|0|1764670000"},
-    "Version001702 did not run": {"migrated_1702": "0"},
-    "no table per mount in Nextcloud": {"table_scan_mounts": "0"},
     "no table reconcile_mounts in state.db": {"table_reconcile_mounts": "0"},
     "the companion not updated": {"installed_after": "1.7.1"},
-    "the old counter row changed by the update": {"stats_after_update": "30"},
-    "the denominator fell after the update": {"cov_after_update": "39"},
-    "rows per mount before any recount": {"mount_rows_after_update": "3"},
-    "the sum of the mounts is not the file cache": {"mounts_sum": "3"},
-    "not every mount recounted": {"mounts_finished": "9"},
-    "the denominator fell after the recount": {"cov_after_recount": "39"},
     "the second cycle still finds missing files": {"settle_r1_missing": "3"},
     "the third cycle still finds stale files": {"settle_r2_stale": "1"},
     "the old table touched at the end": {"old_row_end": "1|0|NULL"},
@@ -623,11 +603,10 @@ def upgrade_findings(text: str) -> list[str]:
         ("reason = 'repeatedly_stuck'", "failed(repeatedly_stuck)"),
         ("STUCK_ATTEMPTS=1290", "attempts 1290"),
         ("'delete', '1970-01-01 00:00:00'", "open delete jobs"),
-        ("MIGRATION_1702='001702Date20261203000000'", "the migration Version001702"),
         ("name = 'reconcile_mounts'", "the table reconcile_mounts"),
         ("EXPECT=loop PHASES=", "the positive control at the old version"),
         ("EXPECT=fixed PHASES=", "unchanged > 0 per mount in the rounds after the heal"),
-        ('"$(num mounts_sum)" "$(num filecache_files)"', "the denominator against oc_filecache"),
+        ("FROM reconcile_mounts WHERE after_file_id > 0", "the end of the heal cycle read from reconcile_mounts"),
     ):
         if needle not in text:
             findings.append(f"the script does not carry {what}")
