@@ -380,8 +380,12 @@ async def test_a_mark_fixed_in_the_middle_of_a_cycle_waits_for_the_mounts_walked
     queue.hold_after_root = None
     clock.now = NOW + 600.0
     assert (await reconcile.run_once()).state == ROUND_WALKED
-    assert mark_of(store) is not None
+    mark = mark_of(store)
+    assert mark is not None
     assert queue.content()[50_001] == 1, "mount 2 did not run again under the mark in round 2"
+    # Mount 4 resumed a walk that began before the mark (V-RS-01): the mark
+    # waits for the next cycle to walk it from the front.
+    assert mark != "done", "the mark closed although mount 4 resumed a walk begun before it"
 
     clock.now = NOW + 49 * HOUR
     assert (await reconcile.run_once()).state == ROUND_WALKED

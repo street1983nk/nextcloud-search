@@ -1035,18 +1035,22 @@ class Reconcile:
 
     @staticmethod
     def _close_reoffer(store: Store, found: MountResult, reoffer: _Reoffer) -> None:
-        """Put the mark on done once every listed mount of its storages finished after it was fixed.
+        """Put the mark on done once every listed mount of its storages walked through under it.
 
-        A mount that finished before ``since`` was compared without the mark,
-        so a round that fixed the mark in the middle of a cycle is not enough;
-        the next cycle walks that mount again and closes it then. Counters
-        only in the line (T-03-1205).
+        A mount counts when its last finished walk also began at or after
+        ``since``: only then was every page of it compared under the mark. A
+        walk that began before the mark and was resumed at its bookmark after
+        it finishes late, yet its first pages were compared without the mark
+        (finding V-RS-01), so the finish alone is not enough. Such a mount, or
+        one that finished before the mark, keeps the mark open; the next cycle
+        walks it from the front and closes it then. Counters only in the line
+        (T-03-1205).
         """
         for mount in found.mounts:
             if mount.storage_id not in reoffer.storages:
                 continue
-            finished = store.reconcile_cursor(mount.storage_id, mount.root_id).finished_at
-            if finished is None or finished < reoffer.since:
+            cursor = store.reconcile_cursor(mount.storage_id, mount.root_id)
+            if cursor.finished_at is None or cursor.started_at is None or cursor.started_at < reoffer.since:
                 return
         store.write_meta(REOFFER_STUCK_MARK, REOFFER_DONE)
         LOGGER.info("the second offer of stuck files is complete, offered=%d", len(reoffer.offered))
