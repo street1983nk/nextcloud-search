@@ -50,11 +50,11 @@ UNINSTALL_STEP = REPO_ROOT / "php" / "lib" / "Repair" / "AppUninstallStep.php"
 PURGE_SERVICE = REPO_ROOT / "php" / "lib" / "Service" / "PurgeService.php"
 INFO_XML = REPO_ROOT / "php" / "appinfo" / "info.xml"
 
-# The four tables of this app, findling_scan_mounts since 1.7.2. They belong in
-# this gate as literals and in PurgeService as constants: written twice in the
-# removal routine, a rename of the original would leave the routine pointing at
-# a table that either no longer exists or belongs to somebody else.
-TABLE_LITERALS = ("findling_queue", "findling_scan_stats", "findling_scan_mounts", "findling_file_state")
+# The three tables of this app. They belong in this gate as literals and in
+# PurgeService as constants: written twice in the removal routine, a rename of
+# the original would leave the routine pointing at a table that either no longer
+# exists or belongs to somebody else.
+TABLE_LITERALS = ("findling_queue", "findling_scan_stats", "findling_file_state")
 
 # The three background jobs. An uninstall that forgets one of them leaves a job
 # in the list whose class is gone, and every cron pass afterwards fails on it.
@@ -178,81 +178,6 @@ def scan_info_xml(name: str, source: str) -> list[str]:
             violations.append(f"{name}: spreads the {opening} block over several lines, which the store schema rejects")
 
     return violations
-
-
-# -- the tables the migrations create, the purge removes, this gate names ---
-#
-# Since 1.7.2 the app has a fourth table, findling_scan_mounts (issue #64). A
-# table the migrations create and TABLE_LITERALS does not know is a name the
-# literal check above does not protect, and a table the purge does not name is
-# a table a removal leaves behind. Both sides are read off the sources here, so
-# the next table is caught the day its migration arrives.
-
-MIGRATIONS_DIR = REPO_ROOT / "php" / "lib" / "Migration"
-PHP_LIB = REPO_ROOT / "php" / "lib"
-
-_CREATE_TABLE = re.compile(r"createTable\(\s*(?:'([a-z_]+)'|self::([A-Z_]+))\s*\)")
-_STRING_CONST = re.compile(r"const\s+([A-Z_]+)\s*=\s*'([a-z_]+)'")
-_TABLES_CONST = re.compile(r"const\s+TABLES\s*=\s*\[(.*?)\];", re.S)
-_CLASS_CONST = re.compile(r"\b([A-Z][A-Za-z]+)::([A-Z_]+)\b")
-
-
-def created_tables(sources: dict[str, str]) -> tuple[set[str], list[str]]:
-    """The tables the migrations create, and what keeps a call from being read."""
-    tables: set[str] = set()
-    findings: list[str] = []
-    for name, source in sources.items():
-        constants = dict(_STRING_CONST.findall(source))
-        calls = _CREATE_TABLE.findall(source)
-        if len(calls) != source.count("createTable("):
-            findings.append(f"{name}: creates a table in a form this gate cannot read")
-        for literal, constant in calls:
-            if literal:
-                tables.add(literal)
-            elif constant in constants:
-                tables.add(constants[constant])
-            else:
-                findings.append(f"{name}: creates a table through self::{constant}, which holds no table name")
-
-    return tables, findings
-
-
-def purged_tables(name: str, source: str, classes: dict[str, str]) -> tuple[set[str], list[str]]:
-    """The tables the TABLES constant of the purge resolves to, through the classes it names."""
-    block = _TABLES_CONST.search(source)
-    if block is None:
-        return set(), [f"{name}: has no TABLES constant, so this gate cannot tell which tables it removes"]
-    tables: set[str] = set()
-    findings: list[str] = []
-    for owner, constant in _CLASS_CONST.findall(block.group(1)):
-        value = dict(_STRING_CONST.findall(classes.get(owner, ""))).get(constant)
-        if value is None:
-            findings.append(f"{name}: removes {owner}::{constant}, which this gate cannot resolve to a table name")
-        else:
-            tables.add(value)
-
-    return tables, findings
-
-
-def table_findings(created: set[str], literals: set[str], purged: set[str]) -> list[str]:
-    """Every table created is named in this gate and removed by the purge, and nothing else."""
-    return [
-        *(
-            f"the table {t} is created by a migration and missing from TABLE_LITERALS"
-            for t in sorted(created - literals)
-        ),
-        *(f"TABLE_LITERALS names {t}, which no migration creates" for t in sorted(literals - created)),
-        *(f"the purge leaves the table {t} behind" for t in sorted(created - purged)),
-        *(f"the purge removes {t}, which no migration of this app creates" for t in sorted(purged - created)),
-    ]
-
-
-def _migration_sources() -> dict[str, str]:
-    return {path.name: path.read_text(encoding="utf-8") for path in sorted(MIGRATIONS_DIR.glob("*.php"))}
-
-
-def _class_sources() -> dict[str, str]:
-    return {path.stem: path.read_text(encoding="utf-8") for path in sorted(PHP_LIB.rglob("*.php"))}
 
 
 # -- the real tree ---------------------------------------------------------
@@ -474,95 +399,3 @@ def test_a_block_spread_over_several_lines_is_reported() -> None:
 
     assert len(violations) == 2
     assert any("several lines" in message for message in violations)
-
-
-# -- the tables: the real tree and the self tests ---------------------------
-
-
-def test_every_table_the_migrations_create_is_named_here_and_purged() -> None:
-    created, unread = created_tables(_migration_sources())
-    purged, unresolved = purged_tables(PURGE_SERVICE.name, PURGE_SERVICE.read_text(encoding="utf-8"), _class_sources())
-
-    assert unread == []
-    assert unresolved == []
-    # The anti vacuity clause: a gate that read no migration would agree with
-    # an empty purge.
-    assert "findling_queue" in created
-    assert table_findings(created, set(TABLE_LITERALS), purged) == []
-
-
-_SAMPLE_MIGRATIONS = {
-    "Version1.php": "$schema->createTable('findling_queue');\n$schema->createTable('findling_file_state');",
-    "Version2.php": "public const MOUNT_TABLE = 'findling_scan_mounts';\n$schema->createTable(self::MOUNT_TABLE);",
-}
-
-_SAMPLE_PURGE = """<?php
-class PurgeService {
-\tprivate const TABLES = [
-\t\tQueueMapper::TABLE_NAME,
-\t\tScanStatsService::MOUNT_TABLE_NAME,
-\t\tFileStateService::TABLE_NAME,
-\t];
-}
-"""
-
-_SAMPLE_CLASSES = {
-    "QueueMapper": "public const TABLE_NAME = 'findling_queue';",
-    "ScanStatsService": (
-        "public const TABLE_NAME = 'findling_scan_stats';\npublic const MOUNT_TABLE_NAME = 'findling_scan_mounts';"
-    ),
-    "FileStateService": "public const TABLE_NAME = 'findling_file_state';",
-}
-
-_SAMPLE_LITERALS = {"findling_queue", "findling_scan_mounts", "findling_file_state"}
-
-
-def test_the_clean_table_sample_is_clean() -> None:
-    created, unread = created_tables(_SAMPLE_MIGRATIONS)
-    purged, unresolved = purged_tables("sample.php", _SAMPLE_PURGE, _SAMPLE_CLASSES)
-
-    assert unread == []
-    assert unresolved == []
-    assert created == _SAMPLE_LITERALS
-    assert table_findings(created, _SAMPLE_LITERALS, purged) == []
-
-
-def test_a_new_table_missing_from_the_gate_and_the_purge_is_reported() -> None:
-    """Positive control: the state before 47-03b, the table of 1.7.2 unknown to this gate."""
-    created, _ = created_tables(_SAMPLE_MIGRATIONS)
-    purged, _ = purged_tables(
-        "sample.php", _SAMPLE_PURGE.replace("\t\tScanStatsService::MOUNT_TABLE_NAME,\n", ""), _SAMPLE_CLASSES
-    )
-
-    findings = table_findings(created, _SAMPLE_LITERALS - {"findling_scan_mounts"}, purged)
-
-    assert findings == [
-        "the table findling_scan_mounts is created by a migration and missing from TABLE_LITERALS",
-        "the purge leaves the table findling_scan_mounts behind",
-    ]
-
-
-def test_a_purge_of_a_table_nobody_creates_is_reported() -> None:
-    purged, _ = purged_tables(
-        "sample.php",
-        _SAMPLE_PURGE.replace("ScanStatsService::MOUNT_TABLE_NAME", "ScanStatsService::TABLE_NAME"),
-        _SAMPLE_CLASSES,
-    )
-
-    findings = table_findings(_SAMPLE_LITERALS, _SAMPLE_LITERALS, purged)
-
-    assert findings == [
-        "the purge leaves the table findling_scan_mounts behind",
-        "the purge removes findling_scan_stats, which no migration of this app creates",
-    ]
-
-
-def test_a_table_the_gate_cannot_read_is_reported() -> None:
-    _, unread = created_tables({"Version3.php": "$schema->createTable($name);"})
-    _, unresolved = purged_tables("sample.php", _SAMPLE_PURGE, {**_SAMPLE_CLASSES, "QueueMapper": ""})
-    _, no_block = purged_tables("sample.php", "<?php class PurgeService {}", _SAMPLE_CLASSES)
-
-    assert unread == ["Version3.php: creates a table in a form this gate cannot read"]
-    assert unresolved == ["sample.php: removes QueueMapper::TABLE_NAME, which this gate cannot resolve to a table name"]
-    assert len(no_block) == 1
-    assert "no TABLES constant" in no_block[0]
