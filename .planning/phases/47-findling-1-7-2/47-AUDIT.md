@@ -128,3 +128,27 @@ shellcheck: die geänderten Skripte sind seit dem Rückschnitt unverändert (`gi
 
 audited_head: c319ac70b6ec4a48f7a95d866cfe7c5346ea7ba4
 status_47_11: audit-done
+
+## CI
+
+Push 47-11 am 2026-12-02 16:49:10 UTC, origin/main 0c011717 bis 22a2b868 (Freigabezeile in 47-FREIGABEN.md, Protokoll `S/a11-push.txt`, Läufe `S/a11-ci-push.txt`). Issue #64 danach weiter offen (`gh issue view 64`: OPEN). Während des Laufs meldete githubstatus.com für Actions "major_outage" (Incident "Webhooks and Actions").
+
+| Workflow | Lauf-ID | Ergebnis | Ursache bei Rot |
+|---|---|---|---|
+| Python gates | 46928982152 | success | |
+| HaRP deploy | 46928982534 | success (stable33, stable34 amd64 und arm, stable35) | |
+| Multi-arch image | 46928982446 | success | |
+| OpenSSF Scorecard | 46928982440 | success | |
+| Security scans | 46928982346 | success | |
+| Workflow security lint | 46928982189 | success | |
+| Integration | 46928982430 | failure (9 von 10 Jobs grün) | index-search-e2e (sqlite, ubuntu-24.04), Schritt "Install the OCR engine": apt-Installation nach 120 s abgebrochen (exit 124), danach "dpkg was interrupted" (exit 100) in Versuch 2 und 3; Infrastruktur, vor jedem Findling-Code (`S/a11-ci-46928982430-failed.txt`) |
+| Resilience | 46928982875 | failure (kill-resume grün) | disk-full (stable34), Schritt "Take the embedding model out of the published image": `docker pull ghcr.io/street1983nk/findling_backend:dev` endet mit "manifests/sha256:56e6...: EOF"; Registry-Abbruch, vor jedem Findling-Code (`S/a11-ci-46928982875-failed.txt`) |
+| Shared storage 64 | 46928982399 | failure, alle vier Jobs | erster Lauf dieses Workflows überhaupt; siehe unten |
+| PHP and store metadata gates | nicht ausgelöst | | Netto-Diff des Pushs unter php/ ist leer (`git diff 0c011717 22a2b868 -- php` leer), paths-Filter greift nicht; erwartet |
+
+Shared storage 64 (`S/a11-ci-46928982399-failed.txt`, Joblog stable35 `S/a11-ci-ss64-stable35-job.txt`):
+- shared-storage-64 (stable33 und stable35), EXPECT=fixed am Kopf: setup, guard (10 Wurzeln auf Storage 1, 1 auf Storage 15), upload (catch-up fertig, 33 von 33 Dateien indexiert) grün; dann `round1: no 'reconcile round walked' within 1200 s` (exit 5). Der Diagnoseschritt zeigt nur die letzten 300 Zeilen des ExApp-Logs, und die bestehen vollständig aus `GET /diagnose`-Zeilen des Samplers; keine Rundenzeile, keine Warnung sichtbar. Ursache aus den vorhandenen Logs nicht bestimmbar.
+- upgrade-from-1-7-1 (stable33 und stable35): Abbruch schon in der Aufbauphase am freigegebenen v1.7.1 (Release-Archiv und Image 1.7.1, Integrität sauber), Phase upload mit EXPECT=loop: `the catch-up of 1.5 did not finish within 900 s` (exit 11). Der Kandidat lief hier noch gar nicht.
+- Beide Fehler sind deterministisch (je beide Matrix-Einträge gleich) und keine Flakes. Der Upgrade-Job scheitert am Code von 1.7.1, also eher am Testaufbau (Lesen der state.db bzw. Rundenerkennung im CI-Aufbau) als am Kandidaten; belegt ist das nicht.
+
+Kein Rerun, kein Fix ohne Owner-Entscheid. ci_head steht noch nicht.
