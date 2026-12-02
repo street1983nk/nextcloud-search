@@ -1,34 +1,33 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.8
-milestone_name: Findling 1.7.1
-status: archived
-stopped_at: "v1.8 archiviert 2026-11-28 (.planning/milestones/v1.8-*); nächster Milestone offen für den Owner (/gsd:new-milestone, Kandidat Findling 1.8.0 mit PR #60)"
-last_updated: "2026-11-28T01:45:00.000Z"
-last_activity: "2026-11-28, 46-12 Nachtrag Release-Threats, Phase 46 abgeschlossen"
+milestone: v1.9
+milestone_name: Findling 1.7.2
+status: planning
+last_updated: "2026-12-02T07:28:33.866Z"
+last_activity: 2026-12-02
 progress:
-  total_phases: 1
-  completed_phases: 1
-  total_plans: 12
-  completed_plans: 12
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-Siehe .planning/PROJECT.md (Stand nach v1.7, 27.11.2026, Current Milestone v1.8) und .planning/MILESTONES.md (v1.0 bis v1.7).
+Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, Stand 02.12.2026) und .planning/MILESTONES.md (v1.0 bis v1.8).
 
 **Core Value:** Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inklusive gescannter PDFs), ohne dass der Admin irgendetwas konfigurieren muss.
-**Current focus:** Milestone v1.8 Findling 1.7.1 (Patch-Release mit I-45-10-04, I-45-10-06, I-45-10-08, I-45-10-07 aus 45-AUDIT.md und I-45-12-01)
+**Current focus:** Milestone v1.9 Findling 1.7.2 (Hotfix #64: Team Folders auf einem Storage, Abgleich mit root_id)
 
 ## Current Position
 
-Phase: 46 (Findling 1.7.1), einzige Phase des Milestones v1.8
-Plan: 12 von 12 fertig
-Status: Milestone v1.8 fertig und archiviert 2026-11-28 (milestones/v1.8-ROADMAP.md, v1.8-REQUIREMENTS.md; REQUIREMENTS.md entfällt bis zum nächsten Milestone). 1.7.1 im Store (Store-API 28.11. 01:22 UTC: beide Apps 1.7.1); nächster Schritt offen für den Owner (/gsd:new-milestone; Kandidat 1.8.0 mit PR #60, Schema 3 auf 4)
-Last activity: 2026-11-28, 46-12 abgeschlossen (Release-Threats, Phasenabschluss)
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-12-02, Milestone v1.9 gestartet
 
 ## Performance Metrics
 

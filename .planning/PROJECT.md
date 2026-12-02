@@ -16,18 +16,23 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 
 **Shipped:** Findling 1.7.0 im Nextcloud App Store (beide Apps, eingereicht 26.11.2026, store-submit 45898491529, 2x HTTP 201, Tag v1.7.0 auf 22f98ef2, Store-API 27.11. beide Apps 1.7.0). Milestone v1.7 am 27.11.2026 geschlossen und archiviert (.planning/milestones/v1.7-*): Phasen 44 und 45, 37 Pläne, alle 15 Anforderungen erfüllt. Antworten in #45, #53, #59, #25 und PRs #56, #57, #60 gepostet 27.11. Kein v1.7-MILESTONE-AUDIT; Nachweise: 44-SECURITY.md, 45-SECURITY.md (91 IDs, threats_open 0), 45-AUDIT.md, 45-ABNAHME.md, 45-VOLLTEST.md, docs/store-listing.md. Nächster Schritt: /gsd:new-milestone (Owner-Entscheid offen).
 
-## Current Milestone: v1.8 Findling 1.7.1
+## Current Milestone: v1.9 Findling 1.7.2
 
-**Goal:** Findling 1.7.1 räumt die fünf kleinen Befunde aus Phase 45 ab (drei auf der Admin-Seite, zwei in der CI) und geht nach Volltest DE/EN/FR, secure-phase und je eigener Owner-Freigabe in den Store.
+**Goal:** Mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife (Issue #64 von hverlin); nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase in den Store.
 
 **Target features:**
-- Hilfesatz der Ordnerliste nennt in jedem Katalog dasselbe Beispiel wie der Platzhalter (I-45-10-04)
-- Enter im Eingabefeld der Ordner- und der Musterliste fügt den Eintrag hinzu wie der Knopf (I-45-10-06)
-- Fehlerliste der Admin-Seite bricht bei 320 px kein Wort mitten im Wort um (I-45-10-08)
-- CI: Wörterbuch-Download mit Zeitlimit und Wiederholversuch (I-45-10-07 aus 45-AUDIT.md; nicht die gleichnamige ID aus 45-VOLLTEST.md)
-- CI: HaRP-Deploy Schritt 2b wartet auf die leere Queue, bevor er urteilt (I-45-12-01)
+- Prüfung auf gelöschte Dateien im Abgleich (gone_in_range) beachtet die Wurzel des Mounts (root_id), nicht nur den Storage
+- Abgleich-Lesezeichen je (storage_id, root_id) mit Migration; der hängende Eintrag eines geteilten Storage (finished_at NULL) wird aufgelöst
+- Selbstheilung nach dem Update: zu Unrecht gelöschte Zeilen kommen ohne Handgriff zurück, hochgezählte attempts führen nicht zu given_up
+- Gegenprobe aller Stellen, die nur nach storage_id schlüsseln, auch im PHP-StorageCrawlJob
+- Testaufbau mit 10 Team Folders auf einem Storage; Wächter: unchanged > 0 im Ruhezustand, kein Tombstone ohne echtes Löschen
+- 24-h-Dauerlauf mit Team Folders inkl. RSS, Durchsatz und Abrufvolumen; Testbuild für den Melder vor dem Store
 
-**Key context:** Patch-Release ohne Migration und ohne Schemawechsel, Upgrade ab 1.7.0. Keine Domain-Recherche. Phase 46, Release-Ablauf wie 45-12 bis 45-15.
+**Key context:** Hotfix aus Melderanalyse (#64), Ursache am Code bestätigt (29.11.). Schema-Migration nötig (Lesezeichen), Upgrade ab 1.7.1. Keine Domain-Recherche. Phase 47, Release-Ablauf wie 46 (Volltest DE/EN/FR, README-Faktencheck, secure-phase, je eigene Owner-Freigabe vor Push, Tag, Store und Issue-Kommentar). Docker nur seriell und mit mindestens 4 GiB frei. 1.8.0 mit PR #60 folgt danach.
+
+## Vorheriger Milestone: v1.8 Findling 1.7.1 (geliefert 28.11.2026)
+
+Fünf kleine Befunde aus Phase 45 (I-45-10-04, I-45-10-06, I-45-10-08, I-45-10-07, I-45-12-01) plus #63, Phase 46.
 
 ## Next Milestone Goals (Kandidaten nach v1.8, Owner entscheidet)
 
@@ -127,10 +132,10 @@ Damalige Ziele v1.7:
 
 ### Active
 
-Milestone v1.8 Findling 1.7.1 (.planning/REQUIREMENTS.md): EXCL-07, EXCL-08, ADM-05, PRUEF-05, PRUEF-06, REL-08 in Phase 46.
+Milestone v1.9 Findling 1.7.2 (.planning/REQUIREMENTS.md): Hotfix #64, Phase 47.
 
 Kandidaten danach:
-- body_zh (#53, PR #60 von foolfitz), danach OCR chi_tra und Messbericht
+- Findling 1.8.0: body_zh (#53, PR #60 von foolfitz), danach OCR chi_tra und Messbericht
 - Dedup Weg B (vertagt aus v1.6, D-39-02); Merkliste aus deferred-items.md der Phase 40 sichten
 
 Vorlaeufig spaeter: granite-Wechsel (nur mit Bedingung, Verdikt 35-11), kleiner Reranker, CLIP-Bildsuche (SigLIP2, Lizenz je Modell), whisper.cpp-Transkription als Opt-in.
@@ -337,4 +342,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-27 after v1.7 milestone; Milestone v1.8 Findling 1.7.1 gestartet 2026-11-27*
+*Last updated: 2026-12-02, Milestone v1.9 Findling 1.7.2 (Hotfix #64) gestartet*
