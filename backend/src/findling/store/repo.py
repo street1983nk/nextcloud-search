@@ -1066,15 +1066,6 @@ class Store:
             (key, value),
         )
 
-    def drop_meta(self, key: str) -> None:
-        """Remove one meta value; a key that is not there is no error.
-
-        For a mark that only means something while it stands (the cycle begun
-        of the reconcile, plan 47-08): removed instead of emptied, so a
-        finished cycle leaves the meta table as it found it.
-        """
-        self._conn.execute("DELETE FROM meta WHERE key = ?", (key,))
-
     def version_mismatch(self, expected: Mapping[str, str]) -> list[str]:
         """Names of the marks whose stored value differs from the expected one.
 
