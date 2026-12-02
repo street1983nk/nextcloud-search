@@ -17,3 +17,5 @@ Entscheid Freigabe-Granularität 47-00: Owner-Regel, bestätigt nach dem Plan-Ch
 Offen: E-47-06 (Kommentar mit Testbuild in #64) und E-47-07 (Rückfrage an den Melder), je eigener Owner-Entscheid in 47-13.
 Entscheid Bestandstests 47-02: A (Owner 02.12.2026) (2026-12-02 10:13, Claude-Code-Chat über den Koordinator) Entscheid: A, Task 2 von 47-02 passt die 7 Bestandstest-Dateien an (test_reconcile.py, test_reconcile_vanished.py, test_catchup.py, test_phase31_audit.py, test_backup_pause.py: root_id des Test-Mounts; test_store_vanished.py, test_phase40_audit.py: Lesungen der alten Tabelle auf reconcile_mounts, gleiche Zusicherung je Paar, drop_orphan_bookmarks mit Paaren), keine Aussage abgeschwächt, die 4 zusätzlichen Dateien im Verify
 Entscheid Nachzug 47-03b: Tabellenliste, CI-Zählskripte, Deinstallationstest jetzt; Hash-Pins einmalig vor dem Push in 47-11 (Owner 02.12.2026)
+
+Entscheid Ordnergrenze 47-08: Befund aus 47-06 (Ruhe-Tor an Mount-Grenze, restliche Mounts warten einen Zyklus) wird in 47-08 behoben, Marke "Zyklus begonnen" im Store, testgetrieben mit der Probe aus 47-06 (Owner 02.12.2026)
