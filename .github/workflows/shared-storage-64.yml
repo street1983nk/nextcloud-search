@@ -16,6 +16,13 @@ name: Shared storage 64
 #
 # Its own workflow and not a step of deploy-harp.yml: that file stands close
 # to the size cap of GitHub (backend/tests/test_workflow_size.py).
+#
+# The second job, upgrade-from-1-7-1 (plan 47-10, REL-09, IDX-14), starts from
+# both halves of the release v1.7.1 out of its release assets, shows the loop
+# there, sows the state of #64 and lifts the instance to the candidate
+# (upgrade_to, by default the commit that runs this workflow), with the self
+# heal measured against an upper bound (scripts/ci/upgrade_64_from_1_7_1.sh).
+# upgrade_to v1.7.1 is its positive control: no migration, no heal, red.
 on:
   workflow_dispatch:
     inputs:
@@ -32,6 +39,11 @@ on:
           - fixed
           - loop
         default: fixed
+      upgrade_to:
+        description: Ref the upgrade job lands on (empty for the commit that runs this workflow; v1.7.1 is the positive control and ends red)
+        required: false
+        type: string
+        default: ''
   push:
     branches:
       - main
@@ -41,6 +53,8 @@ on:
       - 'php/lib/**'
       - 'scripts/ci/shared_storage_64.sh'
       - 'scripts/ci/groupfolders_root_jail.php'
+      - 'scripts/ci/upgrade_64_from_1_7_1.sh'
+      - 'scripts/ci/upgrade_from_release_assets.sh'
       - '.github/workflows/shared-storage-64.yml'
 
 permissions:
@@ -133,3 +147,99 @@ jobs:
           if [ -f "${RUNNER_TEMP}/exapp.pid" ]; then
             kill "$(cat "${RUNNER_TEMP}/exapp.pid")" 2>/dev/null || true
           fi
+
+  upgrade-from-1-7-1:
+    name: upgrade-from-1-7-1 (${{ matrix.server-version }})
+    runs-on: ubuntu-24.04
+    # Estimated shape of one leg (plan 47-10, until the first run measures it):
+    # the setup about 6 min, the released image pulled and the candidate image
+    # built about 10 min, the layout with two 1.7.1 rounds about 15 min, the
+    # heal with the quiet gate holding the walk a few ticks of 5 min, the
+    # recount and two more rounds about 15 min.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - server-version: stable33
+            php-version: '8.2'
+          - server-version: stable35
+            php-version: '8.3'
+
+    env:
+      EXAPP_SECRET: '12345'
+      EXAPP_PORT: '10035'
+      FINDLING_RECONCILE_ENABLED: 'false'
+      FINDLING_EMBED_ENABLED: 'false'
+
+    steps:
+      - name: Check out nextcloud/server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: nextcloud/server
+          ref: ${{ matrix.server-version }}
+          submodules: recursive
+
+      - name: Check out the harness at the commit that runs this workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-harness
+
+      # setup-test-nc moves php/ of this checkout to apps/findling; the script
+      # puts the signed release archive of the same tag in its place, and reads
+      # the catch-up mark of the released backend out of it.
+      - name: Check out v1.7.1, the release the upgrade starts from
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-src
+          ref: v1.7.1
+
+      - name: Check out the candidate the upgrade lands on
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-cand
+          ref: ${{ inputs.upgrade_to || github.sha }}
+
+      # No host process: the backend runs as the released image and later as
+      # the image of the candidate, both started by the script.
+      - name: Set up the test Nextcloud with Team folders, without the ExApp
+        uses: ./findling-harness/.github/actions/setup-test-nc
+        with:
+          server-version: ${{ matrix.server-version }}
+          php-version: ${{ matrix.php-version }}
+          exapp-secret: ${{ env.EXAPP_SECRET }}
+          exapp-port: ${{ env.EXAPP_PORT }}
+          install-groupfolders: 'true'
+          register-exapp: 'false'
+
+      - name: Empty skeleton
+        run: ./occ config:system:set skeletondirectory --value=''
+
+      - name: Upgrade from v1.7.1 with the state of issue 64
+        env:
+          FROM_TAG: v1.7.1
+          NC_URL: 'http://localhost:8080'
+          OCC: './occ'
+          SRC_FROM: findling-src
+          SRC_CAND: findling-cand
+          TAG: 'ci'
+        run: bash findling-harness/scripts/ci/upgrade_64_from_1_7_1.sh
+
+      - name: Everything the failure had to say
+        if: failure()
+        run: |
+          cat "${RUNNER_TEMP}/upgrade-64/numbers" || true
+          ./occ findling:index || true
+          ./occ app_api:app:list || true
+          echo "--- backend ---"
+          bash findling-harness/scripts/ci/upgrade_64_from_1_7_1.sh ctl log 2>&1 | tail -n 300 || true
+          echo "--- nextcloud ---"
+          tail -n 200 data/nextcloud.log || echo "no data/nextcloud.log written"
+
+      - name: Stop the backend container
+        if: always()
+        run: docker rm -f findling_backend_up64 || true

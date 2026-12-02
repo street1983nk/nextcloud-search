@@ -515,3 +515,255 @@ def test_the_reconcile_stays_off_until_the_script_switches_it_on() -> None:
 def test_the_fallback_knows_groupfolders_for_stable35() -> None:
     text = ACTION.read_text(encoding="utf-8")
     assert re.search(r"stable35\) tag='v23\.\d+\.\d+' ;;", text)
+
+
+# -- the upgrade from 1.7.1 with the state of #64 (plan 47-10) ---------------------------
+#
+# scripts/ci/upgrade_64_from_1_7_1.sh starts from both halves of the release
+# v1.7.1, shows the loop there, sows the state of #64 and lifts the instance to
+# the candidate. Its verdicts run here on prepared numbers (UPGRADE_PHASES=judge):
+# the right numbers pass, every sign of a missing heal or migration is red, and
+# a copy of the script without the line of the upper bound lets a heal that
+# extracts more than it may pass (positive control, B8).
+
+UPGRADE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "upgrade_64_from_1_7_1.sh"
+RELEASE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "upgrade_from_release_assets.sh"
+DEPLOY_HARP = REPO_ROOT / ".github" / "workflows" / "deploy-harp.yml"
+UPGRADE_JOB = "upgrade-from-1-7-1"
+BOUND_BEGIN = "# >>> upper bound"
+BOUND_END = "# <<< upper bound"
+
+GOOD_NUMBERS: dict[str, str] = {
+    "n_tomb": "6",
+    "n_stuck_state": "3",
+    "n_stuck_nc": "3",
+    "n_del": "6",
+    "n_att": "2",
+    "old_row": "1|283449|NULL",
+    "shared_storage": "1",
+    "sow_hits_gone": "0+0",
+    "sow_hits_del": "6",
+    "installed_after": "1.7.2",
+    "companion_new": "1.7.2",
+    "migrated_1702": "1",
+    "table_scan_mounts": "1",
+    "table_reconcile_mounts": "1",
+    "old_row_after_update": "1|283449|NULL",
+    "stats_before": "3",
+    "stats_after_update": "3",
+    "mount_rows_after_update": "0",
+    "cov_before": "40",
+    "cov_after_update": "40",
+    "heal_indexed": "15",
+    "heal_found": "33",
+    "total_files": "33",
+    "heal_failed": "0",
+    "heal_given_up": "0",
+    "heal_reextracted": "0",
+    "calm_total": "18",
+    "heal_quiet": "2",
+    "heal_walked": "1",
+    "reoffer_mark": "done",
+    "old_row_after_heal": "1|283449|NULL",
+    "mounts_finished": "10",
+    "mounts_sum": "30",
+    "filecache_files": "30",
+    "cov_after_recount": "67",
+    "settle_r1_missing": "0",
+    "settle_r1_stale": "0",
+    "settle_r2_missing": "0",
+    "settle_r2_stale": "0",
+    "old_row_end": "1|283449|NULL",
+}
+
+# Each a state the candidate must not pass with: no heal, no migration, a heal
+# that costs more than the bound, a sowing that did not happen (T-47-25).
+UPGRADE_CASES: dict[str, dict[str, str]] = {
+    "more extracted than the upper bound": {"heal_indexed": "16"},
+    "a sown file not found after the update": {"heal_found": "30"},
+    "a file failed after the update": {"heal_failed": "1"},
+    "a round gave a file up": {"heal_given_up": "2"},
+    "a calm row extracted again": {"heal_reextracted": "1"},
+    "no line of the quiet gate": {"heal_quiet": "0"},
+    "no walked round after the update": {"heal_walked": "0"},
+    "the second offer never closed": {"reoffer_mark": "none"},
+    "the old table touched by the heal": {"old_row_after_heal": "1|0|1764670000"},
+    "Version001702 did not run": {"migrated_1702": "0"},
+    "no table per mount in Nextcloud": {"table_scan_mounts": "0"},
+    "no table reconcile_mounts in state.db": {"table_reconcile_mounts": "0"},
+    "the companion not updated": {"installed_after": "1.7.1"},
+    "the old counter row changed by the update": {"stats_after_update": "30"},
+    "the denominator fell after the update": {"cov_after_update": "39"},
+    "rows per mount before any recount": {"mount_rows_after_update": "3"},
+    "the sum of the mounts is not the file cache": {"mounts_sum": "3"},
+    "not every mount recounted": {"mounts_finished": "9"},
+    "the denominator fell after the recount": {"cov_after_recount": "39"},
+    "the second cycle still finds missing files": {"settle_r1_missing": "3"},
+    "the third cycle still finds stale files": {"settle_r2_stale": "1"},
+    "the old table touched at the end": {"old_row_end": "1|0|NULL"},
+    "no tombstone sown": {"n_tomb": "0"},
+    "no stuck row sown in Nextcloud": {"n_stuck_nc": "0"},
+    "no open delete job sown": {"n_del": "0"},
+    "the loop left the deleted files in the index": {"sow_hits_gone": "6+0"},
+    "the hanging row not sown": {"old_row": "1|0|NULL", "old_row_after_update": "1|0|NULL"},
+}
+
+
+def upgrade_findings(text: str) -> list[str]:
+    """What the upgrade script has to carry, read from its text."""
+    findings: list[str] = []
+    if 'FROM_TAG="${FROM_TAG:-v1.7.1}"' not in text:
+        findings.append("the script does not start from v1.7.1 by default")
+    if 'RELEASE_BACKEND=extract bash "${HERE}/upgrade_from_release_assets.sh" "${FROM_TAG}"' not in text:
+        findings.append("the release assets are not taken through upgrade_from_release_assets.sh with the tag")
+    if "occ integrity:check-app findling" not in text:
+        findings.append("the signed companion of the release is not checked")
+    for needle, what in (
+        ("HANGING_AFTER=283449", "the hanging row after_file_id 283449"),
+        ("reason = 'repeatedly_stuck'", "failed(repeatedly_stuck)"),
+        ("STUCK_ATTEMPTS=1290", "attempts 1290"),
+        ("'delete', '1970-01-01 00:00:00'", "open delete jobs"),
+        ("MIGRATION_1702='001702Date20261203000000'", "the migration Version001702"),
+        ("name = 'reconcile_mounts'", "the table reconcile_mounts"),
+        ("EXPECT=loop PHASES=", "the positive control at the old version"),
+        ("EXPECT=fixed PHASES=", "unchanged > 0 per mount in the rounds after the heal"),
+        ('"$(num mounts_sum)" "$(num filecache_files)"', "the denominator against oc_filecache"),
+    ):
+        if needle not in text:
+            findings.append(f"the script does not carry {what}")
+    start, end = text.find(BOUND_BEGIN), text.find(BOUND_END)
+    if start < 0 or end < start:
+        findings.append("there is no upper bound block")
+        return findings
+    block = text[start:end]
+    if 'is_le "$(num heal_indexed)" "${bound}"' not in block:
+        findings.append("the upper bound block does not compare indexed with the bound")
+    if "bound=$(($(num n_tomb) + $(num n_del) + $(num n_stuck_state)))" not in text:
+        findings.append("the bound is not tombstones plus open delete jobs plus stuck")
+    return findings
+
+
+def without_bound(text: str) -> str:
+    """The script with its upper bound block cut out."""
+    start, end = text.index(BOUND_BEGIN), text.index(BOUND_END)
+    return text[:start] + text[end + len(BOUND_END) :]
+
+
+def run_judge(script: Path, tmp_path: Path, numbers: dict[str, str]) -> int:
+    bash, _ = _tools()
+    up = tmp_path / "up"
+    if up.exists():
+        shutil.rmtree(up)
+    up.mkdir()
+    _write(up / "numbers", "".join(f"{key}={value}\n" for key, value in numbers.items()))
+    env = {
+        **os.environ,
+        "UP_DIR": up.as_posix(),
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "EXAPP_SECRET": "test-secret",
+        "EXAPP_VERSION": "1.7.2",
+        "UPGRADE_PHASES": "judge",
+    }
+    result = subprocess.run(  # noqa: S603 - an argument list, our own script
+        [bash, script.as_posix()], capture_output=True, text=True, check=False, env=env, timeout=120
+    )
+    return result.returncode
+
+
+def judge_findings(script: Path, tmp_path: Path) -> list[str]:
+    """The verdicts run on a healed upgrade (exit 0) and on every case (exit 1)."""
+    findings: list[str] = []
+    code = run_judge(script, tmp_path, GOOD_NUMBERS)
+    if code != 0:
+        findings.append(f"the numbers of a healed upgrade end with exit {code}, expected 0")
+    for name, changed in UPGRADE_CASES.items():
+        code = run_judge(script, tmp_path, {**GOOD_NUMBERS, **changed})
+        if code != 1:
+            findings.append(f"{name}: exit {code}, expected 1")
+    return findings
+
+
+def _upgrade_job() -> dict[str, Any]:
+    job = _workflow()["jobs"][UPGRADE_JOB]
+    assert isinstance(job, dict)
+    return job
+
+
+def test_the_upgrade_script_parses_and_is_executable() -> None:
+    bash, _ = _tools()
+    for script in (UPGRADE_SCRIPT, RELEASE_SCRIPT):
+        result = subprocess.run(  # noqa: S603 - an argument list, our own script
+            [bash, "-n", script.as_posix()], capture_output=True, text=True, check=False, timeout=60
+        )
+        assert result.returncode == 0, result.stderr
+    listed = subprocess.run(
+        ["git", "ls-files", "-s", "scripts/ci/upgrade_64_from_1_7_1.sh"],  # noqa: S607 - git from PATH, test only
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=REPO_ROOT,
+    )
+    assert listed.stdout.startswith("100755"), listed.stdout
+
+
+def test_the_upgrade_script_carries_every_assurance() -> None:
+    assert upgrade_findings(UPGRADE_SCRIPT.read_text(encoding="utf-8")) == []
+
+
+def test_the_upgrade_verdicts_pass_a_heal_and_stop_every_state_without_one(tmp_path: Path) -> None:
+    assert judge_findings(UPGRADE_SCRIPT, tmp_path) == []
+
+
+def test_positive_control_a_script_without_the_upper_bound_is_caught(tmp_path: Path) -> None:
+    stripped = without_bound(UPGRADE_SCRIPT.read_text(encoding="utf-8"))
+    copy_dir = tmp_path / "copy"
+    copy_dir.mkdir()
+    copy = _write(copy_dir / "upgrade_64_from_1_7_1.sh", stripped)
+    shutil.copy(SCRIPT, copy_dir / "shared_storage_64.sh")
+    assert upgrade_findings(stripped) != []
+    found = judge_findings(copy, tmp_path)
+    # Exactly the case of the bound passes the copy, every other one stays red.
+    assert found == ["more extracted than the upper bound: exit 0, expected 1"], found
+
+
+def test_the_release_assets_take_the_tag_as_a_parameter_and_keep_their_default() -> None:
+    text = RELEASE_SCRIPT.read_text(encoding="utf-8")
+    assert 'tag="${1:-${UPGRADE_FROM_TAG}}"' in text
+    assert 'backend_mode="${RELEASE_BACKEND:-register}"' in text
+    assert 'releases/download/${tag}"' in text
+    # deploy-harp.yml keeps calling it without an argument from v1.5.0.
+    harp = DEPLOY_HARP.read_text(encoding="utf-8")
+    assert "UPGRADE_FROM_TAG: v1.5.0" in harp
+    assert "run: bash findling-src/scripts/ci/upgrade_from_release_assets.sh\n" in harp
+
+
+def test_the_upgrade_job_starts_from_the_release_and_lands_on_the_candidate() -> None:
+    job = _upgrade_job()
+    include = job["strategy"]["matrix"]["include"]
+    assert {entry["server-version"]: entry["php-version"] for entry in include} == {
+        "stable33": "8.2",
+        "stable35": "8.3",
+    }
+    steps = job["steps"]
+    checkouts = {
+        str(step["with"].get("path", "")): step["with"]
+        for step in steps
+        if str(step.get("uses", "")).startswith("actions/checkout@")
+    }
+    assert checkouts["findling-src"]["ref"] == "v1.7.1"
+    assert checkouts["findling-cand"]["ref"] == "${{ inputs.upgrade_to || github.sha }}"
+    assert "ref" not in checkouts["findling-harness"]
+    assert all(options.get("persist-credentials") is False for options in checkouts.values())
+    setup = [step for step in steps if str(step.get("uses", "")).endswith("/setup-test-nc")]
+    assert len(setup) == 1
+    assert setup[0]["with"]["register-exapp"] == "false"
+    assert setup[0]["with"]["install-groupfolders"] == "true"
+    runs = [step for step in steps if "upgrade_64_from_1_7_1.sh" in str(step.get("run", ""))]
+    assert runs[0]["run"].strip() == "bash findling-harness/scripts/ci/upgrade_64_from_1_7_1.sh"
+    assert runs[0]["env"]["FROM_TAG"] == "v1.7.1"
+    assert runs[0]["env"]["SRC_FROM"] == "findling-src"
+    assert runs[0]["env"]["SRC_CAND"] == "findling-cand"
+    inputs = _triggers()["workflow_dispatch"]["inputs"]
+    assert inputs["upgrade_to"]["default"] == ""
+    for path in ("scripts/ci/upgrade_64_from_1_7_1.sh", "scripts/ci/upgrade_from_release_assets.sh"):
+        assert path in _triggers()["push"]["paths"], path
