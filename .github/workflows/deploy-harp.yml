@@ -4450,9 +4450,14 @@ jobs:
           # The first reconcile cycle of the released installation is still
           # waited for before the order, for two reasons: it is part B of the
           # catch-up of 1.5, so "Store upgrade 3c" can demand recheck_1_5_0 as
-          # done right after this step, and the next cycle is then a day away
-          # (24 hours by default, FINDLING_RECONCILE_MIN_INTERVAL_HOURS is not
-          # set by this job), so nothing later re-judges what this order sows.
+          # done right after this step, and the next cycle of the released
+          # installation is then a day away (24 hours by default, the interval
+          # is not set by this job), so nothing re-judges what this order sows
+          # before the upgrade. After it, 1.7.2 walks at once: its bookmarks
+          # per mount (reconcile_mounts, plan 47-02) start empty. That cycle
+          # leaves the stale file alone, its etag is the indexed one (only the
+          # size moved, by SQL), and a living row with a matching etag is no
+          # work. The probe asks the released container only.
           # ---------------------------------------------------------------
           deadline=$(( $(date +%s) + UPGRADE_DRAIN_BUDGET_SECONDS ))
           walked=""
@@ -6889,6 +6894,17 @@ jobs:
             fail=1
           else
             echo "oc_migrations carries the row of Version001700Date20261123000000"
+          fi
+          echo "--- 14c, the migration of 1.7.2 ran (plan 47-03) ---"
+          migrated_1702=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" \
+            "SELECT COUNT(*) FROM oc_migrations WHERE app = 'findling' AND version = '001702Date20261203000000';")
+          mounts_table=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" \
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'oc_findling_scan_mounts';")
+          if [ "${migrated_1702}" != "1" ] || [ "${mounts_table}" != "1" ]; then
+            echo "::error::oc_migrations carries ${migrated_1702} row(s) for Version001702Date20261203000000 and ${mounts_table} table oc_findling_scan_mounts, one of each demanded"
+            fail=1
+          else
+            echo "oc_migrations carries the row of Version001702Date20261203000000, oc_findling_scan_mounts exists"
           fi
 
           echo "--- 15, the hint is pending after occ upgrade (plan 43-06) ---"
