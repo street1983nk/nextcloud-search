@@ -61,6 +61,26 @@ folder deleted in the middle of its walk, goes on every complete list, not
 only on the cadence of the sweep, because until it goes it keeps the walk due
 in every tick.
 
+**A mount deletes only under its own root, and only what Nextcloud no longer
+has (issue #64).** On a storage with more than one listed mount, the last page
+of one team folder used to read every known file of every other team folder on
+that storage as deleted. The round groups the listed roots per storage once
+(_scopes_of). A storage with exactly one listed mount keeps the statement of
+1.7.1 unchanged and never asks Nextcloud anything. On a shared storage a
+candidate is a row of the mount's own root or of a root no listed mount
+carries; the second half is not optional, because an event of a share writes
+the node id of the share as root_id, and a pure root filter would keep such a
+file in the index for good once it is deleted without an event (pitfall P2).
+Every candidate there goes through the document key route first, and only an
+id the route names absent (no filecache row, or in a trash bin) becomes a
+delete order (_present_check). No answer ends the round like a page that never
+arrived. A refused entry of the mount list whose storage id can be read blocks
+the candidates of that storage for the round (E-47-11, pitfall P5): the
+refused entry may be the second team folder of a storage that looks single.
+The stored root_id is never rewritten from a page (pattern D of the research
+stays out): with overlapping mounts it would swing back and forth, and the
+presence check already makes a moved file safe.
+
 **The log carries counters and nothing else.** Not a single field of the file
 list reaches it (T-03-1205), and a test greps for that, because this is a rule
 that gets broken while adding a helpful detail rather than on purpose.
@@ -73,13 +93,13 @@ import contextlib
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final
 
 from findling.config import settings
 from findling.nc import client as nc_client
 from findling.nc.client import AsyncNextcloudApp
-from findling.nc.files import FileList, FileRow, Mount
+from findling.nc.files import DOC_KEY_BAND, FileList, FileRow, Mount, MountResult
 from findling.nc.queue import KIND_CONTENT, KIND_DELETE, SKIPPED_FALLBACK_WITHOUT_SIGNAL, DocumentQueue, QueueStats
 from findling.store.repo import (
     CATCHUP_DONE,
@@ -301,6 +321,47 @@ class RoundResult:
     missing: int = 0
     given_up: int = 0
     slices: int = 0
+    checked: int = 0
+    blocked: int = 0
+
+
+@dataclass(slots=True)
+class _Scope:
+    """What the walk of one mount knows about its storage, decided once per round (issue #64).
+
+    ``listed_roots`` are the roots of every listed mount on the storage, so a
+    storage is shared when there is more than one. ``blocked`` says that a
+    refused entry of the mount list names this storage (E-47-11): no delete
+    candidate of it this round. ``settled`` holds the candidates of the storage
+    Nextcloud already answered for in this round; a file under a root no listed
+    mount carries is a candidate of every mount of the storage, and asking for
+    it once is enough, ordering it once is what case 5 of #64 demands.
+    """
+
+    listed_roots: frozenset[int]
+    blocked: bool = False
+    settled: set[int] = field(default_factory=set[int])
+
+    @property
+    def shared(self) -> bool:
+        """True when more than one listed mount sits on this storage."""
+        return len(self.listed_roots) > 1
+
+
+def _scopes_of(found: MountResult) -> dict[int, _Scope]:
+    """One scope per listed storage, with its listed roots and its block (E-47-11).
+
+    A storage is blocked when a refused entry carried its id. A refused entry
+    without a readable storage id blocks nothing: the round then behaves as
+    1.7.1 did, which is the decision of E-47-11 and not an oversight.
+    """
+    roots: dict[int, set[int]] = {}
+    for mount in found.mounts:
+        roots.setdefault(mount.storage_id, set()).add(mount.root_id)
+    return {
+        storage_id: _Scope(frozenset(listed), blocked=storage_id in found.discarded_storages)
+        for storage_id, listed in roots.items()
+    }
 
 
 @dataclass(slots=True)
@@ -312,6 +373,11 @@ class _Tally:
     without a single change reads every file as unchanged, and that number is
     the watcher of issue #64 (PRUEF-07, MESS-11): a loop shows itself as stale
     or missing where unchanged belongs.
+
+    ``checked`` counts the candidates asked about in Nextcloud before a delete
+    order (_present_check), zero on a quiet instance and on every storage with
+    a single mount. ``blocked`` is a count of the round only: storages whose
+    candidates a refused entry of the mount list held back (E-47-11).
     """
 
     seen: int = 0
@@ -320,6 +386,8 @@ class _Tally:
     missing: int = 0
     given_up: int = 0
     slices: int = 0
+    checked: int = 0
+    blocked: int = 0
 
 
 def _local_hour() -> int:
@@ -677,9 +745,14 @@ class Reconcile:
         #    bookmark where the last completed slice put it, so the next round
         #    picks up there instead of at the front. A mount that reached its end
         #    in this cycle is left alone (_is_done_for_now, issue #64).
-        tally = _Tally()
+        #    The listed roots per storage are grouped once for the round, and
+        #    with them the storages a refused entry blocks (issue #64, E-47-11).
+        scopes = _scopes_of(found)
+        tally = _Tally(blocked=sum(1 for scope in scopes.values() if scope.blocked))
         for mount in found.mounts:
-            ended = await self._walk(store, files, queue, mount, tally, catchup_round=catchup)
+            ended = await self._walk(
+                store, files, queue, mount, tally, scope=scopes[mount.storage_id], catchup_round=catchup
+            )
             if ended is not None:
                 return self._report(ended, len(found.mounts), tally)
 
@@ -707,6 +780,7 @@ class Reconcile:
         mount: Mount,
         tally: _Tally,
         *,
+        scope: _Scope | None = None,
         catchup_round: bool = False,
     ) -> str | None:
         """Walk one mount to its end. Returns a state when the round has to stop.
@@ -714,7 +788,13 @@ class Reconcile:
         ``catchup_round`` says that the round began under CATCHUP_RECONCILE and
         is therefore the catch-up cycle of 1.5 (run_once); _compare needs it to
         tell that cycle apart from an ordinary round the mark overtook.
+
+        ``scope`` is what the round knows about the storage of this mount
+        (_scopes_of); without one the mount is read as the only one on its
+        storage, which is the way of 1.7.1.
         """
+        if scope is None:
+            scope = _Scope(frozenset({mount.root_id}))
         # The bookmark of this mount and of no other one (issue #64): mounts
         # that share a storage share nothing else here.
         cursor = await asyncio.to_thread(store.reconcile_cursor, mount.storage_id, mount.root_id)
@@ -770,7 +850,21 @@ class Reconcile:
 
             counted = _Tally()
             stale, given_up = await asyncio.to_thread(self._compare, store, mount, page.files, catchup_round, counted)
-            missing = await asyncio.to_thread(self._missing_of, store, mount, after, upto, page)
+            missing = await asyncio.to_thread(self._missing_of, store, mount, after, upto, page, scope)
+            if scope.shared and missing:
+                # The presence check of a shared storage (issue #64). No
+                # answer ends the round before anything of this page is
+                # handed over and before the bookmark moves, exactly like a
+                # page that never arrived (T-03-1201): a candidate nobody
+                # confirmed is no deletion, and the next round asks again.
+                checked = len(missing)
+                confirmed = await self._present_check(files, mount, missing, scope)
+                if confirmed is None:
+                    self._back_off()
+                    return ROUND_UNAVAILABLE
+                missing = confirmed
+                tally.checked += checked
+                own.checked += checked
             tally.given_up += given_up
 
             # The findings travel before the bookmark does. An abort in between
@@ -793,9 +887,9 @@ class Reconcile:
                 )
                 # One line per mount that reached its end, counters and the two
                 # ids of the mount only (T-03-1205, B6). checked counts the
-                # candidates asked about in Nextcloud before a delete order;
-                # this walk asks none yet. A mount a stop ended writes no line,
-                # the round line carries its counters.
+                # candidates asked about in Nextcloud before a delete order,
+                # which only a shared storage does. A mount a stop ended
+                # writes no line, the round line carries its counters.
                 LOGGER.info(
                     "reconcile mount done, storage=%d root=%d seen=%d unchanged=%d stale=%d missing=%d checked=%d",
                     mount.storage_id,
@@ -804,7 +898,7 @@ class Reconcile:
                     own.unchanged,
                     own.stale,
                     own.missing,
-                    0,
+                    own.checked,
                 )
                 return None
 
@@ -1093,7 +1187,9 @@ class Reconcile:
         return str(verdict["state"]) == HANDOVER_STATE and str(verdict["reason"] or "") == HANDOVER_REASON
 
     @staticmethod
-    def _missing_of(store: Store, mount: Mount, after: int, upto: int, page: Any) -> list[int]:
+    def _missing_of(
+        store: Store, mount: Mount, after: int, upto: int, page: Any, scope: _Scope | None = None
+    ) -> list[int]:
         """The files of this range the page does not carry, or nothing at all.
 
         ``complete`` is the veto and it is checked here rather than in the store,
@@ -1101,16 +1197,70 @@ class Reconcile:
         client had to refuse is missing from the page, and missing from the page
         is precisely the shape of a deletion (T-03-1201, and the contract stated
         in the module docstring of :mod:`findling.nc.files`).
+
+        The scope is the second veto and the filter of issue #64. A blocked
+        storage proposes nothing (E-47-11). A storage with one listed mount
+        runs the statement of 1.7.1, untouched. A shared storage asks only for
+        rows of this root and of roots no listed mount carries, and leaves out
+        what Nextcloud already answered for in this round; these are
+        candidates for the presence check and not yet delete orders.
         """
         if not page.complete:
             return []
-        return store.gone_in_range(
+        if scope is not None and scope.blocked:
+            return []
+        present = {row.file_id for row in page.files}
+        if scope is None or not scope.shared:
+            return store.gone_in_range(mount.storage_id, after, upto, final=page.final, present=present)
+        candidates = store.gone_in_range(
             mount.storage_id,
             after,
             upto,
             final=page.final,
-            present={row.file_id for row in page.files},
+            present=present,
+            root_id=mount.root_id,
+            listed_roots=scope.listed_roots,
         )
+        return [file_id for file_id in candidates if file_id not in scope.settled]
+
+    @staticmethod
+    async def _present_check(
+        files: FileList, mount: Mount, candidates: Sequence[int], scope: _Scope
+    ) -> list[int] | None:
+        """The candidates Nextcloud names absent, or None when it gave no answer (issue #64).
+
+        Asked band by band in DOC_KEY_BAND, the list ceiling of the route. None,
+        a missing route and an answer in another format are no answer, for any
+        band: then nothing of the page becomes a delete order and the caller
+        ends the round. An id the answer leaves out is never a delete order; it
+        stays a candidate and is asked again. Only "absent" deletes, which
+        DocKeyService gives for a file without a filecache row and for one in
+        a trash bin, a team folder's included. A file moved into another mount
+        of the same storage keeps its filecache row and is therefore kept.
+
+        Nothing of the answer is logged but a count and the ids of the mount:
+        the answer carries content hashes (pitfall P7, T-03-1205).
+        """
+        answered: set[int] = set()
+        absent: set[int] = set()
+        for start in range(0, len(candidates), DOC_KEY_BAND):
+            band = list(candidates[start : start + DOC_KEY_BAND])
+            answer = await files.doc_keys(band)
+            if answer is None or answer.route_missing or answer.format_mismatch:
+                LOGGER.warning(
+                    "no answer about %d delete candidates, storage=%d root=%d, ending the round",
+                    len(band),
+                    mount.storage_id,
+                    mount.root_id,
+                )
+                return None
+            asked = frozenset(band)
+            kept = frozenset(answer.keys) & asked
+            gone = (answer.absent & asked) - kept
+            answered |= kept | gone
+            absent |= gone
+        scope.settled |= answered
+        return [file_id for file_id in candidates if file_id in absent]
 
     async def _hand_over(self, queue: DocumentQueue, stale: Sequence[int], missing: Sequence[int]) -> bool:
         """Turn the findings of one slice into queue rows. False means: stop.
@@ -1370,7 +1520,7 @@ class Reconcile:
     def _report(state: str, mounts: int, tally: _Tally) -> RoundResult:
         """One log line of counters, and the same numbers as a result."""
         LOGGER.info(
-            "reconcile round %s, mounts=%d slices=%d seen=%d unchanged=%d stale=%d missing=%d given_up=%d",
+            "reconcile round %s, mounts=%d slices=%d seen=%d unchanged=%d stale=%d missing=%d given_up=%d checked=%d blocked=%d",  # noqa: E501 - one line, read by scripts/ci/shared_storage_64.sh
             state,
             mounts,
             tally.slices,
@@ -1379,6 +1529,8 @@ class Reconcile:
             tally.stale,
             tally.missing,
             tally.given_up,
+            tally.checked,
+            tally.blocked,
         )
         return RoundResult(
             state,
@@ -1389,6 +1541,8 @@ class Reconcile:
             missing=tally.missing,
             given_up=tally.given_up,
             slices=tally.slices,
+            checked=tally.checked,
+            blocked=tally.blocked,
         )
 
     def _back_off(self) -> None:

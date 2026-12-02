@@ -27,7 +27,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -335,7 +335,7 @@ def with_discarded(mount_list: MountResult, storages: frozenset[int] | None) -> 
     """The mount list with one refused entry; storages is its readable storage id, None when unreadable."""
     if storages is None:
         return MountResult(mounts=mount_list.mounts, discarded=1)
-    return cast("Any", MountResult)(mounts=mount_list.mounts, discarded=1, discarded_storages=storages)
+    return MountResult(mounts=mount_list.mounts, discarded=1, discarded_storages=storages)
 
 
 def two_storages(store: Store, storages: frozenset[int] | None) -> tuple[_Probe, int, int]:
@@ -369,7 +369,7 @@ async def test_a_readable_discarded_shared_storage_blocks_its_own_candidates_onl
     assert gone_shared not in probe.doc_key_asked
     assert probe.doc_key_calls == 0, "the single storage asked, or the blocked one did"
     assert queue.kinds_of(KIND_CONTENT) == [stale], "stale work stopped on the blocked storage"
-    assert cast("Any", result).blocked == 1
+    assert result.blocked == 1
     lines = round_lines(info_log)
     assert len(lines) == 1
     assert re.search(r" blocked=1$", lines[0]), lines[0]
@@ -395,7 +395,7 @@ async def test_an_unreadable_discarded_entry_changes_nothing(
 
     assert sorted(queue.kinds_of(KIND_DELETE)) == sorted([gone_shared, gone_single])
     assert queue.requeues == baseline_queue.requeues
-    assert cast("Any", result).blocked == 0
+    assert result.blocked == 0
     lines = round_lines(info_log)
     assert len(lines) == 1
     assert re.search(r" blocked=0$", lines[0]), lines[0]
@@ -421,7 +421,7 @@ async def test_a_discarded_entry_that_stays_for_five_rounds(
         assert result.state == ROUND_WALKED, cycle
         assert queue.kinds_of(KIND_DELETE) == [gone_single], cycle
         assert queue.kinds_of(KIND_CONTENT) == [stale], cycle
-        assert cast("Any", result).blocked == 1, cycle
+        assert result.blocked == 1, cycle
         assert re.search(r" blocked=1$", round_lines(info_log)[0]), cycle
         assert store.file_row(gone_shared) is not None
         assert tombstones(db_path) == 0, "the blocked deletion turned into a tombstone"
@@ -442,7 +442,7 @@ async def test_a_discarded_entry_that_stays_for_five_rounds(
     assert result.state == ROUND_WALKED
     assert sorted(queue.kinds_of(KIND_DELETE)) == sorted([gone_shared, gone_single])
     assert probe.doc_key_asked == [gone_shared]
-    assert cast("Any", result).blocked == 0
+    assert result.blocked == 0
 
 
 # -- a move across the border of two team folders inside one round ----------------------

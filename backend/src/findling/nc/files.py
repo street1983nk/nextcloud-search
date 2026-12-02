@@ -143,11 +143,19 @@ class MountResult:
     single mount is a fresh installation and a legitimate answer, while an
     unreachable Nextcloud means the round knows nothing and must not conclude
     anything at all.
+
+    ``discarded_storages`` are the storage ids of refused entries, where the
+    entry still carried one as a positive whole number (E-47-11, issue #64).
+    The reconcile blocks the delete candidates of exactly those storages: an
+    entry the list had to refuse may be one more team folder on a storage that
+    otherwise looks like it has a single mount. An entry without a readable
+    storage id adds nothing here and blocks nothing.
     """
 
     mounts: tuple[Mount, ...] = ()
     discarded: int = 0
     unavailable: bool = False
+    discarded_storages: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,6 +299,12 @@ def _mount(entry: object) -> Mount | None:
     return Mount(storage_id=storage_id, root_id=root_id, overridden_root=overridden_root)
 
 
+def _storage_of(entry: object) -> int | None:
+    """The storage id of a refused mount entry, where it is a positive whole number."""
+    fields = _mapping(entry)
+    return None if fields is None else _positive_int(fields.get("storageId"))
+
+
 def _row(entry: object) -> FileRow | None:
     """Build one file row, or None when a field makes the entry unusable.
 
@@ -391,10 +405,14 @@ class FileList:
         payload = _mapping(answer) or {}
         found: list[Mount] = []
         discarded = 0
+        storages: set[int] = set()
         for entry in _sequence(payload.get("mounts")):
             mount = _mount(entry)
             if mount is None:
                 discarded += 1
+                storage_id = _storage_of(entry)
+                if storage_id is not None:
+                    storages.add(storage_id)
                 continue
             found.append(mount)
 
@@ -402,7 +420,7 @@ class FileList:
             # A count and nothing else, exactly as in the queue layer: the entry
             # that was refused is the kind of value a file name arrives in.
             LOGGER.warning("discarded %d unusable mount entries", discarded)
-        return MountResult(mounts=tuple(found), discarded=discarded)
+        return MountResult(mounts=tuple(found), discarded=discarded, discarded_storages=frozenset(storages))
 
     async def page(self, *, storage: int, root: int, after: int, limit: int) -> SliceResult:
         """One page of one mount, ordered by file id and starting behind the cursor.

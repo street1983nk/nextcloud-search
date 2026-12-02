@@ -353,13 +353,6 @@ def three_team_folders_after_the_upgrade(store: Store, db_path: Path, *, moved: 
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "the last page of a team folder still reads the other team folders of the storage as missing; "
-        "the root filter of plan 47-07 makes this pass, and strict makes 47-07 remove this mark"
-    ),
-)
 async def test_the_first_walk_after_the_upgrade_on_three_team_folders_finds_only_unchanged_files(
     store: Store, db_path: Path, info_log: pytest.LogCaptureFixture
 ) -> None:

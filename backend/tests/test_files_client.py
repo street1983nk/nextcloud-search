@@ -464,7 +464,7 @@ async def test_a_discarded_mount_entry_names_its_storage_where_it_can_be_read() 
 
     assert [mount.storage_id for mount in result.mounts] == [3]
     assert result.discarded == len(broken)
-    assert cast("Any", result).discarded_storages == frozenset({5, 6})
+    assert result.discarded_storages == frozenset({5, 6})
 
 
 async def test_a_whole_mount_list_names_no_discarded_storage() -> None:
@@ -473,4 +473,4 @@ async def test_a_whole_mount_list_names_no_discarded_storage() -> None:
     result = await _files(session).mounts()
 
     assert result.discarded == 0
-    assert cast("Any", result).discarded_storages == frozenset()
+    assert result.discarded_storages == frozenset()
