@@ -442,3 +442,35 @@ def test_the_storage_band_matches_the_php_limit() -> None:
     source = controller.read_text(encoding="utf-8")
 
     assert f"MAX_STORAGE_IDS = {GONE_LOOKUP_BAND};" in source
+
+
+async def test_a_discarded_mount_entry_names_its_storage_where_it_can_be_read() -> None:
+    # E-47-11: the reconcile blocks the delete candidates of exactly the storage
+    # a refused entry belongs to, so the storage id of the entry travels where
+    # it is a positive whole number, and nothing else does. The id of the root
+    # and the overridden root never leave this layer for a refused entry.
+    broken = [
+        {**MOUNT, "storageId": 5, "rootId": 0},
+        {**MOUNT, "storageId": "6", "overriddenRoot": None},
+        {**MOUNT, "storageId": 0, "rootId": 0},
+        {**MOUNT, "storageId": True, "rootId": 0},
+        {**MOUNT, "storageId": -4, "rootId": 0},
+        {"rootId": 9, "overriddenRoot": 9},
+        "not-an-object",
+    ]
+    session = _FakeSession({("GET", MOUNTS_PATH): {"mounts": [*broken, MOUNT]}})
+
+    result = await _files(session).mounts()
+
+    assert [mount.storage_id for mount in result.mounts] == [3]
+    assert result.discarded == len(broken)
+    assert cast("Any", result).discarded_storages == frozenset({5, 6})
+
+
+async def test_a_whole_mount_list_names_no_discarded_storage() -> None:
+    session = _FakeSession({("GET", MOUNTS_PATH): {"mounts": [MOUNT]}})
+
+    result = await _files(session).mounts()
+
+    assert result.discarded == 0
+    assert cast("Any", result).discarded_storages == frozenset()
