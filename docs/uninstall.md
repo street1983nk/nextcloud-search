@@ -373,6 +373,12 @@ Die Zahl der Einstellungen steigt beim Abschalten von 4 auf 5, und das ist kein
 Fehler: der Uninstall-Schritt zählt seinen eigenen Aufruf mit, siehe die Messung
 ganz oben auf dieser Seite. Nichts verschwindet, es kommt eine Zahl dazu.
 
+Die Messung vom 3. September 2026 zeigt drei Tabellen. Seit 1.7.2 hat die App
+vier: neu ist `oc_findling_scan_mounts` mit den Zählern je Mount, neben der
+Tabelle `oc_findling_scan_stats`, die für den Weg zurück auf 1.7.1 bleibt. Der
+Job erwartet seitdem vor und nach dem Abschalten genau diese vier, und
+`occ findling:purge` räumt alle vier.
+
 Der Job trifft sechs Feststellungen, jede mit eigener Fehlermeldung, und jede so
 gebaut, dass eine leere Ausgabe rot ist und nicht grün:
 
@@ -387,10 +393,10 @@ gebaut, dass eine leere Ausgabe rot ist und nicht grün:
    findling_backend --rm-data` findet dieselbe Suche nach demselben Namen nichts
    mehr, und der Container ist ebenfalls fort.
 4. **Ein Abschalten ohne Absicht räumt nichts.** Nach `occ app:disable findling`
-   existieren alle drei Tabellen weiter und die Zahl der gespeicherten
+   existieren alle vier Tabellen weiter und die Zahl der gespeicherten
    Einstellungen ist größer als null.
 5. **Ein Entfernen mit Absicht räumt vollständig.** Nach `occ findling:purge
-   --arm` und `occ app:remove findling` existiert keine der drei Tabellen mehr
+   --arm` und `occ app:remove findling` existiert keine der vier Tabellen mehr
    und die Zahl der Einstellungen ist null.
 6. **Der Container ohne Companion zieht sich zurück.** Nach dem Entfernen der
    Companion-App läuft der Container weiter, meldet den Rückzug mit einer Zeile

@@ -2439,12 +2439,12 @@ jobs:
       # that a disable clears nothing is to disable while no mark is set.
       - name: Uninstall 4, a disable without intent keeps tables and settings
         run: |
-          expected='oc_findling_file_state oc_findling_queue oc_findling_scan_stats'
+          expected='oc_findling_file_state oc_findling_queue oc_findling_scan_mounts oc_findling_scan_stats'
           tables=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'oc_findling_%' ORDER BY name;" | tr '\n' ' ' | sed -e 's/ *$//')
           settings=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" "SELECT COUNT(*) FROM oc_appconfig WHERE appid = 'findling';")
           echo "before the disable: tables [${tables}], settings ${settings}"
           if [ "${tables}" != "${expected}" ]; then
-            echo "the three tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
+            echo "the four tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
             exit 1
           fi
           timeout 300 ./occ app:disable findling
@@ -3428,12 +3428,12 @@ jobs:
       # is to disable while no mark is set (T-05-31).
       - name: Store uninstall 4, a disable without intent keeps tables and settings
         run: |
-          expected='oc_findling_file_state oc_findling_queue oc_findling_scan_stats'
+          expected='oc_findling_file_state oc_findling_queue oc_findling_scan_mounts oc_findling_scan_stats'
           tables=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'oc_findling_%' ORDER BY name;" | tr '\n' ' ' | sed -e 's/ *$//')
           settings=$(sqlite3 -cmd '.timeout 30000' "${FINDLING_DB}" "SELECT COUNT(*) FROM oc_appconfig WHERE appid = 'findling';")
           echo "before the disable: tables [${tables}], settings ${settings}"
           if [ "${tables}" != "${expected}" ]; then
-            echo "the three tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
+            echo "the four tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
             exit 1
           fi
           "${RUNNER_TEMP}/nc-occ.sh" app:disable findling

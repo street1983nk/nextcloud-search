@@ -936,14 +936,14 @@ log "container and volume ${STORE_VOLUME} both gone"
 step_end "ok"
 
 step_begin "5 uninstall promise 4, a disable without intent keeps tables and settings"
-expected='oc_findling_file_state oc_findling_queue oc_findling_scan_stats'
+expected='oc_findling_file_state oc_findling_queue oc_findling_scan_mounts oc_findling_scan_stats'
 tables=$(tables_of_instance)
 settings=$(settings_of_instance)
 log "before the disable: tables [${tables}], settings ${settings}"
 if [ "${tables}" = "__not_performed__" ]; then
 	finding "no --db-tables-cmd was given, so the table half of promises 4 and 5 is not performed on this instance; the settings half below is"
 elif [ "${tables}" != "${expected}" ]; then
-	die "the three tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
+	die "the four tables of the app are not all there before the disable, expected [${expected}] and found [${tables}]"
 fi
 occ app:disable findling >> "${LOG_FILE}" 2>&1 || die "occ app:disable findling failed"
 tables=$(tables_of_instance)
