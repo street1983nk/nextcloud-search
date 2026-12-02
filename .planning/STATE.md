@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Completed 47-10-PLAN.md (lokal, nicht gepusht)
-last_updated: "2026-12-02T14:05:00.892Z"
-last_activity: 2026-12-02 -- 47-10 complete (Upgrade-Strecke ab 1.7.1, Job upgrade-from-1-7-1, deploy-harp 14c)
+stopped_at: Rückschnitt 47 (E-47-12 bis E-47-14) umgesetzt, lokal, nicht gepusht; nächster Plan 47-11
+last_updated: "2026-12-02T16:30:00.000Z"
+last_activity: 2026-12-02 -- Rückschnitt 47 auf den Kern (ScanStats je Mount, _is_done_for_now und Zyklusmarke zurückgenommen, V-RS-01 behoben)
 progress:
   total_phases: 1
   completed_phases: 0
@@ -26,9 +26,9 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-11 (nächster), 47-01 bis 47-10 fertig (plus Nachzug 47-03b)
+Plan: 47-11 (nächster, Audit neu am Kopf nach dem Rückschnitt), 47-01 bis 47-10 fertig; 47-03/47-03b zurückgenommen (E-47-12)
 Status: Ready to execute
-Last activity: 2026-12-02 -- 47-10 complete (Upgrade-Strecke ab 1.7.1, Job upgrade-from-1-7-1, deploy-harp 14c)
+Last activity: 2026-12-02 -- Rückschnitt 47 umgesetzt (47-RUECKSCHNITT-SUMMARY.md), Umfang eingefroren (E-47-14)
 Progress: [█████░░░░░] 48%
 
 ## Performance Metrics
@@ -129,6 +129,7 @@ Progress: [█████░░░░░] 48%
 - v1.9: 47-08 in ca. 75 min (4 Tasks inkl. Zusatz Ordnergrenze, 6 Dateien), kein Docker, ein Checkpoint (Owner-Entscheid Catchup-Digest)
 - v1.9: 47-09 in ca. 60 min (2 Tasks, 3 Dateien), kein Docker, kein Checkpoint
 - v1.9: 47-10 in ca. 70 min (2 Tasks plus Zusatz deploy-harp, 6 Dateien), zwei kurze Docker-Fenster (shellcheck, Workflow-Gate), kein Checkpoint
+- v1.9: Rückschnitt 47 in ca. 70 min (Schritte 0 bis 9, 17 Commits), ein Docker-Fenster (PHPUnit, PHP-Gates, shellcheck), kein Checkpoint
 
 ## Accumulated Context
 
@@ -152,6 +153,7 @@ Progress: [█████░░░░░] 48%
 - 47-08 (02.12.2026, 3d2a6d56, 9dfffa0b, 65ae4d5a, e6b941fe): Zweitangebot failed(repeatedly_stuck) über Meta-Merker reoffer_stuck_1_7_2 (JSON storages/since/offered, dann done), festgelegt nur bei vollständiger nicht leerer Liste, nur geteilte Storages, ohne geteilten Storage sofort done, done erst wenn alle Mounts der Merker-Storages nach since fertig; Angebot gemerkt nach Übergabe, vor dem Lesezeichen; Store.stuck_rows. Tombstones und attempts ohne Sonderweg (E-47-01). Owner-Entscheid Catchup-Digest: REOFFER_STUCK_MARK im Digest von test_catchup ausgenommen wie SWEEP_MARK. Zusatz Ordnergrenze: Meta reconcile_cycle_begun_at beim Start des Walks gesetzt, nach vollständigem Durchlauf gelöscht (Store.drop_meta), _is_due liest sie; Probe 47-06 als Test grün. IDX-14 erst nach CI-Beleg 47-10. Lokal, nicht gepusht.
 - 47-09 (02.12.2026, 226d8033, b1ae7db3, 96f506d6): Prüfliste IDX-15 am Kandidaten neu erhoben (47-PRUEFLISTE.md, 31 Zeilen: 23 der Recherche, 7 neu, Abweichung IDX-13), keine kritische oder mittlere Stelle offen. Gate backend/tests/test_storage_key_audit.py über repo.py (AST, alle String-Literale), schema.sql und php/lib mit Fingerabdruck (owner, rooted), Positivliste mit Verweis auf die Prüfliste, Selbsttests, Gegenprobe an v1.7.1 rot (14 Meldungen). docs/reconcile.md (deutsch) Abschnitt Lesezeichen je Mount, Wurzelfilter, doc-keys, E-47-11 blocked=, checked=, reconcile_cycle_begun_at, reoffer_stuck_1_7_2. IDX-15 offen bis 47-11/47-23. Lokal, nicht gepusht.
 - 47-10 (02.12.2026, 1ee14483, 1ade055c, e297b15b, f7391129): scripts/ci/upgrade_64_from_1_7_1.sh (install aus Release-Assets v1.7.1 mit integrity:check-app und Image-Digest, layout EXPECT=loop, sow gezählt 6 Tombstones/3 stuck beidseitig/6 offene Lösch-Aufträge/2 attempts 1290/hängende Zeile 283449, update mit Version001702 und reconcile_mounts, heal mit oberer Grenze und QUIET_MAX 5, recount gegen oc_filecache, settle EXPECT=fixed, judge). Job upgrade-from-1-7-1 (stable33, stable35), Eingabe upgrade_to (v1.7.1 = Positivkontrolle rot). upgrade_from_release_assets.sh mit Tag-Parameter und RELEASE_BACKEND=extract, deploy-harp ruft unverändert. deploy-harp 14c (Version001702, oc_findling_scan_mounts), Kommentar seed_probe. Gate 34 passed, 27 Fehlzustände rot, Kopie ohne obere Grenze erkannt. Lokaler Image-Probelauf entfiel (Speicher nach Pull unter 4 GiB). Echter Lauf in 47-11. Lokal, nicht gepusht.
+- Rückschnitt 47 (02.12.2026, Owner-Entscheide E-47-12 bis E-47-14, e8605433 bis 2c341579, Sicherung backup/47-vor-rueckschnitt auf ed6d884c): ScanStats je Mount (47-03, 47-03b) per Revert zurück auf 1.7.1 (php/ gleich v1.7.1, deploy-harp 14c entfernt), Prüfliste #13 bewusst offen mit Issue; _is_done_for_now und Zyklusmarke reconcile_cycle_begun_at raus, Zyklus wie 1.7.1 (V-47-11-01 behoben, Stundenprobe am echten Code gleich v1.7.1); V-RS-01 behoben (_close_reoffer prüft started_at >= since); Upgrade-Skript ohne recount, Heilung ohne Halt (HEAL_QUIET_MAX 100000), Drosselung per Python-Test; Issue-Entwürfe in 47-ISSUES-SPAETER.md. Produktcode seit v1.7.1 +613/-45 (vorher +1265/-165). Umfang eingefroren: neue Befunde nur als Issue, außer Rückschritt gegenüber 1.7.1 oder Security
 
 ### Decisions (Roadmap v1.7)
 
@@ -322,7 +324,7 @@ Progress: [█████░░░░░] 48%
 
 ### Blockers/Concerns
 
-- ERLEDIGT bis auf die Pins durch 47-03b (Entscheid Nachzug 47-03b, Owner 02.12.2026): Tabellenlisten, Abdeckungs-Wahrheit, Signatur, Doku und Deinstallationstest nachgezogen; OFFEN nur noch der Pin-Nachzug in 47-11 Task 1 vor dem Push und der Beweis am Runner (coverage-e2e, deploy-harp). Ursprünglicher Befund 47-03: neue Tabelle findling_scan_mounts bricht CI-Erwartungen: deploy-harp.yml Z. 2442 und 3431 sowie scripts/dev/aio_install_check.sh Z. 939 (genau drei Tabellen), scripts/ci/coverage_truth.sh Z. 364 bis 379 und coverage_e2e.sh Z. 499 (lesen oc_findling_scan_stats), docs/uninstall.md und docs/admin-page.md; Baum-Hash-Pins in backend/tests/test_measurement_scripts.py rot (PHP durch 47-03, 151 statt 148 Dateien; Python schon seit 47-02, 967e4c30). Details 47-03-SUMMARY.md, Abschnitt Offene Befunde.
+- Nach dem Rückschnitt (E-47-12) ist der PHP-Pin wieder grün (php/ gleich v1.7.1), rot bis 47-11 nur noch der Python-Pin PACKAGE_TREE_HASH_TODAY. Früher: ERLEDIGT bis auf die Pins durch 47-03b (Entscheid Nachzug 47-03b, Owner 02.12.2026): Tabellenlisten, Abdeckungs-Wahrheit, Signatur, Doku und Deinstallationstest nachgezogen; OFFEN nur noch der Pin-Nachzug in 47-11 Task 1 vor dem Push und der Beweis am Runner (coverage-e2e, deploy-harp). Ursprünglicher Befund 47-03: neue Tabelle findling_scan_mounts bricht CI-Erwartungen: deploy-harp.yml Z. 2442 und 3431 sowie scripts/dev/aio_install_check.sh Z. 939 (genau drei Tabellen), scripts/ci/coverage_truth.sh Z. 364 bis 379 und coverage_e2e.sh Z. 499 (lesen oc_findling_scan_stats), docs/uninstall.md und docs/admin-page.md; Baum-Hash-Pins in backend/tests/test_measurement_scripts.py rot (PHP durch 47-03, 151 statt 148 Dateien; Python schon seit 47-02, 967e4c30). Details 47-03-SUMMARY.md, Abschnitt Offene Befunde.
 - Kill-Kriterium Nextcloud (ES-freie Volltextsuche mit OCR angekuendigt -> Neubewertung) weiter beobachten.
 - Erledigt mit 36-17 (Pillow 13.0.0, certifi 2026.10.19, Security scans 39533470359 grün): Seit 21.10.2026 pip-audit rot (Security scans 39524695697): pillow 12.3.0 mit 8 CVEs (Fix erst 13.0.0, Major-Sprung im Bildpfad), certifi 2026.7.22 (Fix 2026.10.19). Owner-Entscheid vor 1.5.0, ob in 36-09 oder eigenem Plan (F-36-07-2, deferred-items.md der Phase 36).
 - Erledigt mit 36-09 (tiff-of-100000-ifds 0,20 s, kein xfail mehr): 36-09 muss den TIFF-Rahmenlauf an der Seitengrenze kappen (F-36-07-1: 100 000 IFDs 27,8 s im Kind); steht noch nicht im Plan 36-09, sonst bleibt der Korpusfall tiff-of-100000-ifds xfail.
@@ -366,9 +368,9 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-02T14:05:00.873Z
-Stopped at: Completed 47-10-PLAN.md (lokal, nicht gepusht)
-Resume file: None
+Last session: 2026-12-02T16:30:00.000Z
+Stopped at: Rückschnitt 47 umgesetzt (lokal, nicht gepusht); weiter mit 47-11 (Pin-Nachzug, Audit neu am neuen Kopf, Push-Frage)
+Resume file: .planning/phases/47-findling-1-7-2/47-RUECKSCHNITT-SUMMARY.md
 
 ## Operator Next Steps
 
