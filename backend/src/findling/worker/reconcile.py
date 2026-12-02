@@ -628,6 +628,11 @@ class Reconcile:
         #     refused band backs off, a backup pause ends it without either.
         swept: bool | None = None
         if sweep_due and found.mounts and not found.discarded and self._backup_release.is_set():
+            # The bookmarks are kept per mount (issue #64), so the orphans are
+            # decided on the pairs of the list; the sweep itself only needs the
+            # storages. Same guard and same moment as before, one call earlier.
+            pairs = frozenset((m.storage_id, m.root_id) for m in found.mounts)
+            await asyncio.to_thread(store.drop_orphan_bookmarks, pairs)
             swept = await self._sweep_vanished(store, files, queue, frozenset(m.storage_id for m in found.mounts))
             if swept is True:
                 await asyncio.to_thread(store.write_meta, SWEEP_MARK, str(int(self._clock())))
@@ -680,7 +685,7 @@ class Reconcile:
         is therefore the catch-up cycle of 1.5 (run_once); _compare needs it to
         tell that cycle apart from an ordinary round the mark overtook.
         """
-        cursor = await asyncio.to_thread(store.reconcile_cursor, mount.storage_id)
+        cursor = await asyncio.to_thread(store.reconcile_cursor, mount.storage_id, mount.root_id)
         after = cursor.after_file_id
 
         while True:
@@ -743,7 +748,7 @@ class Reconcile:
 
             if page.final:
                 await asyncio.to_thread(
-                    store.set_reconcile_cursor, mount.storage_id, 0, finished=True, at=int(self._clock())
+                    store.set_reconcile_cursor, mount.storage_id, mount.root_id, 0, finished=True, at=int(self._clock())
                 )
                 return None
 
@@ -755,7 +760,9 @@ class Reconcile:
                 self._back_off()
                 return ROUND_UNAVAILABLE
 
-            await asyncio.to_thread(store.set_reconcile_cursor, mount.storage_id, upto, at=int(self._clock()))
+            await asyncio.to_thread(
+                store.set_reconcile_cursor, mount.storage_id, mount.root_id, upto, at=int(self._clock())
+            )
             after = upto
             await asyncio.sleep(self._pause)
 
@@ -1046,7 +1053,8 @@ class Reconcile:
         Runs once per cycle under its own stamp (SWEEP_MARK), behind a whole
         mount list and in front of the walk, whether the quiet gate lets the
         walk go or not (run_once, D-43-01). A storage the list carries again
-        loses its stamp, a bookmark nobody needs any more goes (F4), and every
+        loses its stamp (a bookmark nobody needs any more went right before
+        this call in run_once, F4 and issue #64), and every
         storage with living rows the list no longer carries is asked about. Gone
         and deselected storages lose their documents at once (D-36-14); any
         other one is stamped on its first absence and loses them once the stamp
@@ -1070,7 +1078,6 @@ class Reconcile:
         """
         known = await asyncio.to_thread(store.living_storages)
         await asyncio.to_thread(store.clear_vanished, listed)
-        await asyncio.to_thread(store.drop_orphan_bookmarks, listed)
         absent = sorted(storage_id for storage_id in known - listed if storage_id > 0)
         if not absent:
             return True

@@ -586,8 +586,9 @@ SELECT file_id, state, reason, path, mime FROM files
 # else: started_at, finished_at and every row of the files table stay. The
 # catch-up cycle of 1.5 calls it once, so that the cycle it waits for covers
 # every page under the catch-up rules and not only the rest of a walk that
-# began before them.
-_REWIND_RECONCILE_SQL: Final = "UPDATE reconcile SET after_file_id = 0 WHERE after_file_id > 0"
+# began before them. Only the bookmarks of 1.7.2 and later move; the table of
+# 1.7.1 is kept for a downgrade and never touched (schema.sql, issue #64).
+_REWIND_RECONCILE_SQL: Final = "UPDATE reconcile_mounts SET after_file_id = 0 WHERE after_file_id > 0"
 
 _IS_UNCHANGED_SQL: Final = """
 SELECT 1 FROM files
@@ -771,20 +772,41 @@ SELECT file_id FROM files
  ORDER BY file_id
 """
 
+# The same rule for one mount of a storage that carries several (issue #64).
+# Rows of the other listed mounts on the storage are not this mount's business:
+# its page cannot carry them, so their absence says nothing. A row whose root no
+# listed mount carries stays a candidate, because an event of a share writes the
+# node id of the share as root_id, and a pure root filter would keep such a file
+# in the index forever once it is deleted without an event. The listed roots
+# arrive as one JSON array of whole numbers and are read with json_each, so the
+# statement has a fixed number of placeholders and never carries a value.
+_GONE_IN_RANGE_ROOTED_SQL: Final = """
+SELECT file_id FROM files
+ WHERE storage_id = ?
+   AND (root_id = ? OR root_id NOT IN (SELECT value FROM json_each(?)))
+   AND file_id > ?
+   AND (? = 1 OR file_id <= ?)
+   AND deleted_at IS NULL
+ ORDER BY file_id
+"""
+
+# The bookmark lives per mount in reconcile_mounts since 1.7.2 (issue #64); the
+# table reconcile of 1.7.1 is neither read nor written here, the reasons are in
+# schema.sql.
 _RECONCILE_CURSOR_SQL: Final = """
-SELECT after_file_id, started_at, finished_at FROM reconcile WHERE storage_id = ?
+SELECT after_file_id, started_at, finished_at FROM reconcile_mounts WHERE storage_id = ? AND root_id = ?
 """
 
 # Written once per page. The CASE is what keeps the start of a walk from being
 # overwritten by every page of it: a cursor coming off zero is a new beginning, a
 # cursor moving on is the same walk one page further.
 _SET_RECONCILE_CURSOR_SQL: Final = """
-INSERT INTO reconcile (storage_id, after_file_id, started_at, finished_at)
-VALUES (?, ?, ?, ?)
-ON CONFLICT(storage_id) DO UPDATE SET
+INSERT INTO reconcile_mounts (storage_id, root_id, after_file_id, started_at, finished_at)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(storage_id, root_id) DO UPDATE SET
     after_file_id = excluded.after_file_id,
-    started_at    = CASE WHEN reconcile.after_file_id = 0
-                         THEN excluded.started_at ELSE reconcile.started_at END,
+    started_at    = CASE WHEN reconcile_mounts.after_file_id = 0
+                         THEN excluded.started_at ELSE reconcile_mounts.started_at END,
     finished_at   = excluded.finished_at
 """
 
@@ -793,7 +815,7 @@ ON CONFLICT(storage_id) DO UPDATE SET
 # outranks the interval, because an interrupted round has to be resumed rather
 # than waited out for another day.
 _RECONCILE_STATE_SQL: Final = """
-SELECT MAX(finished_at), SUM(CASE WHEN after_file_id > 0 THEN 1 ELSE 0 END) FROM reconcile
+SELECT MAX(finished_at), SUM(CASE WHEN after_file_id > 0 THEN 1 ELSE 0 END) FROM reconcile_mounts
 """
 
 # The storage sweep of plan 36-04 (M-32-02, D-36-05, D-36-14). A living storage
@@ -810,7 +832,8 @@ ON CONFLICT(storage_id) DO NOTHING
 """
 _FIRST_MISSING_SQL: Final = "SELECT first_missing_at FROM vanished_storages WHERE storage_id = ?"
 
-_FORGET_STORAGE_RECONCILE_SQL: Final = "DELETE FROM reconcile WHERE storage_id = ?"
+_FORGET_STORAGE_RECONCILE_SQL: Final = "DELETE FROM reconcile_mounts WHERE storage_id = ?"
+_FORGET_MOUNT_RECONCILE_SQL: Final = "DELETE FROM reconcile_mounts WHERE storage_id = ? AND root_id = ?"
 _FORGET_STORAGE_MOUNTS_SQL: Final = "DELETE FROM mounts WHERE storage_id = ?"
 _FORGET_STORAGE_VANISHED_SQL: Final = "DELETE FROM vanished_storages WHERE storage_id = ?"
 
@@ -818,13 +841,34 @@ _FORGET_STORAGE_VANISHED_SQL: Final = "DELETE FROM vanished_storages WHERE stora
 # row keeps: what a storage leaves behind when it vanished in the middle of a
 # walk (finding F4). Its reconcile row stood above zero for good, and _is_due
 # read that as an interrupted walk in every tick.
-_ORPHAN_RECONCILE_SQL: Final = "SELECT storage_id FROM reconcile"
+# Per mount since 1.7.2 (issue #64): a team folder deleted in the middle of its
+# walk leaves a pair behind on a storage the list still carries through the
+# other team folders, and the storage rule alone would keep that pair forever.
+_ORPHAN_RECONCILE_SQL: Final = "SELECT storage_id, root_id FROM reconcile_mounts"
 _ORPHAN_MOUNTS_SQL: Final = "SELECT storage_id FROM mounts"
 # A stamp outlives its storage the same way (IN-04 of the phase 36 review): a
 # stamped storage that loses its last living row through the ordinary delete
 # path and never returns to the list is cleared by neither clear_vanished nor
 # forget_storage.
 _ORPHAN_VANISHED_SQL: Final = "SELECT storage_id FROM vanished_storages"
+
+
+def _root_list(root_id: int | None, listed_roots: Collection[int]) -> list[int]:
+    """The listed roots of a storage as a sorted list of whole numbers, checked.
+
+    A root filter without the roots of its storage, or roots without the one
+    being walked, cannot say which rows belong to another mount, so either half
+    alone is refused. ``type(...) is int`` and not isinstance on purpose: a bool
+    is an int to Python and would reach the database as 0 or 1.
+    """
+    if root_id is None or not listed_roots:
+        msg = "root_id and listed_roots come together: a root filter needs the roots listed on its storage"
+        raise ValueError(msg)
+    for value in (root_id, *listed_roots):
+        if type(value) is not int:
+            msg = f"root ids must be integers, got {type(value).__name__}"
+            raise TypeError(msg)
+    return sorted(set(listed_roots))
 
 
 @dataclass(frozen=True, slots=True)
@@ -838,6 +882,7 @@ class ReconcileCursor:
     """
 
     storage_id: int
+    root_id: int
     after_file_id: int = 0
     started_at: int | None = None
     finished_at: int | None = None
@@ -1520,6 +1565,8 @@ class Store:
         *,
         final: bool,
         present: Collection[int],
+        root_id: int | None = None,
+        listed_roots: Collection[int] = (),
     ) -> list[int]:
         """Files this container knows in the range that the page does not carry.
 
@@ -1538,8 +1585,24 @@ class Store:
         range query already returns exactly the rows in question, at most one
         page worth plus whatever went missing, so a second pass over the same ids
         in SQL would buy nothing and would need a parameter band on top.
+
+        ``root_id`` and ``listed_roots`` come together or not at all. Without
+        them the statement of 1.7.1 runs unchanged, which is right for a storage
+        with exactly one listed mount. With them the answer is limited to rows
+        of this root and rows whose root no listed mount carries
+        (:data:`_GONE_IN_RANGE_ROOTED_SQL`, issue #64). Both are checked to be
+        whole numbers before anything reaches the database: the list travels as
+        one JSON parameter, and a value of another type there is a programming
+        error, never something to coerce.
         """
-        rows = self._conn.execute(_GONE_IN_RANGE_SQL, (storage_id, after, 1 if final else 0, upto))
+        bound = 1 if final else 0
+        if root_id is None and not listed_roots:
+            rows = self._conn.execute(_GONE_IN_RANGE_SQL, (storage_id, after, bound, upto))
+        else:
+            roots = _root_list(root_id, listed_roots)
+            rows = self._conn.execute(
+                _GONE_IN_RANGE_ROOTED_SQL, (storage_id, root_id, json.dumps(roots), after, bound, upto)
+            )
         return [int(row[0]) for row in rows if int(row[0]) not in present]
 
     def known_etags(self, file_ids: Sequence[int]) -> dict[int, str | None]:
@@ -1684,13 +1747,14 @@ class Store:
         with self._transaction():
             self._conn.execute(_REWIND_RECONCILE_SQL)
 
-    def reconcile_cursor(self, storage_id: int) -> ReconcileCursor:
+    def reconcile_cursor(self, storage_id: int, root_id: int) -> ReconcileCursor:
         """Where the walk over this mount stopped, at the front when nobody walked it."""
-        row = self._conn.execute(_RECONCILE_CURSOR_SQL, (storage_id,)).fetchone()
+        row = self._conn.execute(_RECONCILE_CURSOR_SQL, (storage_id, root_id)).fetchone()
         if row is None:
-            return ReconcileCursor(storage_id=storage_id)
+            return ReconcileCursor(storage_id=storage_id, root_id=root_id)
         return ReconcileCursor(
             storage_id=storage_id,
+            root_id=root_id,
             after_file_id=int(row[0]),
             started_at=None if row[1] is None else int(row[1]),
             finished_at=None if row[2] is None else int(row[2]),
@@ -1699,6 +1763,7 @@ class Store:
     def set_reconcile_cursor(
         self,
         storage_id: int,
+        root_id: int,
         after: int,
         *,
         finished: bool = False,
@@ -1713,7 +1778,9 @@ class Store:
         """
         stamp = int(time.time()) if at is None else at
         with self._transaction():
-            self._conn.execute(_SET_RECONCILE_CURSOR_SQL, (storage_id, after, stamp, stamp if finished else None))
+            self._conn.execute(
+                _SET_RECONCILE_CURSOR_SQL, (storage_id, root_id, after, stamp, stamp if finished else None)
+            )
 
     def reconcile_state(self) -> ReconcileState:
         """When the last mount finished, and how many stand mid-walk."""
@@ -1831,26 +1898,37 @@ class Store:
             self._conn.execute(_FORGET_STORAGE_MOUNTS_SQL, (storage_id,))
             self._conn.execute(_FORGET_STORAGE_VANISHED_SQL, (storage_id,))
 
-    def drop_orphan_bookmarks(self, listed: Iterable[int]) -> None:
-        """Drop reconcile, mounts and vanished_storages rows of storages neither listed nor living.
+    def drop_orphan_bookmarks(self, listed: Iterable[tuple[int, int]]) -> None:
+        """Drop reconcile, mounts and vanished_storages rows nobody carries any more.
 
+        ``listed`` are the (storage_id, root_id) pairs of a complete mount list.
         F4 for the bookmark and the mirror, IN-04 of the phase 36 review for the
-        stamp. A storage with living rows is left alone here: whether its
-        documents go is the sweep's decision, and its bookmark and its stamp go
-        with them. A listed storage keeps its stamp until clear_vanished drops it.
+        stamp: a storage neither listed nor living loses all three. A storage
+        with living rows is left alone here: whether its documents go is the
+        sweep's decision, and its bookmarks and its stamp go with them. A listed
+        storage keeps its stamp until clear_vanished drops it.
+
+        On a listed storage a bookmark whose pair is not listed goes as well
+        (issue #64): a team folder deleted in the middle of its walk would
+        otherwise stand above zero for good and keep the walk due every tick,
+        while the storage itself stays listed through the other team folders.
         """
-        keep = frozenset(listed) | self.living_storages()
-        reconcile = {int(row[0]) for row in self._conn.execute(_ORPHAN_RECONCILE_SQL)}
+        pairs = frozenset((int(storage_id), int(root_id)) for storage_id, root_id in listed)
+        listed_storages = frozenset(storage_id for storage_id, _ in pairs)
+        keep = listed_storages | self.living_storages()
+        bookmarks = {(int(row[0]), int(row[1])) for row in self._conn.execute(_ORPHAN_RECONCILE_SQL)}
         mounts = {int(row[0]) for row in self._conn.execute(_ORPHAN_MOUNTS_SQL)}
         vanished = {int(row[0]) for row in self._conn.execute(_ORPHAN_VANISHED_SQL)}
-        orphans_reconcile = sorted(reconcile - keep)
+        orphans_reconcile = sorted(
+            pair for pair in bookmarks if pair[0] not in keep or (pair[0] in listed_storages and pair not in pairs)
+        )
         orphans_mounts = sorted(mounts - keep)
         orphans_vanished = sorted(vanished - keep)
         if not orphans_reconcile and not orphans_mounts and not orphans_vanished:
             return
         with self._transaction():
-            for storage_id in orphans_reconcile:
-                self._conn.execute(_FORGET_STORAGE_RECONCILE_SQL, (storage_id,))
+            for storage_id, root_id in orphans_reconcile:
+                self._conn.execute(_FORGET_MOUNT_RECONCILE_SQL, (storage_id, root_id))
             for storage_id in orphans_mounts:
                 self._conn.execute(_FORGET_STORAGE_MOUNTS_SQL, (storage_id,))
             for storage_id in orphans_vanished:

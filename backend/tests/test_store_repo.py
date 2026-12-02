@@ -1446,17 +1446,17 @@ def test_known_etags_splits_a_long_list_into_bands(store: Store) -> None:
 
 
 def test_the_reconcile_cursor_of_an_unknown_storage_starts_at_zero(store: Store) -> None:
-    cursor = store.reconcile_cursor(4711)
+    cursor = store.reconcile_cursor(4711, 3)
 
     assert cursor.after_file_id == 0
     assert cursor.finished_at is None
 
 
 def test_the_reconcile_cursor_can_be_advanced(store: Store) -> None:
-    store.set_reconcile_cursor(2, 500)
-    store.set_reconcile_cursor(2, 1000)
+    store.set_reconcile_cursor(2, 3, 500)
+    store.set_reconcile_cursor(2, 3, 1000)
 
-    cursor = store.reconcile_cursor(2)
+    cursor = store.reconcile_cursor(2, 3)
 
     assert cursor.after_file_id == 1000
     assert cursor.started_at is not None
@@ -1467,17 +1467,17 @@ def test_finishing_a_mount_resets_the_cursor_and_stamps_the_time(store: Store) -
     # Zero and a finish stamp together are what "this mount is done" means. The
     # next cycle starts at the beginning again, which is the whole point of a
     # bookmark that may be lost without losing work.
-    store.set_reconcile_cursor(2, 1000)
-    store.set_reconcile_cursor(2, 0, finished=True)
+    store.set_reconcile_cursor(2, 3, 1000)
+    store.set_reconcile_cursor(2, 3, 0, finished=True)
 
-    cursor = store.reconcile_cursor(2)
+    cursor = store.reconcile_cursor(2, 3)
 
     assert cursor.after_file_id == 0
     assert cursor.finished_at is not None
 
 
 def test_reconcile_state_reports_a_walk_that_stopped_in_the_middle(store: Store) -> None:
-    store.set_reconcile_cursor(2, 1000)
+    store.set_reconcile_cursor(2, 3, 1000)
 
     state = store.reconcile_state()
 
@@ -1486,8 +1486,8 @@ def test_reconcile_state_reports_a_walk_that_stopped_in_the_middle(store: Store)
 
 
 def test_reconcile_state_reports_the_end_of_the_last_cycle(store: Store) -> None:
-    store.set_reconcile_cursor(2, 0, finished=True, at=1_700_000_100)
-    store.set_reconcile_cursor(3, 0, finished=True, at=1_700_000_900)
+    store.set_reconcile_cursor(2, 3, 0, finished=True, at=1_700_000_100)
+    store.set_reconcile_cursor(3, 30, 0, finished=True, at=1_700_000_900)
 
     state = store.reconcile_state()
 
@@ -1502,7 +1502,7 @@ def test_the_schema_applies_to_an_existing_database_without_losing_anything(tmp_
     path = tmp_path / "state.db"
     first = open_store(path)
     first.record(10, a_file(10, etag="aaa"), "indexed", content_hash="a")
-    first.set_reconcile_cursor(2, 700)
+    first.set_reconcile_cursor(2, 3, 700)
     first.close()
 
     second = open_store(path)
@@ -1510,7 +1510,7 @@ def test_the_schema_applies_to_an_existing_database_without_losing_anything(tmp_
         row = second.file_row(10)
         assert row is not None
         assert row["etag"] == "aaa"
-        assert second.reconcile_cursor(2).after_file_id == 700
+        assert second.reconcile_cursor(2, 3).after_file_id == 700
         assert second.read_meta()[STORE_SCHEMA_MARK] == SCHEMA_VERSION
     finally:
         second.close()

@@ -494,7 +494,7 @@ async def test_150_known_excluded_files_travel_in_one_band_and_the_quiet_gate_ho
     assert queue.kinds_of(KIND_CONTENT) == [*range(1, 151), *range(181, 186)]
     assert [len(ids) for ids, kind in queue.requeues if kind == KIND_CONTENT] == [155]
     assert len(files.asked) == 1
-    assert store.reconcile_cursor(STORAGE).after_file_id == 185
+    assert store.reconcile_cursor(STORAGE, ROOT).after_file_id == 185
 
 
 async def test_a_round_of_only_excluded_files_closes_the_mount(store: Store) -> None:
@@ -745,7 +745,7 @@ async def test_a_band_that_fails_ends_the_round_without_moving_the_bookmark(stor
 
     assert result.state == ROUND_UNAVAILABLE
     assert len(queue.requeues) == 2
-    assert store.reconcile_cursor(STORAGE).after_file_id == 0
+    assert store.reconcile_cursor(STORAGE, ROOT).after_file_id == 0
 
 
 # -- the gates --------------------------------------------------------------
@@ -850,7 +850,7 @@ async def test_reconcile_resumes_at_the_cursor(store: Store) -> None:
     result = await _reconcile(store, first_walk, queue).run_once()
 
     assert result.state == ROUND_UNAVAILABLE
-    assert store.reconcile_cursor(STORAGE).after_file_id == 11
+    assert store.reconcile_cursor(STORAGE, ROOT).after_file_id == 11
     assert [asked[2] for asked in first_walk.asked] == [0, 11]
 
     second_walk = _FakeFiles(SliceResult(files=(a_row(12, etag="ccc"),), final=True))
@@ -866,8 +866,8 @@ async def test_a_transport_failure_leaves_the_bookmark_where_it_was(store: Store
     result = await _reconcile(store, files, queue).run_once()
 
     assert result.state == ROUND_UNAVAILABLE
-    assert store.reconcile_cursor(STORAGE).after_file_id == 0
-    assert store.reconcile_cursor(STORAGE).finished_at is None
+    assert store.reconcile_cursor(STORAGE, ROOT).after_file_id == 0
+    assert store.reconcile_cursor(STORAGE, ROOT).finished_at is None
 
 
 async def test_a_requeue_that_fails_does_not_move_the_bookmark(store: Store) -> None:
@@ -880,7 +880,7 @@ async def test_a_requeue_that_fails_does_not_move_the_bookmark(store: Store) -> 
     result = await _reconcile(store, files, queue).run_once()
 
     assert result.state == ROUND_UNAVAILABLE
-    assert store.reconcile_cursor(STORAGE).after_file_id == 0
+    assert store.reconcile_cursor(STORAGE, ROOT).after_file_id == 0
 
 
 async def test_a_finished_walk_closes_the_mount_and_stamps_the_time(store: Store) -> None:
@@ -889,7 +889,7 @@ async def test_a_finished_walk_closes_the_mount_and_stamps_the_time(store: Store
 
     await _reconcile(store, files, queue).run_once()
 
-    cursor = store.reconcile_cursor(STORAGE)
+    cursor = store.reconcile_cursor(STORAGE, ROOT)
     assert cursor.after_file_id == 0
     assert cursor.finished_at == int(NOW)
 
@@ -945,7 +945,7 @@ def _catchup(store: Store, mark: str | None = repo.CATCHUP_RECONCILE) -> None:
 
 
 def _walked_an_hour_ago(store: Store) -> None:
-    store.set_reconcile_cursor(STORAGE, 0, finished=True, at=int(NOW - HOUR))
+    store.set_reconcile_cursor(STORAGE, ROOT, 0, finished=True, at=int(NOW - HOUR))
 
 
 def test_the_catch_up_mark_makes_a_cycle_due_at_once(store: Store) -> None:
@@ -1173,7 +1173,7 @@ async def test_a_walk_begun_before_the_mark_is_walked_again_from_the_front(store
     # The catch-up rules hold for the pages of the cycle that ends with done.
     # A walk that began before the mark carried them for none of its pages, so
     # the first round under the mark goes back to the front of every mount.
-    store.set_reconcile_cursor(STORAGE, 11, at=int(NOW - HOUR))
+    store.set_reconcile_cursor(STORAGE, ROOT, 11, at=int(NOW - HOUR))
     _catchup(store)
     files = _FakeFiles(SliceResult(files=(a_row(5, etag="aaa"),), final=True))
 

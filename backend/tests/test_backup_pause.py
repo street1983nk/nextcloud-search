@@ -423,7 +423,7 @@ async def test_a_backup_hold_ends_the_reconcile_after_the_slice_and_keeps_the_bo
     assert any(f"reconcile round {ROUND_HELD}," in record.getMessage() for record in caplog.records)
     assert gate.pages == 1, "the second slice did not start"
     assert not reconcile.in_flight
-    cursor = store.reconcile_cursor(3)
+    cursor = store.reconcile_cursor(3, 17)
     assert cursor.after_file_id == 10, "the bookmark stands behind the slice that ran"
 
 

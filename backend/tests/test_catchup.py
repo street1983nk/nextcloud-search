@@ -389,7 +389,7 @@ async def test_a_file_written_off_after_the_last_1_4_2_cycle_comes_back_exactly_
     # The stock 1.4.2 leaves behind: Nextcloud wrote file 10 off as
     # repeatedly_stuck after the last cycle of 1.4.2, so this container has no
     # row for it.
-    store.set_reconcile_cursor(STORAGE, 0, finished=True, at=int(NOW - HOUR))
+    store.set_reconcile_cursor(STORAGE, ROOT, 0, finished=True, at=int(NOW - HOUR))
     part_a = _Queue()
 
     assert await catchup_step(store, _as_queue(part_a)) is True

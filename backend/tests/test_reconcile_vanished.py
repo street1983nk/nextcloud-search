@@ -191,7 +191,7 @@ def _control_kept(queue: _Queue) -> None:
 
 async def test_a_deleted_storage_loses_its_documents_in_the_same_round(store: Store) -> None:
     _record_all(store, 14, (10, 11))
-    store.set_reconcile_cursor(14, 0, finished=True, at=int(START) - DAY)
+    store.set_reconcile_cursor(14, 140, 0, finished=True, at=int(START) - DAY)
     store.record_mount(14, 140, 0, 2)
     files = _Files(store, [CONTROL], GoneResult(gone=frozenset({14})))
     queue = _Queue()
@@ -201,7 +201,7 @@ async def test_a_deleted_storage_loses_its_documents_in_the_same_round(store: St
     assert result.state == ROUND_WALKED
     assert queue.requeues == [([10, 11], KIND_DELETE)]
     assert files.asked == [[14]]
-    assert 14 not in _rows(store, "reconcile")
+    assert 14 not in _rows(store, "reconcile_mounts")
     assert 14 not in _rows(store, "mounts")
     assert _rows(store, "vanished_storages") == []
     _control_kept(queue)
@@ -326,7 +326,7 @@ async def test_an_unsure_round_neither_deletes_nor_stamps(store: Store, unsure: 
 
 async def test_a_failed_delete_order_keeps_the_bookmark_and_the_next_round_retries(store: Store) -> None:
     _record_all(store, 14, (10, 11))
-    store.set_reconcile_cursor(14, 0, finished=True, at=int(START) - DAY)
+    store.set_reconcile_cursor(14, 140, 0, finished=True, at=int(START) - DAY)
     files = _Files(store, [CONTROL], GoneResult(gone=frozenset({14})))
     failing = _Queue(fail_at=1)
     clock = [START]
@@ -334,14 +334,14 @@ async def test_a_failed_delete_order_keeps_the_bookmark_and_the_next_round_retri
     await _reconcile(store, files, failing, clock).run_once()
 
     assert failing.requeues == [([10, 11], KIND_DELETE)]
-    assert 14 in _rows(store, "reconcile")
+    assert 14 in _rows(store, "reconcile_mounts")
 
     clock[0] = START + 2 * DAY
     healthy = _Queue()
     await _reconcile(store, files, healthy, clock).run_once()
 
     assert healthy.deleted() == [10, 11]
-    assert 14 not in _rows(store, "reconcile")
+    assert 14 not in _rows(store, "reconcile_mounts")
     _control_kept(failing)
     _control_kept(healthy)
 
@@ -361,7 +361,7 @@ async def test_a_large_storage_is_handed_over_in_bands(store: Store) -> None:
 
 async def test_a_storage_that_vanished_mid_walk_leaves_no_walk_open_for_good(store: Store) -> None:
     # F4: storage 9 vanished in the middle of its walk, its rows are long gone.
-    store.set_reconcile_cursor(9, 4711, at=int(START) - DAY)
+    store.set_reconcile_cursor(9, 90, 4711, at=int(START) - DAY)
     assert store.reconcile_state().unfinished == 1
     files = _Files(store, [CONTROL])
     queue = _Queue()
@@ -371,7 +371,7 @@ async def test_a_storage_that_vanished_mid_walk_leaves_no_walk_open_for_good(sto
     await round_of.run_once()
 
     assert store.reconcile_state().unfinished == 0
-    assert 9 not in _rows(store, "reconcile")
+    assert 9 not in _rows(store, "reconcile_mounts")
     clock[0] = START + 60
     assert round_of._is_due(store) is False
     _control_kept(queue)

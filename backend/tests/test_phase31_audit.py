@@ -1108,7 +1108,7 @@ async def test_a_give_up_while_part_a_is_under_way_is_not_lost(store: Store) -> 
 
 async def test_a_restart_in_the_middle_of_the_cycle_walks_it_again_from_the_front(store: Store) -> None:
     store.write_meta(CATCHUP_MARK, CATCHUP_RECONCILE)
-    store.set_reconcile_cursor(_STORAGE, 0, finished=True, at=1_700_000_000)
+    store.set_reconcile_cursor(_STORAGE, _ROOT, 0, finished=True, at=1_700_000_000)
     pages = [[_written_off(10)], [_written_off(20)], [_written_off(30)]]
     stop = asyncio.Event()
     first_queue = _Queue()
@@ -1122,7 +1122,7 @@ async def test_a_restart_in_the_middle_of_the_cycle_walks_it_again_from_the_fron
         await first.run_once()
     del stop
     assert store.read_meta()[CATCHUP_MARK] == CATCHUP_RECONCILE
-    assert store.reconcile_cursor(_STORAGE).after_file_id == 10
+    assert store.reconcile_cursor(_STORAGE, _ROOT).after_file_id == 10
 
     files = _Files(pages)
     second_queue = _Queue()

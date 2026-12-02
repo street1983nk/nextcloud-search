@@ -93,7 +93,7 @@ def test_clearing_many_stamps_is_banded(store: Store) -> None:
 
 
 def _reconcile_rows(store: Store) -> list[int]:
-    return [int(row[0]) for row in store._conn.execute("SELECT storage_id FROM reconcile ORDER BY storage_id")]
+    return [int(row[0]) for row in store._conn.execute("SELECT storage_id FROM reconcile_mounts ORDER BY storage_id")]
 
 
 def _mount_rows(store: Store) -> list[int]:
@@ -105,8 +105,8 @@ def _vanished_rows(store: Store) -> list[int]:
 
 
 def test_forgetting_a_storage_drops_its_bookmark_its_mirror_and_its_stamp(store: Store) -> None:
-    store.set_reconcile_cursor(14, 500, at=1_800_000_000)
-    store.set_reconcile_cursor(3, 0, finished=True, at=1_800_000_000)
+    store.set_reconcile_cursor(14, 140, 500, at=1_800_000_000)
+    store.set_reconcile_cursor(3, 30, 0, finished=True, at=1_800_000_000)
     store.record_mount(14, 140, 0, 5)
     store.record_mount(3, 30, 0, 5)
     store.mark_vanished(14, 1_800_000_000)
@@ -123,13 +123,13 @@ def test_an_orphan_bookmark_is_dropped_and_the_cadence_is_closed_again(store: St
     # zero, it has no living row and the list no longer carries it.
     _record(store, 1, 3)
     _record(store, 2, 5)
-    store.set_reconcile_cursor(3, 0, finished=True, at=1_800_000_000)
-    store.set_reconcile_cursor(9, 4711, at=1_800_000_000)
-    store.set_reconcile_cursor(5, 12, at=1_800_000_000)
+    store.set_reconcile_cursor(3, 30, 0, finished=True, at=1_800_000_000)
+    store.set_reconcile_cursor(9, 90, 4711, at=1_800_000_000)
+    store.set_reconcile_cursor(5, 50, 12, at=1_800_000_000)
     store.record_mount(9, 90, 0, 5)
     assert store.reconcile_state().unfinished == 2
 
-    store.drop_orphan_bookmarks(frozenset({3}))
+    store.drop_orphan_bookmarks(frozenset({(3, 30)}))
 
     # 3 is listed, 5 still has a living row and is the sweep's business, 9 goes.
     assert _reconcile_rows(store) == [3, 5]
@@ -150,7 +150,7 @@ def test_an_orphan_stamp_is_dropped_with_the_orphan_bookmarks(store: Store) -> N
     store.mark_vanished(9, 1_800_000_000)
     store.tombstone(2, at=1_800_000_100)
 
-    store.drop_orphan_bookmarks(frozenset({3}))
+    store.drop_orphan_bookmarks(frozenset({(3, 30)}))
 
     assert _vanished_rows(store) == [3, 5]
     assert store.mark_vanished(5, 1_900_000_000) == 1_800_000_000
@@ -168,10 +168,10 @@ def test_an_orphan_stamp_alone_is_dropped_without_any_bookmark(store: Store) -> 
 
 
 def test_only_a_storage_mid_walk_that_vanished_leaves_nothing_unfinished(store: Store) -> None:
-    store.set_reconcile_cursor(3, 0, finished=True, at=1_800_000_000)
-    store.set_reconcile_cursor(9, 4711, at=1_800_000_000)
+    store.set_reconcile_cursor(3, 30, 0, finished=True, at=1_800_000_000)
+    store.set_reconcile_cursor(9, 90, 4711, at=1_800_000_000)
 
-    store.drop_orphan_bookmarks(frozenset({3}))
+    store.drop_orphan_bookmarks(frozenset({(3, 30)}))
 
     assert store.reconcile_state().unfinished == 0
 

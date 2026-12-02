@@ -119,12 +119,46 @@ CREATE INDEX IF NOT EXISTS acl_file ON acl (file_id);
 --
 -- after_file_id back at 0 together with a finished_at is what "this mount is
 -- done" means. started_at dates the walk that is running for a support case.
+--
+-- Since 1.7.2 this table is the bookmark of 1.7.1 and older only: the bookmark
+-- moved to reconcile_mounts below, one row per mount instead of one per
+-- storage (issue #64), and this table stays for a downgrade.
 CREATE TABLE IF NOT EXISTS reconcile (
     storage_id    INTEGER PRIMARY KEY,
     after_file_id INTEGER NOT NULL DEFAULT 0,   -- 0 plus finished_at means: done
     started_at    INTEGER,
     finished_at   INTEGER
 );
+
+-- The bookmark of the reconcile per mount, the same place in a walk as the
+-- table above with the same rules, keyed by (storage_id, root_id). Several
+-- mounts can live on one storage (team folders in the root jail, issue #64);
+-- with one bookmark per storage they shared it, and a mount resumed where
+-- another one had stopped and skipped its own files.
+--
+-- A new table instead of a rebuilt one, for two reasons. SQLite cannot change a
+-- primary key with ALTER, so a rebuild would mean create, copy and rename; and
+-- 1.7.1 writes its bookmark with ON CONFLICT(storage_id) into the table above,
+-- which needs exactly that unique key. A rebuilt table would break every tick
+-- of a downgraded container. 1.7.2 neither reads nor writes the old table, so
+-- a row of it stuck in the middle of a walk blocks nothing here.
+--
+-- The positions of the old table are deliberately not carried over. A position
+-- there belongs to whichever mount of the storage wrote last, so copying it to
+-- every mount would make the others skip files, which is the defect itself.
+-- Losing a bookmark costs one repeated walk and never work (see above), so the
+-- first cycle after the update simply walks every mount from the front.
+--
+-- IF NOT EXISTS like everything in this file, so an existing database gets the
+-- table on its next open without a reindex and without a new SCHEMA_VERSION.
+CREATE TABLE IF NOT EXISTS reconcile_mounts (
+    storage_id    INTEGER NOT NULL,
+    root_id       INTEGER NOT NULL,
+    after_file_id INTEGER NOT NULL DEFAULT 0,   -- 0 plus finished_at means: done
+    started_at    INTEGER,
+    finished_at   INTEGER,
+    PRIMARY KEY (storage_id, root_id)
+) WITHOUT ROWID;
 
 -- A mirror for the display, nothing else. The original of the crawl progress is
 -- the last_file_id in the argument of the next StorageCrawlJob in Nextcloud, so

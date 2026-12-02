@@ -82,7 +82,7 @@ def store(db_path: Path) -> Iterator[Store]:
 
 
 def api(store: Store) -> Any:
-    """The store under the signatures of 1.7.2, untyped so this file type checks before they exist."""
+    """The store, untyped, for the one test that hands it values of the wrong type on purpose."""
     return cast("Any", store)
 
 
@@ -145,10 +145,10 @@ def a_171_database(path: Path, *rows: tuple[int, int, int | None, int | None]) -
 
 
 def test_two_mounts_on_one_storage_keep_bookmarks_of_their_own(store: Store) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
 
-    first = api(store).reconcile_cursor(SHARED, ROOT_A)
-    second = api(store).reconcile_cursor(SHARED, ROOT_B)
+    first = store.reconcile_cursor(SHARED, ROOT_A)
+    second = store.reconcile_cursor(SHARED, ROOT_B)
 
     assert (first.storage_id, first.root_id, first.after_file_id) == (SHARED, ROOT_A, 500)
     assert (second.storage_id, second.root_id, second.after_file_id) == (SHARED, ROOT_B, 0)
@@ -157,18 +157,18 @@ def test_two_mounts_on_one_storage_keep_bookmarks_of_their_own(store: Store) -> 
 
 
 def test_the_start_of_a_walk_survives_its_pages_and_a_new_walk_restamps_it(store: Store, db_path: Path) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 900, at=NOW + 60)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 120)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 300, at=NOW + 7200)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 900, at=NOW + 60)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 120)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 300, at=NOW + 7200)
 
     assert mount_rows(db_path) == [(SHARED, ROOT_A, 300, NOW + 7200, None)]
 
 
 def test_finishing_one_mount_stamps_only_that_mount(store: Store, db_path: Path) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_B, 700, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 60)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_B, 700, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 60)
 
     assert mount_rows(db_path) == [
         (SHARED, ROOT_A, 0, NOW, NOW + 60),
@@ -177,17 +177,17 @@ def test_finishing_one_mount_stamps_only_that_mount(store: Store, db_path: Path)
 
 
 def test_the_bookmark_of_172_never_writes_the_old_table(store: Store, db_path: Path) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 60)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW + 60)
 
     assert old_rows(db_path) == []
 
 
 def test_reconcile_state_counts_unfinished_mounts_and_the_latest_finish(store: Store) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_B, 0, finished=True, at=NOW + 10)
-    api(store).set_reconcile_cursor(OTHER, 901, 0, finished=True, at=NOW + 90)
-    api(store).set_reconcile_cursor(OTHER, 902, 12, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_B, 0, finished=True, at=NOW + 10)
+    store.set_reconcile_cursor(OTHER, 901, 0, finished=True, at=NOW + 90)
+    store.set_reconcile_cursor(OTHER, 902, 12, at=NOW)
 
     state = store.reconcile_state()
 
@@ -211,17 +211,27 @@ def test_reconcile_state_does_not_read_the_old_table(db_path: Path) -> None:
 
 
 def test_rewind_puts_every_mount_back_to_the_front_and_keeps_the_finish(store: Store, db_path: Path) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW + 60)
-    api(store).set_reconcile_cursor(SHARED, ROOT_B, 700, at=NOW + 60)
-    api(store).set_reconcile_cursor(OTHER, 901, 0, finished=True, at=NOW + 30)
+    # A page written after a finish clears the finish, as the upsert of 1.7.1
+    # did, so a row that is mid-walk and carries a finish stamp can only be
+    # written directly; it is the one that shows the rewind leaves finished_at.
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW + 60)
+    store.set_reconcile_cursor(SHARED, ROOT_B, 700, at=NOW + 60)
+    store.set_reconcile_cursor(OTHER, 901, 0, finished=True, at=NOW + 30)
+    sql(
+        db_path,
+        "INSERT INTO reconcile_mounts (storage_id, root_id, after_file_id, started_at, finished_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (OTHER, 902, 77, NOW, NOW - 10),
+    )
 
     store.rewind_reconcile_walk()
 
     assert mount_rows(db_path) == [
-        (SHARED, ROOT_A, 0, NOW + 60, NOW),
+        (SHARED, ROOT_A, 0, NOW + 60, None),
         (SHARED, ROOT_B, 0, NOW + 60, None),
         (OTHER, 901, 0, NOW + 30, NOW + 30),
+        (OTHER, 902, 0, NOW, NOW - 10),
     ]
     assert store.reconcile_state().unfinished == 0
 
@@ -240,9 +250,9 @@ def test_rewind_leaves_the_old_table_alone(db_path: Path) -> None:
 
 
 def test_forgetting_a_storage_drops_every_mount_of_it_and_nothing_else(store: Store, db_path: Path) -> None:
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_B, 0, finished=True, at=NOW)
-    api(store).set_reconcile_cursor(OTHER, 901, 12, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 500, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_B, 0, finished=True, at=NOW)
+    store.set_reconcile_cursor(OTHER, 901, 12, at=NOW)
 
     store.forget_storage(SHARED)
 
@@ -255,11 +265,11 @@ def test_an_unlisted_mount_of_a_listed_storage_loses_its_bookmark(store: Store, 
     # would keep the row above zero forever and the walk would stay due.
     seed(store, 10, root=ROOT_A)
     seed(store, 20, root=ROOT_B)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
-    api(store).set_reconcile_cursor(SHARED, ROOT_B, 4711, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_B, 4711, at=NOW)
     assert store.reconcile_state().unfinished == 1
 
-    api(store).drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
+    store.drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
 
     assert mount_rows(db_path) == [(SHARED, ROOT_A, 0, NOW, NOW)]
     assert store.reconcile_state().unfinished == 0
@@ -270,15 +280,15 @@ def test_an_unlisted_storage_keeps_the_rule_of_171(store: Store, db_path: Path) 
     # go is the sweep's decision, so its bookmarks stay. Storage 9 is neither
     # listed nor living and loses every bookmark, mirror and stamp.
     seed(store, 50, storage=5, root=501)
-    api(store).set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
-    api(store).set_reconcile_cursor(5, 501, 12, at=NOW)
-    api(store).set_reconcile_cursor(5, 502, 13, at=NOW)
-    api(store).set_reconcile_cursor(OTHER, 901, 4711, at=NOW)
-    api(store).set_reconcile_cursor(OTHER, 902, 0, finished=True, at=NOW)
+    store.set_reconcile_cursor(SHARED, ROOT_A, 0, finished=True, at=NOW)
+    store.set_reconcile_cursor(5, 501, 12, at=NOW)
+    store.set_reconcile_cursor(5, 502, 13, at=NOW)
+    store.set_reconcile_cursor(OTHER, 901, 4711, at=NOW)
+    store.set_reconcile_cursor(OTHER, 902, 0, finished=True, at=NOW)
     store.record_mount(OTHER, 901, 0, 5)
     store.mark_vanished(OTHER, NOW)
 
-    api(store).drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
+    store.drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
 
     assert mount_rows(db_path) == [
         (SHARED, ROOT_A, 0, NOW, NOW),
@@ -294,7 +304,7 @@ def test_dropping_orphans_never_touches_the_old_table(db_path: Path) -> None:
 
     opened = open_store(db_path)
     try:
-        api(opened).drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
+        opened.drop_orphan_bookmarks(frozenset({(SHARED, ROOT_A)}))
     finally:
         opened.close()
 
@@ -322,12 +332,10 @@ def test_gone_in_range_with_a_root_keeps_its_own_and_unlisted_roots(store: Store
         seed(store, file_id, root=root)
     seed(store, 15, storage=OTHER, root=ROOT_A)
 
-    gone_a = api(store).gone_in_range(
+    gone_a = store.gone_in_range(
         SHARED, 0, 60, final=True, present=set(), root_id=ROOT_A, listed_roots=(ROOT_A, ROOT_B)
     )
-    gone_b = api(store).gone_in_range(
-        SHARED, 0, 60, final=True, present={20}, root_id=ROOT_B, listed_roots=(ROOT_A, ROOT_B)
-    )
+    gone_b = store.gone_in_range(SHARED, 0, 60, final=True, present={20}, root_id=ROOT_B, listed_roots=(ROOT_A, ROOT_B))
 
     assert gone_a == [10, 30, 40]
     assert gone_b == [30, 50]
@@ -337,9 +345,7 @@ def test_the_rooted_filter_keeps_the_bounds_of_171(store: Store) -> None:
     for file_id in (10, 20, 30, 40):
         seed(store, file_id, root=ROOT_A)
 
-    page = api(store).gone_in_range(
-        SHARED, 10, 30, final=False, present={20}, root_id=ROOT_A, listed_roots=(ROOT_A, ROOT_B)
-    )
+    page = store.gone_in_range(SHARED, 10, 30, final=False, present={20}, root_id=ROOT_A, listed_roots=(ROOT_A, ROOT_B))
 
     assert page == [30]
 
@@ -350,7 +356,7 @@ def test_the_rooted_filter_never_returns_a_tombstone(store: Store) -> None:
     store.tombstone(10, NOW)
     store.tombstone(30, NOW)
 
-    gone = api(store).gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=ROOT_A, listed_roots=(ROOT_A,))
+    gone = store.gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=ROOT_A, listed_roots=(ROOT_A,))
 
     assert gone == []
 
@@ -361,7 +367,7 @@ def test_a_listed_root_of_its_own_alone_keeps_every_other_root(store: Store) -> 
     for file_id, root in ((10, ROOT_A), (20, ROOT_B), (30, SHARE_ROOT)):
         seed(store, file_id, root=root)
 
-    gone = api(store).gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=ROOT_A, listed_roots=(ROOT_A,))
+    gone = store.gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=ROOT_A, listed_roots=(ROOT_A,))
 
     assert gone == [10, 20, 30]
 
@@ -379,7 +385,7 @@ def test_a_root_and_its_listed_roots_only_come_together(
     seed(store, 10, root=ROOT_A)
 
     with pytest.raises(ValueError, match="root"):
-        api(store).gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=root_id, listed_roots=listed_roots)
+        store.gone_in_range(SHARED, 0, 50, final=True, present=set(), root_id=root_id, listed_roots=listed_roots)
 
 
 @pytest.mark.parametrize(
@@ -457,7 +463,7 @@ def test_after_the_upgrade_the_reconcile_counts_as_never_run(db_path: Path) -> N
     opened = open_store(db_path)
     try:
         state = opened.reconcile_state()
-        cursor = api(opened).reconcile_cursor(SHARED, ROOT_A)
+        cursor = opened.reconcile_cursor(SHARED, ROOT_A)
     finally:
         opened.close()
 

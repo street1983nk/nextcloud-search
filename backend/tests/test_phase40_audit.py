@@ -791,7 +791,7 @@ def test_b3_a_stamp_of_a_storage_with_a_living_row_and_a_bookmark_stays(tmp_path
     store = open_store(tmp_path / "state.db")
     try:
         store.record(71, _meta(7, 71), "indexed")
-        store.set_reconcile_cursor(7, 500, at=1_800_000_000)
+        store.set_reconcile_cursor(7, 7, 500, at=1_800_000_000)
         store.mark_vanished(7, 1_800_000_000)
         store.mark_vanished(8, 1_800_000_000)
 
@@ -799,7 +799,7 @@ def test_b3_a_stamp_of_a_storage_with_a_living_row_and_a_bookmark_stays(tmp_path
         store.drop_orphan_bookmarks(frozenset())
 
         stamps = [int(row[0]) for row in store._conn.execute("SELECT storage_id FROM vanished_storages")]
-        bookmarks = [int(row[0]) for row in store._conn.execute("SELECT storage_id FROM reconcile")]
+        bookmarks = [int(row[0]) for row in store._conn.execute("SELECT storage_id FROM reconcile_mounts")]
         assert stamps == [7]
         assert bookmarks == [7]
         assert store.mark_vanished(7, 1_900_000_000) == 1_800_000_000
