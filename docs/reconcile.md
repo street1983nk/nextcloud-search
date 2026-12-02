@@ -43,7 +43,8 @@ Der Container zieht, die PHP-App liefert nur. Der Ablauf je Scheibe:
    zweimal das Mindestintervall lang und nie während eines Crawls (Abschnitt
    "Rückhalt bei langer Warteschlange").
 2. Taktprüfung gegen die eigene Uhr und die Zeitstempel in der Tabelle
-   `reconcile` der Container-Datenbank.
+   `reconcile_mounts` der Container-Datenbank (bis 1.7.1 `reconcile`, siehe
+   den Abschnitt "Ein Lesezeichen je Mount (#64, 1.7.2)").
 3. Die Mountliste holen (`GET /mounts`).
 4. Je Mount eine nach Datei-Id aufsteigende Seite holen
    (`GET /files/slice?storage=&root=&after=&limit=`). Die Seite meldet selbst,
@@ -108,6 +109,95 @@ Teil des Systems aus einer Abwesenheit etwas folgert:
   genauso aus wie eine gelöschte Datei.
 - **Der Transportfehler.** Eine Seite, die nie ankam, beendet die Runde, ohne den
   Cursor zu bewegen. Aus einer ausgebliebenen Antwort folgt nichts.
+
+## Ein Lesezeichen je Mount (#64, 1.7.2)
+
+Bis 1.7.1 setzte der Abgleich Speicher und Mount gleich. Das stimmt für ein Home
+oder einen externen Speicher, aber nicht für Team Folders: groupfolders legt
+alle Ordner einer Instanz in einen gemeinsamen Speicher (Root-Jail), jeder Team
+Folder ist dort ein eigener Mount mit eigener Wurzel. Die Seite eines Mounts
+trägt nur die Dateien unter seiner Wurzel. Die Frage "welche bekannten Dateien
+dieses Speichers fehlen in der Seite" fand deshalb auf der letzten Seite jedes
+Team Folders alle Dateien der anderen und reihte sie zum Löschen ein. Der
+nächste Ordner las sie als unbekannt und indexierte sie neu, und das Lesezeichen
+je Speicher ließ den nächsten Mount an der Stelle des vorigen weitermachen. Das
+ist Issue #64. Seit 1.7.2 gilt:
+
+**Lesezeichen je Mount.** Die Tabelle `reconcile_mounts` hält ein Lesezeichen je
+Paar (Speicher, Wurzel). Ein im laufenden Zyklus fertiger Mount wird nicht
+erneut gelaufen; ein Halt in Mount 5 setzt in Mount 5 fort. Ein Paar, das eine
+vollständige Mountliste nicht mehr trägt (ein gelöschter Team Folder), fällt
+weg; bei einer unvollständigen Liste bleibt es. Die alte Tabelle `reconcile`
+bleibt unverändert stehen, damit ein Downgrade auf 1.7.1 weiterläuft; 1.7.2 liest
+und schreibt sie nicht.
+
+**Alte Lesezeichen werden nicht übernommen.** Eine Position je Speicher gehört
+dem Mount, der zuletzt schrieb. Auf alle Mounts kopiert, ließe sie die übrigen
+Dateien überspringen, also genau den Fehler aus #64 wiederholen. Nach dem Update
+läuft der Abgleich deshalb einmal von vorn. Diese Wiederholung erzeugt nur
+`unchanged`: kein Inhaltsauftrag, kein Löschauftrag, kein Grabstein (Test in
+`test_reconcile_mount_bookmarks.py`, auch auf drei Team Folders eines
+Speichers). Das ist eine bewusste Abweichung vom Wortlaut von IDX-13
+("Migration ohne Datenverlust"): verloren geht eine Position, kein Dokument und
+kein Urteil.
+
+**Zyklus begonnen.** Ein Halt genau zwischen zwei Mounts hinterlässt kein
+Lesezeichen über 0. Damit der Takt das nicht für einen fertigen Zyklus hält,
+setzt der Walk beim Start den Meta-Schlüssel `reconcile_cycle_begun_at` (der
+erste Zeitpunkt gilt) und löscht ihn, wenn eine Runde alle gelisteten Mounts zu
+Ende gelaufen ist. Solange er steht, ist der Abgleich fällig, und die nächste
+Runde beginnt beim ersten noch nicht fertigen Mount.
+
+**Wurzelfilter nur auf geteilten Speichern.** Trägt die Mountliste für einen
+Speicher genau einen Mount, läuft die Löschregel exakt wie in 1.7.1. Trägt sie
+mehrere, sind Löschkandidaten eines Mounts nur Zeilen mit seiner eigenen Wurzel
+und Zeilen, deren Wurzel kein gelisteter Mount trägt. Die zweite Gruppe muss
+dabei bleiben: ein Ereignis über eine Freigabe schreibt die Knoten-ID der
+Freigabe als Wurzel, und ein reiner Filter auf die eigene Wurzel hielte eine
+solche Datei nach einer Löschung ohne Ereignis für immer im Index.
+
+**Gegenprobe über doc-keys.** Auf einem geteilten Speicher entsteht kein
+Löschauftrag allein aus einer Abwesenheit. Der Container fragt die Kandidaten
+in Bändern zu 200 über die doc-keys-Route der Companion-App
+(`DocKeyService::docKeysFor`, seit 1.6.3). Gelöscht wird nur, was die Antwort
+als `absent` nennt. Eine Datei, die noch existiert (verschoben in einen anderen
+Team Folder, zurückgeschoben hinter den Walk), bleibt. Eine ID, die die Antwort
+weder als vorhanden noch als absent nennt, wird nie Löschauftrag und beim
+nächsten Mal wieder gefragt. Fehlt die Antwort für ein Band (Transportfehler,
+fremde Form, Route unbekannt), entsteht für die ganze Seite kein Auftrag, die
+Runde endet vor dem Lesezeichen, und die nächste Runde fragt neu. Eine schon
+beantwortete ID wird je Runde nur einmal gefragt; eine Datei unter einer nicht
+gelisteten Wurzel ist Kandidat jedes Mounts des Speichers und wird so höchstens
+einmal gelöscht.
+
+**Unvollständige Mountliste (E-47-11).** Musste die Client-Schicht einen Eintrag
+der Mountliste verwerfen, kann das der zweite Team Folder eines Speichers sein,
+der sonst wie ein Einzelspeicher aussähe und mit der Regel von 1.7.1 die
+Dateien des fehlenden Ordners löschen würde. Ist die Speicher-ID des verworfenen
+Eintrags lesbar, sperrt der Abgleich deshalb für genau diesen Speicher alle
+Löschkandidaten; Inhaltsaufträge und Lesezeichen laufen weiter. Andere Speicher,
+auch Einzelspeicher, laufen wie in 1.7.1. Ist die ID nicht lesbar, ändert sich
+gegenüber 1.7.1 nichts. Bleibt der Eintrag dauerhaft fehlerhaft, bleibt auch die
+Sperre stehen, Runde für Runde; der Zähler `blocked=` der Rundenzeile zeigt, wie
+viele gelistete Speicher gesperrt waren.
+
+**Selbstheilung nach dem Update.** Eine von #64 betroffene Instanz heilt ohne
+Handgriff. Grabsteine, die die Schleife gesetzt hat, sind für den Walk
+unbekannte Dateien und werden genau einmal neu eingelesen; lebende Zeilen und
+hochgezählte `attempts` bleiben unberührt und führen zu keinem
+`given_up`. Dateien, die die Schleife bis `failed(repeatedly_stuck)` getrieben
+hat, ruhen sonst für immer (vierte Grenze oben). Für sie gilt ein einmaliges
+zweites Angebot: der Meta-Schlüssel `reoffer_stuck_1_7_2` hält beim ersten
+vollständigen Abgleich unter 1.7.2 die geteilten Speicher fest, merkt sich je
+Datei, dass sie angeboten wurde, und steht auf `done`, sobald jeder gelistete
+Mount dieser Speicher danach einmal fertig gelaufen ist. Ohne geteilten Speicher
+geht er sofort auf `done`. Die obere Grenze der Mehrarbeit ist damit die Zahl der
+Grabsteine aus #64 plus die Zahl der hängenden Dateien auf geteilten Speichern,
+jede höchstens einmal, Seite für Seite hinter dem Ruhe-Gate. Eine Datei, die
+nach ihrem Angebot erneut hängen bleibt, ruht wie zuvor; `done` geht nie zurück.
+
+Beide Meta-Schlüssel ändern das Schema nicht; 1.7.1 ignoriert sie nach einem
+Downgrade.
 
 ## Die verlorene Übergabe an die OCR-Spur, und wie sie sich selbst heilt
 
@@ -293,11 +383,14 @@ aussieht wie eine Instanz, deren Speicher alle verschwunden sind.
 Der Ablauf:
 
 1. Speicher, die wieder gelistet sind, verlieren ihren Erstsichtungs-Stempel.
-2. Lesezeichen (`reconcile`, `mounts`) von Speichern, die weder gelistet sind
-   noch lebende Zeilen haben, werden entfernt. Das schließt Befund F4: ein
+2. Lesezeichen (`reconcile_mounts`, `mounts`) von Speichern, die weder gelistet
+   sind noch lebende Zeilen haben, werden entfernt. Das schließt Befund F4: ein
    Speicher, der mitten im Walk verschwand, ließ eine Zeile mit
    `after_file_id > 0` zurück, und der Takt hielt die Runde deshalb in jedem
-   Tick für unterbrochen.
+   Tick für unterbrochen. Seit 1.7.2 läuft dieser Schritt bei jeder
+   vollständigen Mountliste, nicht erst mit dem Nachlauf, und auf gelisteten
+   Speichern fällt zusätzlich jedes Paar (Speicher, Wurzel) weg, das die Liste
+   nicht mehr trägt: der Rest eines gelöschten Team Folders (#64).
 3. Für alle übrigen nicht gelisteten Speicher mit lebenden Zeilen fragt der
    Container `GET /storages/gone?ids[]=...`, in Bändern zu 256 (die Grenze von
    `ReconcileController::MAX_STORAGE_IDS`). Die Antwort ist
@@ -666,7 +759,19 @@ darum steht er dort und nicht nur in der Python-Suite.
 ## Was im Protokoll steht
 
 Ausschließlich Zähler: Mounts, Scheiben, gesehene Dateien, eingereihte Dateien je
-Art. Öffnet der Rückhalt eine Runde, steht eine warning-Zeile mit Stunden,
+Art. Seit 1.7.2 schreibt jeder zu Ende gelaufene Mount eine Zeile
+
+`reconcile mount done, storage=<id> root=<id> seen=<n> unchanged=<n> stale=<n> missing=<n> checked=<n>`
+
+mit nur der Speicher- und der Wurzel-ID. `unchanged` zählt bekannte Dateien mit
+gleichem ETag, die keine Arbeit werden; ein ruhiger Zyklus besteht fast nur
+daraus. `checked` zählt die IDs, die die Gegenprobe über doc-keys gefragt hat
+(auf Einzelspeichern immer 0). Die Rundenzeile endet mit
+`... unchanged=<n> stale=<n> missing=<n> given_up=<n> checked=<n> blocked=<n>`;
+`blocked` ist die Zahl der gelisteten Speicher, die eine unvollständige
+Mountliste in dieser Runde gesperrt hat (E-47-11). Das einmalige zweite Angebot
+nach dem Update meldet sich mit `storages=<n>` beim Festlegen und
+`offered=<n>` beim Abschluss. Öffnet der Rückhalt eine Runde, steht eine warning-Zeile mit Stunden,
 wartenden Zeilen und Marke (Abschnitt "Rückhalt bei langer Warteschlange").
 Der Nachlauf über verschwundene Speicher schreibt eine Zeile mit seinen
 Zählern (`gone`, `deselected`, `stamped`, `removed`) und den Storage-IDs,
