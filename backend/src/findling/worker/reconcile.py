@@ -53,10 +53,10 @@ and skipped its own files up to there. The bookmark is kept per (storage_id,
 root_id) in reconcile_mounts since 1.7.2, and the cadence reads that table
 only; the table reconcile of 1.7.1 stays for a downgrade and is never read, so
 a row it left hanging keeps nothing due. A cycle that a stop ended in the
-middle resumes the interrupted mount at its bookmark, and a mount that already
-reached its end leaves it alone until the cadence makes that mount due again
-(_is_done_for_now): before this, a stop in the fifth of ten mounts walked the
-first four again on every resume. A pair the list no longer carries, a team
+middle resumes the interrupted mount at its bookmark and walks every other
+listed mount from the front again, the way of 1.7.1: a mount that reached its
+end keeps no mark of its own that could leave it out (E-47-12, finding
+V-47-11-01). A pair the list no longer carries, a team
 folder deleted in the middle of its walk, goes on every complete list, not
 only on the cadence of the sweep, because until it goes it keeps the walk due
 in every tick.
@@ -800,8 +800,7 @@ class Reconcile:
 
         # 4. Mount by mount. Every early end carries its own state and leaves the
         #    bookmark where the last completed slice put it, so the next round
-        #    picks up there instead of at the front. A mount that reached its end
-        #    in this cycle is left alone (_is_done_for_now, issue #64).
+        #    picks up there instead of at the front.
         #    The listed roots per storage are grouped once for the round, and
         #    with them the storages a refused entry blocks (issue #64, E-47-11).
         scopes = _scopes_of(found)
@@ -870,8 +869,6 @@ class Reconcile:
         # The bookmark of this mount and of no other one (issue #64): mounts
         # that share a storage share nothing else here.
         cursor = await asyncio.to_thread(store.reconcile_cursor, mount.storage_id, mount.root_id)
-        if not catchup_round and self._is_done_for_now(cursor.after_file_id, cursor.finished_at):
-            return None
         after = cursor.after_file_id
         own = _Tally()
 
@@ -1053,27 +1050,6 @@ class Reconcile:
                 return
         store.write_meta(REOFFER_STUCK_MARK, REOFFER_DONE)
         LOGGER.info("the second offer of stuck files is complete, offered=%d", len(reoffer.offered))
-
-    def _is_done_for_now(self, after: int, finished_at: int | None) -> bool:
-        """Whether a mount reached its end in the running cycle and is left alone (issue #64).
-
-        A mount is done when its bookmark is back at the front with a
-        finished_at, and it stays done until the cadence makes it due again,
-        read from its own finished_at with the very rule of the cycle
-        (_cadence_due). That rule says "not due again yet" for every mount that
-        finished since the last cycle ended, and "due" for every mount of the
-        last cycle once a new one starts: a new cycle starts only when the
-        latest finished_at of all mounts is due, and every other one is older.
-        A mount with a bookmark above zero is mid-walk and resumes there, a
-        mount without a finished_at was never walked. The catch-up cycle of
-        1.5 does not ask this, it walks every mount (_walk).
-
-        A stop that lasts longer than a cycle costs a repetition of the mounts
-        that became due again in the meantime, never a skipped file.
-        """
-        if after > 0 or finished_at is None:
-            return False
-        return not self._cadence_due(float(finished_at))
 
     @staticmethod
     def _compare(

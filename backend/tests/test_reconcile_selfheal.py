@@ -290,7 +290,13 @@ async def test_a_stop_in_mount_four_offers_no_file_twice(store: Store, db_path: 
     assert second.state == ROUND_WALKED
     content = queue.content()
     assert set(content) == expected_offers()
-    assert max(content.values()) == 1, f"offered twice: {[i for i, n in content.items() if n > 1]}"
+    # The resume walks mounts 1 to 3 again from the front, the way of 1.7.1
+    # (E-47-12): a tombstone there that the poller has not restored yet is
+    # handed over again like in 1.7.1. The once-only promise of the mark
+    # holds for the stuck files.
+    twice = [i for i in _flat(STUCK_SHARED) if content[i] != 1]
+    assert twice == [], f"stuck files offered other than once: {twice}"
+    assert all(content[i] >= 1 for i in _flat(TOMBSTONES))
     assert mark_of(store) == "done"
 
 
@@ -355,9 +361,10 @@ async def test_a_mark_fixed_in_the_middle_of_a_cycle_waits_for_the_mounts_walked
     store: Store, db_path: Path
 ) -> None:
     # Round 1 has a refused entry and stops in mount 4: mounts 1 to 3 finish
-    # without the mark. Round 2 has the whole list, fixes the mark and ends
-    # the cycle, but mount 2 with its stuck file was compared before the mark,
-    # so the mark must stay open until the next cycle walked it again.
+    # without the mark. Round 2 has the whole list and fixes the mark; the
+    # resume walks mounts 1 to 3 again from the front, the way of 1.7.1
+    # (E-47-12), so mount 2 runs under the mark and its stuck file gets its
+    # offer in round 2 already.
     files = sow_issue_64(store, db_path)
     complete = files.mount_list
     files.mount_list = dataclasses.replace(complete, discarded=1)
@@ -367,15 +374,14 @@ async def test_a_mark_fixed_in_the_middle_of_a_cycle_waits_for_the_mounts_walked
     reconcile = build(store, files, queue, clock=clock, slice_size=2)
     assert (await reconcile.run_once()).state == ROUND_QUEUE_BUSY
     assert MARK_KEY not in store.read_meta()
+    assert 50_001 not in queue.content()
 
     files.mount_list = complete
     queue.hold_after_root = None
     clock.now = NOW + 600.0
     assert (await reconcile.run_once()).state == ROUND_WALKED
-    mark = mark_of(store)
-    assert mark is not None
-    assert mark != "done", "the mark closed although mount 2 was compared before it was fixed"
-    assert 50_001 not in queue.content()
+    assert mark_of(store) is not None
+    assert queue.content()[50_001] == 1, "mount 2 did not run again under the mark in round 2"
 
     clock.now = NOW + 49 * HOUR
     assert (await reconcile.run_once()).state == ROUND_WALKED

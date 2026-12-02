@@ -1,8 +1,9 @@
 """Issue #64, the walk half: one bookmark per mount, and the counter unchanged.
 
 The store keeps a bookmark per (storage_id, root_id) since plan 47-02. This
-file holds the walk to that: a mount that finished in the running cycle is not
-walked again when the cycle resumes after a stop in a later mount, a pair the
+file holds the walk to that: a cycle that resumes after a stop in a later
+mount picks the interrupted mount up at its bookmark and walks every other
+mount from the front, the way of 1.7.1 (E-47-12), a pair the
 mount list no longer carries is dropped on a complete list (and only there),
 so it cannot keep the walk due every tick, the cadence is read from the new
 table only, and every mount that reaches its end writes one line of counters
@@ -101,7 +102,10 @@ def single_mount() -> Mount:
 # -- a stop in mount 5 of 10 -----------------------------------------------------
 
 
-async def test_a_stop_in_mount_five_resumes_there_and_leaves_one_to_four_alone(store: Store, db_path: Path) -> None:
+async def test_a_stop_in_mount_five_resumes_there_and_walks_one_to_four_again(store: Store, db_path: Path) -> None:
+    # The way of 1.7.1 (E-47-12): the resume walks one to four again from the
+    # front, five from its bookmark, six to ten from the front, and no file of
+    # any mount is skipped.
     per_root, files = shared_setup(store)
     queue = _Queue(files)
     queue.hold_after_root = ROOTS[4]
@@ -130,7 +134,9 @@ async def test_a_stop_in_mount_five_resumes_there_and_leaves_one_to_four_alone(s
 
     assert second.state == ROUND_WALKED
     for root in ROOTS[:4]:
-        assert files.asks_of(root, since=since) == [], f"root {root} was walked again inside the same cycle"
+        again = files.asks_of(root, since=since)
+        assert again, f"root {root} was not walked again on the resume"
+        assert again[0].after == 0, f"root {root} did not start at the front"
     fifth = files.asks_of(ROOTS[4], since=since)
     assert fifth, "the interrupted mount was not resumed"
     assert fifth[0].after == resume_at
@@ -204,8 +210,8 @@ async def test_a_second_cycle_resumed_after_a_stop_in_mount_five_skips_no_mount(
 
 
 async def test_the_next_cycle_walks_every_mount_from_the_front_again(store: Store) -> None:
-    # The control of the test above: a mount that is done is left alone for
-    # its cycle only. Once the next cycle is due, every mount is walked again.
+    # A whole cycle leaves every bookmark at the front; once the next cycle
+    # is due, every mount is walked again from there.
     _, files = shared_setup(store)
     queue = _Queue(files)
     clock = _Clock()
