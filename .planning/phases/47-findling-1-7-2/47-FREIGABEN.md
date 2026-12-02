@@ -20,3 +20,7 @@ Entscheid Nachzug 47-03b: Tabellenliste, CI-Zählskripte, Deinstallationstest je
 
 Entscheid Ordnergrenze 47-08: Befund aus 47-06 (Ruhe-Tor an Mount-Grenze, restliche Mounts warten einen Zyklus) wird in 47-08 behoben, Marke "Zyklus begonnen" im Store, testgetrieben mit der Probe aus 47-06 (Owner 02.12.2026)
 Entscheid Catchup-Digest 47-08: REOFFER_STUCK_MARK im Digest von test_catchup ausgenommen wie SWEEP_MARK, Dateizeilen bleiben byte-gleich (Owner 02.12.2026)
+
+Entscheid E-47-12 47-00: Rückschnitt auf den Kern (2026-12-02, Claude-Code-Chat über den Koordinator, festgehalten in 47-RUECKSCHNITT.md) Entscheid: ScanStats je Mount (47-03, 47-03b) raus, als Issue; `_is_done_for_now` (47-06) und Zyklusmarke `reconcile_cycle_begun_at` (47-08) raus, Zyklusverhalten exakt wie 1.7.1 (nur über reconcile_mounts); ersetzt E-47-04, E-47-10 und "Entscheid Ordnergrenze 47-08"
+Entscheid E-47-13 47-00: Zweitangebot bleibt (2026-12-02, Claude-Code-Chat über den Koordinator, festgehalten in 47-RUECKSCHNITT.md) Entscheid: Zweitangebot repeatedly_stuck bleibt (E-47-03), Befund V-RS-01 (`_close_reoffer` prüft `finished_at` statt `started_at`) wird per TDD behoben
+Entscheid E-47-14 47-00: Umfang eingefroren (2026-12-02, Claude-Code-Chat über den Koordinator, festgehalten in 47-RUECKSCHNITT.md) Entscheid: nach dem Rückschnitt nur noch die Schritte aus 47-RUECKSCHNITT.md; neue Befunde nur als Issue, außer Rückschritt gegenüber 1.7.1 oder Security
