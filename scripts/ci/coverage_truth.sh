@@ -317,6 +317,76 @@ truth_not_readable() {
 
 # -- the denominator of state A ---------------------------------------------------
 
+# The mount providers whose mounts the crawl walks with both switches on, as
+# the harness sets them (index_external_storage=1, Team Folders on by
+# default): the homes, the admin and personal mounts of files_external, the
+# Team Folders. A share (files_sharing) is no mount of its own for the crawl,
+# its rows in oc_mounts carry the storage of its source.
+TRUTH_COUNTED_PROVIDERS="'OC\Files\Mount\LocalHomeMountProvider', 'OC\Files\Mount\ObjectHomeMountProvider', 'OCA\Files_External\Config\ConfigAdapter', 'OCA\GroupFolders\Mount\MountProvider'"
+
+# truth_counters: one CTE named counters(sid, seen, cap, excl, unfinished), the
+# counters of the product per storage, written from the rule and not from the
+# PHP code (E-47-10 in 47-CONTEXT.md, issue #64):
+#
+#   Up to 1.7.1 a storage has one row in oc_findling_scan_stats. Since 1.7.2
+#   every mount has its own row in oc_findling_scan_mounts, keyed by storage
+#   and root, and the old table stays for the way back. Per storage:
+#   - every counting root has a finished row of its own: the sum of those rows;
+#   - otherwise, without a row in the old table (a fresh 1.7.2, a mount new
+#     since the update): the sum of the rows there are, a lower bound;
+#   - otherwise the row of the old table, until the first count is through;
+#   - a storage without a row in either table has no counters.
+#   The counting roots of a storage are the distinct root_id of its mounts of
+#   TRUTH_COUNTED_PROVIDERS in oc_mounts, without a root that lies inside
+#   another one of the same storage (the path of the other is empty, or it is
+#   a prefix followed by a slash; a root whose path is unknown is never taken
+#   out and takes nothing out). Rows of other roots count nowhere.
+#   Unfinished is the storage as a whole: one counting root without a
+#   finished row, or the old row without a finished_at.
+#
+# Before 1.7.2 the table per mount does not exist (the leg v1.6.2), and the
+# old table is the whole rule. The proof calls this only for the companion of
+# the head, or of 1.6.2 before any update, never after the way back, where the
+# table of 1.7.2 stays behind and 1.6.2 does not read it.
+truth_counters() {
+  local has_mounts
+  has_mounts=$(sql "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'oc_findling_scan_mounts';") || return 1
+  if [ "${has_mounts}" != "1" ]; then
+    echo "counters(sid, seen, cap, excl, unfinished) AS (
+       SELECT storage_id, files_seen, over_cap, excluded, CASE WHEN finished_at IS NULL THEN 1 ELSE 0 END
+         FROM oc_findling_scan_stats)"
+    return 0
+  fi
+  echo "listed(sid, rid, rpath) AS (
+       SELECT DISTINCT m.storage_id, m.root_id, fc.path
+         FROM oc_mounts AS m LEFT JOIN oc_filecache AS fc ON fc.fileid = m.root_id
+        WHERE m.mount_provider_class IN (${TRUTH_COUNTED_PROVIDERS})),
+     counting(sid, rid) AS (
+       SELECT l.sid, l.rid FROM listed AS l
+        WHERE l.rpath IS NULL OR NOT EXISTS (
+                SELECT 1 FROM listed AS o
+                 WHERE o.sid = l.sid AND o.rid <> l.rid AND o.rpath IS NOT NULL
+                   AND (o.rpath = '' OR substr(l.rpath, 1, length(o.rpath) + 1) = o.rpath || '/'))),
+     per_mount(sid, listed_n, present_n, done_n, seen, cap, excl) AS (
+       SELECT c.sid, COUNT(*), COUNT(sm.root_id), COALESCE(SUM(sm.finished_at IS NOT NULL), 0),
+              COALESCE(SUM(sm.files_seen), 0), COALESCE(SUM(sm.over_cap), 0), COALESCE(SUM(sm.excluded), 0)
+         FROM counting AS c
+         LEFT JOIN oc_findling_scan_mounts AS sm ON sm.storage_id = c.sid AND sm.root_id = c.rid
+        GROUP BY c.sid),
+     from_mounts(sid) AS (
+       SELECT pm.sid FROM per_mount AS pm
+        WHERE pm.present_n > 0
+          AND (pm.done_n = pm.listed_n
+               OR NOT EXISTS (SELECT 1 FROM oc_findling_scan_stats AS old WHERE old.storage_id = pm.sid))),
+     counters(sid, seen, cap, excl, unfinished) AS (
+       SELECT pm.sid, pm.seen, pm.cap, pm.excl, CASE WHEN pm.done_n = pm.listed_n THEN 0 ELSE 1 END
+         FROM per_mount AS pm WHERE pm.sid IN (SELECT sid FROM from_mounts)
+       UNION ALL
+       SELECT old.storage_id, old.files_seen, old.over_cap, old.excluded,
+              CASE WHEN old.finished_at IS NULL THEN 1 ELSE 0 END
+         FROM oc_findling_scan_stats AS old WHERE old.storage_id NOT IN (SELECT sid FROM from_mounts))"
+}
+
 # expected_denominator_phase_a: the denominator of the per document count
 # while the crawl is unfinished or the queue is busy (D-43-11), rewritten in
 # SQL from its definition and not from the PHP code:
@@ -361,22 +431,25 @@ truth_not_readable() {
 # The phase A figure cannot be known from the outside any other way, because
 # during a crawl neither the file system nor the file cache says which files
 # the crawl has seen yet; this is the one place where the proof reads counters
-# of the product (oc_findling_scan_stats), and it follows the rule as written
-# in 43-CONTEXT.md, not the code. What a document is and which storages belong
-# together it takes from the host, like everything else in here. The figure
-# shown lies above it by EXPECTED_SEPARATE_K.
+# of the product, and it follows the rule as written in 43-CONTEXT.md and
+# 47-CONTEXT.md (E-47-10), not the code. What a document is and which storages
+# belong together it takes from the host, like everything else in here. The
+# figure shown lies above it by EXPECTED_SEPARATE_K. Where the counters of a
+# storage come from is truth_counters above.
 expected_denominator_phase_a() {
+  local counters
+  counters=$(truth_counters) || return 1
   sql "
-WITH mounted(sid) AS (SELECT DISTINCT storage_id FROM oc_mounts),
+WITH ${counters},
+     mounted(sid) AS (SELECT DISTINCT storage_id FROM oc_mounts),
      part(sid, pkey) AS (
        SELECT s.storage, s.tree FROM ph.sroot AS s WHERE s.storage IN (SELECT sid FROM mounted)),
      stats AS (
        SELECT p.pkey, p.sid,
-              ss.files_seen AS seen, ss.over_cap AS cap, ss.excluded AS excl,
-              CASE WHEN ss.finished_at IS NULL THEN 1 ELSE 0 END AS unfinished,
+              ss.seen, ss.cap, ss.excl, ss.unfinished,
               (SELECT COUNT(*) FROM oc_findling_file_state AS r JOIN oc_filecache AS rf ON rf.fileid = r.file_id
                 WHERE rf.storage = p.sid AND r.state = 'skipped' AND r.reason = 'mime_not_allowed') AS refused
-         FROM part AS p JOIN oc_findling_scan_stats AS ss ON ss.storage_id = p.sid),
+         FROM part AS p JOIN counters AS ss ON ss.sid = p.sid),
      ranked AS (
        SELECT pkey, MAX(0, seen - cap - excl - refused) AS php,
               ROW_NUMBER() OVER (PARTITION BY pkey ORDER BY seen DESC, unfinished ASC, sid ASC) AS rn
