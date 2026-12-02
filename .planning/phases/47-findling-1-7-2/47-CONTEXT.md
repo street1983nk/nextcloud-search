@@ -16,6 +16,14 @@ Hotfix ohne Funktionszuwachs: der Abgleich eines Mounts hält keine Datei eines 
 - Technischer Ansatz aus der Recherche übernommen: Wurzelfilter nur auf geteilten Storages (eigene Wurzel plus nicht gelistete Wurzeln), Gegenprobe über `GET /reconcile/doc-keys` (absent) vor jedem Lösch-Auftrag auf geteilten Storages, bei unvollständiger Mount-Liste (discarded) keine Lösch-Kandidaten für betroffene Storages; einzelne Storages verhalten sich exakt wie 1.7.1. Neue Tabelle `reconcile_mounts` (IF NOT EXISTS), alte Tabelle `reconcile` bleibt für den Downgrade unberührt. Neue Zählerzeile je Mount mit `unchanged` im Abgleich-Log.
 - Testaufbau: 10 Team Folders gezielt im Root-Jail auf einem Storage (groupfolders 21+ legt sonst getrennte Storages an), Wächter-SQL auf oc_mounts belegt 10 Wurzeln auf einem Storage, ein 11. Ordner mit eigenem Storage als Kontrolle. CI-Erweiterung in eigenem Job/Workflow (deploy-harp.yml nahe Größengrenze), groupfolders-Fallback um stable35, FROM_TAGS um v1.7.1.
 
+## Owner-Entscheide nach dem Plan-Check (02.12.2026)
+
+- **E-47-08 (Docker):** Die feste Regel reicht: seriell, vorher mindestens 4 GiB frei messen, danach beenden; der Ausführer meldet Start und Ende. Eigene Owner-Freigabe nur für den 24-h-Dauerlauf (Start und Ende).
+- **E-47-09 (CHANGELOG):** CHANGELOG 1.7.2 nennt #64 in EN/DE/FR, ohne closes/fixes/resolves-Wort.
+- **E-47-10 (Abdeckung):** Neue Tabelle je (storage_id, root_id) ist zulässig, aber bis der erste Zähllauf eines Storage fertig ist, zeigt die Admin-Seite die bisherigen Zahlen weiter (kein sichtbarer Rückschritt für Instanzen ohne geteilte Storages). Tests: Nenner nach der Neuzählung = Summe der Mounts; Downgrade auf 1.7.1 zeigt weiter sinnvolle Zahlen.
+- **E-47-11 (discarded):** Bei unvollständiger Mount-Liste keine Lösch-Kandidaten NUR für den betroffenen geteilten Storage; Einzel-Storages exakt wie 1.7.1; ist die Storage-ID des verworfenen Eintrags nicht lesbar, Verhalten wie 1.7.1. Dazu Test für den Dauerfall (discarded über mehrere Runden), Zähler `blocked=` in der Rundenzeile, Doku in docs/reconcile.md.
+- **Freigabe-Granularität (Owner-Regel, bestätigt):** jeder Push, Workflow-Dispatch, Rerun, Release-Edit, Tag, Store-Upload und Kommentar bekommt eine eigene Freigabezeile unmittelbar vor der Ausführung; keine Sammelfreigaben, kein "von Freigabe X gedeckt".
+
 ## Noch offen (nicht jetzt, jeweils eigener Owner-Entscheid)
 
 - **E-47-06:** Kommentar mit Testbuild in #64 ist eine Ausnahme zur Dauerregel "Fix-Antworten erst nach Store-Release"; Text und Posten nur mit Owner-Freigabe, wenn der Testbuild steht.
