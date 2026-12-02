@@ -26,3 +26,7 @@ Entscheid E-47-13 47-00: Zweitangebot bleibt (2026-12-02, Claude-Code-Chat über
 Entscheid E-47-14 47-00: Umfang eingefroren (2026-12-02, Claude-Code-Chat über den Koordinator, festgehalten in 47-RUECKSCHNITT.md) Entscheid: nach dem Rückschnitt nur noch die Schritte aus 47-RUECKSCHNITT.md; neue Befunde nur als Issue, außer Rückschritt gegenüber 1.7.1 oder Security
 Entscheid Reword 437b9766 47-11: kein Reword, "hotfix #64" ist kein GitHub-Schlüsselwort (2026-12-02 16:49, Claude-Code-Chat über den Koordinator) Entscheid: nein
 Freigabe Push 47-11: Go, git -C C:/Users/Student/nextcloud-search push origin main, 73 Commits bis 22a2b868, kein Tag, kein Store (2026-12-02 16:49, Claude-Code-Chat über den Koordinator) Entscheid: ja
+
+Freigabe Rerun 46928982430 47-11: ja, nur fehlgeschlagene Jobs, erst wenn GitHub Actions wieder operational ist (Owner 02.12.2026)
+Freigabe Rerun 46928982875 47-11: ja, nur fehlgeschlagene Jobs, erst wenn GitHub Actions wieder operational ist (Owner 02.12.2026)
+Entscheid Shared storage 64 47-11: Ursache zuerst lokal im Docker-Fenster mit vollem ExApp-Log belegen (Teil 47-14 lokal grün), dann Fix im Testaufbau testgetrieben mit neuer Push-Frage (Owner 02.12.2026)
