@@ -746,3 +746,87 @@ def test_the_upgrade_job_starts_from_the_release_and_lands_on_the_candidate() ->
     assert inputs["upgrade_to"]["default"] == ""
     for path in ("scripts/ci/upgrade_64_from_1_7_1.sh", "scripts/ci/upgrade_from_release_assets.sh"):
         assert path in _triggers()["push"]["paths"], path
+
+
+# -- the round is found behind a long log (CI run 46928982399) -----------------------------
+#
+# one_round waits for the line "reconcile round walked" in the backend log after
+# its mark. In CI that log carries the round line early and then the GET
+# /diagnose lines of the sampler, far more than a pipe holds: a reader that
+# leaves at its first hit (grep -q) breaks the pipe of tail, and under pipefail
+# the whole test reads as "not found" although the line is there. Every round
+# of the candidate timed out that way (exit 5, "tail: write error: Broken
+# pipe" every five seconds). The rounds run here with the backend, the
+# sampler and the drain stubbed; only the log and the detection are real.
+
+ROUND_DRIVER = """
+set -euo pipefail
+# shellcheck disable=SC1090
+. "${SS64_SCRIPT}"
+sample() { :; }
+drain() { :; }
+backend_stop() { :; }
+age_stamps() { :; }
+backend_start() { cat "${BURST}" >> "${EXAPP_LOG}"; }
+ROUND_TIMEOUT=8
+one_round round1 rounds
+"""
+
+
+def run_round(tmp_path: Path, lines_after: int) -> subprocess.CompletedProcess[str]:
+    """one_round on a log that gets the round line and lines_after sampler lines."""
+    bash, _ = _tools()
+    log = _write(tmp_path / "exapp.log", "INFO:findling:findling backend starting\n" * 40)
+    diagnose = 'INFO:     127.0.0.1:41234 - "GET /diagnose?fileId=1042 HTTP/1.1" 200 OK\n'
+    burst = _write(
+        tmp_path / "burst.log",
+        "INFO:findling.worker.reconcile:reconcile round walked, mounts=13 slices=13 seen=33 unchanged=33 "
+        "stale=0 missing=0 given_up=0 checked=0 blocked=0\n" + diagnose * lines_after,
+    )
+    driver = _write(tmp_path / "round.sh", ROUND_DRIVER)
+    state = tmp_path / "state"
+    state.mkdir(exist_ok=True)
+    env = {
+        **os.environ,
+        **_stubs(tmp_path),
+        "SS64_LIBRARY": "1",
+        "SS64_SCRIPT": SCRIPT.as_posix(),
+        "EXAPP_LOG": log.as_posix(),
+        "BURST": burst.as_posix(),
+        "STATE_DIR": state.as_posix(),
+    }
+    return subprocess.run(  # noqa: S603 - an argument list, our own driver
+        [bash, driver.as_posix()],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+        cwd=REPO_ROOT,
+        env=env,
+    )
+
+
+def test_a_round_is_found_behind_a_long_log(tmp_path: Path) -> None:
+    # 30 000 sampler lines, about 2 MB after the round line: what the sampler
+    # writes in a few minutes of CI.
+    result = run_round(tmp_path, 30_000)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "round1: walked, 1 walked round line(s)" in result.stdout
+
+
+def test_positive_control_a_round_on_a_short_log_is_found(tmp_path: Path) -> None:
+    # A few lines after the round line fit into the pipe: found before and
+    # after the change, so the long log above is what makes the difference.
+    result = run_round(tmp_path, 5)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "round1: walked, 1 walked round line(s)" in result.stdout
+
+
+def test_a_failure_prints_the_whole_backend_log_without_the_sampler() -> None:
+    # The last 300 lines were GET /diagnose only in run 46928982399.
+    for job in (JOB, UPGRADE_JOB):
+        steps = [s for s in _workflow()["jobs"][job]["steps"] if s.get("name") == "Everything the failure had to say"]
+        assert len(steps) == 1, job
+        run = str(steps[0]["run"])
+        assert "grep -v 'GET /diagnose'" in run, job
+        assert "tail -n 300" not in run, job

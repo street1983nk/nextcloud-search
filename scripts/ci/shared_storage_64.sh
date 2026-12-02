@@ -481,7 +481,11 @@ one_round() {  # $1 name of the round, $2 stage to sample into
 	deadline=$(($(date +%s) + ROUND_TIMEOUT))
 	while :; do
 		sample "${stage}"
-		if log_since "${mark}" | grep -q 'reconcile round walked'; then
+		# grep -c reads the whole log. grep -q leaves at the first hit while
+		# tail still writes the sampler lines behind it, and under pipefail
+		# that broken pipe read as "no round" (CI run 46928982399: every
+		# round of the candidate timed out with the round line in the log).
+		if [ "$(log_since "${mark}" | grep -c 'reconcile round walked' || true)" != "0" ]; then
 			break
 		fi
 		[ "$(date +%s)" -lt "${deadline}" ] || fail "${name}: no 'reconcile round walked' within ${ROUND_TIMEOUT} s"

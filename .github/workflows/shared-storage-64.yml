@@ -136,8 +136,15 @@ jobs:
         run: |
           ./occ findling:index || true
           ./occ groupfolders:list || true
-          echo "--- exapp ---"
-          tail -n 300 "${RUNNER_TEMP}/exapp.log" || echo "no exapp log written"
+          # The whole log without the GET /diagnose lines of the sampler: in
+          # run 46928982399 the last 300 lines were nothing but those, and the
+          # round lines stood far above them.
+          echo "--- exapp, without the sampler ---"
+          if [ -f "${RUNNER_TEMP}/exapp.log" ]; then
+            grep -v 'GET /diagnose' "${RUNNER_TEMP}/exapp.log" || true
+          else
+            echo "no exapp log written"
+          fi
           echo "--- nextcloud ---"
           tail -n 200 data/nextcloud.log || echo "no data/nextcloud.log written"
 
@@ -235,8 +242,10 @@ jobs:
           cat "${RUNNER_TEMP}/upgrade-64/numbers" || true
           ./occ findling:index || true
           ./occ app_api:app:list || true
-          echo "--- backend ---"
-          bash findling-harness/scripts/ci/upgrade_64_from_1_7_1.sh ctl log 2>&1 | tail -n 300 || true
+          # The whole log without the GET /diagnose lines of the sampler, as in
+          # the job above (run 46928982399).
+          echo "--- backend, without the sampler ---"
+          bash findling-harness/scripts/ci/upgrade_64_from_1_7_1.sh ctl log 2>&1 | grep -v 'GET /diagnose' || true
           echo "--- nextcloud ---"
           tail -n 200 data/nextcloud.log || echo "no data/nextcloud.log written"
 
