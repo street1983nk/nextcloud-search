@@ -46,6 +46,21 @@ M-32-02, D-36-05, D-36-14). A storage that vanished in the middle of a walk no
 longer leaves a bookmark above zero behind that held the cadence open for good
 (finding F4): drop_orphan_bookmarks and forget_storage take it away.
 
+**One bookmark per mount, not per storage (issue #64).** Team folders in the
+root jail, and every other setup where several mounts share one storage, used
+to share one bookmark as well: a mount resumed where another one had stopped
+and skipped its own files up to there. The bookmark is kept per (storage_id,
+root_id) in reconcile_mounts since 1.7.2, and the cadence reads that table
+only; the table reconcile of 1.7.1 stays for a downgrade and is never read, so
+a row it left hanging keeps nothing due. A cycle that a stop ended in the
+middle resumes the interrupted mount at its bookmark, and a mount that already
+reached its end leaves it alone until the cadence makes that mount due again
+(_is_done_for_now): before this, a stop in the fifth of ten mounts walked the
+first four again on every resume. A pair the list no longer carries, a team
+folder deleted in the middle of its walk, goes on every complete list, not
+only on the cadence of the sweep, because until it goes it keeps the walk due
+in every tick.
+
 **The log carries counters and nothing else.** Not a single field of the file
 list reaches it (T-03-1205), and a test greps for that, because this is a rule
 that gets broken while adding a helpful detail rather than on purpose.
@@ -199,7 +214,7 @@ _SUBSTITUTES: Final = frozenset(SKIPPED_FALLBACK_WITHOUT_SIGNAL.values())
 RECONCILE_STOP_SECONDS: Final = 30.0
 
 # How often the loop asks whether a cycle is due. It is not the cadence: the
-# cadence is decided against the stamps in the reconcile table. This is only how
+# cadence is decided against the stamps in reconcile_mounts. This is only how
 # finely the container notices that the configured hour has arrived.
 RECONCILE_TICK_SECONDS: Final = 300.0
 
@@ -281,6 +296,7 @@ class RoundResult:
     state: str
     mounts: int = 0
     seen: int = 0
+    unchanged: int = 0
     stale: int = 0
     missing: int = 0
     given_up: int = 0
@@ -289,9 +305,17 @@ class RoundResult:
 
 @dataclass(slots=True)
 class _Tally:
-    """The counters of a round while it is still running."""
+    """The counters of a round, or of one mount, while it is still running.
+
+    ``unchanged`` counts the known files whose etag the page confirmed and that
+    no rule turned into work: what a quiet instance is made of. A second cycle
+    without a single change reads every file as unchanged, and that number is
+    the watcher of issue #64 (PRUEF-07, MESS-11): a loop shows itself as stale
+    or missing where unchanged belongs.
+    """
 
     seen: int = 0
+    unchanged: int = 0
     stale: int = 0
     missing: int = 0
     given_up: int = 0
@@ -626,13 +650,18 @@ class Reconcile:
         #     backs off, so a list that stays refused is not read every tick
         #     (W11). The stamp follows a sweep that handed every band over; a
         #     refused band backs off, a backup pause ends it without either.
-        swept: bool | None = None
-        if sweep_due and found.mounts and not found.discarded and self._backup_release.is_set():
-            # The bookmarks are kept per mount (issue #64), so the orphans are
-            # decided on the pairs of the list; the sweep itself only needs the
-            # storages. Same guard and same moment as before, one call earlier.
+        #     The bookmarks are kept per mount (issue #64), and a pair the list
+        #     no longer carries goes on every complete list, before the walk and
+        #     whether the sweep is due or not: a team folder deleted in the
+        #     middle of its walk leaves a pair above zero behind, and the walk
+        #     would be due in every tick until the next sweep (P4). A list short
+        #     of a refused entry drops nothing, the entry may be exactly that
+        #     team folder (P5).
+        if found.mounts and not found.discarded and self._backup_release.is_set():
             pairs = frozenset((m.storage_id, m.root_id) for m in found.mounts)
             await asyncio.to_thread(store.drop_orphan_bookmarks, pairs)
+        swept: bool | None = None
+        if sweep_due and found.mounts and not found.discarded and self._backup_release.is_set():
             swept = await self._sweep_vanished(store, files, queue, frozenset(m.storage_id for m in found.mounts))
             if swept is True:
                 await asyncio.to_thread(store.write_meta, SWEEP_MARK, str(int(self._clock())))
@@ -646,7 +675,8 @@ class Reconcile:
 
         # 4. Mount by mount. Every early end carries its own state and leaves the
         #    bookmark where the last completed slice put it, so the next round
-        #    picks up there instead of at the front.
+        #    picks up there instead of at the front. A mount that reached its end
+        #    in this cycle is left alone (_is_done_for_now, issue #64).
         tally = _Tally()
         for mount in found.mounts:
             ended = await self._walk(store, files, queue, mount, tally, catchup_round=catchup)
@@ -685,8 +715,13 @@ class Reconcile:
         is therefore the catch-up cycle of 1.5 (run_once); _compare needs it to
         tell that cycle apart from an ordinary round the mark overtook.
         """
+        # The bookmark of this mount and of no other one (issue #64): mounts
+        # that share a storage share nothing else here.
         cursor = await asyncio.to_thread(store.reconcile_cursor, mount.storage_id, mount.root_id)
+        if not catchup_round and self._is_done_for_now(cursor.after_file_id, cursor.finished_at):
+            return None
         after = cursor.after_file_id
+        own = _Tally()
 
         while True:
             # A backup pause ends the walk between two slices (issue #37). The
@@ -730,9 +765,11 @@ class Reconcile:
 
             tally.slices += 1
             tally.seen += len(page.files)
+            own.seen += len(page.files)
             upto = max((row.file_id for row in page.files), default=after)
 
-            stale, given_up = await asyncio.to_thread(self._compare, store, mount, page.files, catchup_round)
+            counted = _Tally()
+            stale, given_up = await asyncio.to_thread(self._compare, store, mount, page.files, catchup_round, counted)
             missing = await asyncio.to_thread(self._missing_of, store, mount, after, upto, page)
             tally.given_up += given_up
 
@@ -745,10 +782,29 @@ class Reconcile:
                 return ROUND_UNAVAILABLE
             tally.stale += len(stale)
             tally.missing += len(missing)
+            tally.unchanged += counted.unchanged
+            own.stale += len(stale)
+            own.missing += len(missing)
+            own.unchanged += counted.unchanged
 
             if page.final:
                 await asyncio.to_thread(
                     store.set_reconcile_cursor, mount.storage_id, mount.root_id, 0, finished=True, at=int(self._clock())
+                )
+                # One line per mount that reached its end, counters and the two
+                # ids of the mount only (T-03-1205, B6). checked counts the
+                # candidates asked about in Nextcloud before a delete order;
+                # this walk asks none yet. A mount a stop ended writes no line,
+                # the round line carries its counters.
+                LOGGER.info(
+                    "reconcile mount done, storage=%d root=%d seen=%d unchanged=%d stale=%d missing=%d checked=%d",
+                    mount.storage_id,
+                    mount.root_id,
+                    own.seen,
+                    own.unchanged,
+                    own.stale,
+                    own.missing,
+                    0,
                 )
                 return None
 
@@ -766,9 +822,34 @@ class Reconcile:
             after = upto
             await asyncio.sleep(self._pause)
 
+    def _is_done_for_now(self, after: int, finished_at: int | None) -> bool:
+        """Whether a mount reached its end in the running cycle and is left alone (issue #64).
+
+        A mount is done when its bookmark is back at the front with a
+        finished_at, and it stays done until the cadence makes it due again,
+        read from its own finished_at with the very rule of the cycle
+        (_cadence_due). That rule says "not due again yet" for every mount that
+        finished since the last cycle ended, and "due" for every mount of the
+        last cycle once a new one starts: a new cycle starts only when the
+        latest finished_at of all mounts is due, and every other one is older.
+        A mount with a bookmark above zero is mid-walk and resumes there, a
+        mount without a finished_at was never walked. The catch-up cycle of
+        1.5 does not ask this, it walks every mount (_walk).
+
+        A stop that lasts longer than a cycle costs a repetition of the mounts
+        that became due again in the meantime, never a skipped file.
+        """
+        if after > 0 or finished_at is None:
+            return False
+        return not self._cadence_due(float(finished_at))
+
     @staticmethod
     def _compare(
-        store: Store, mount: Mount, rows: Sequence[FileRow], catchup_round: bool = True
+        store: Store,
+        mount: Mount,
+        rows: Sequence[FileRow],
+        catchup_round: bool = True,
+        tally: _Tally | None = None,
     ) -> tuple[list[int], int]:
         """Split one page into work and into verdicts, and remember the verdicts.
 
@@ -882,6 +963,11 @@ class Reconcile:
         renewal runs in the first pass of the poller that reads a companion of
         generation 4 (plan 45-20), never in front of a 1.6.x companion.
         failed(policy_blocked) is a refusal of the same kind and the same cap.
+
+        ``tally``, when given, gets the number of known files whose etag the
+        page confirmed and that no branch turned into work (unchanged, issue
+        #64). Counted into a tally rather than returned, so the pair this
+        method returns stays what every caller unpacks.
         """
         known = store.known_etags([row.file_id for row in rows])
         # Asked once per page rather than once per row: it is a cached lookup,
@@ -898,6 +984,7 @@ class Reconcile:
         retry = store.gateway_retry_candidates(unmoved, GATEWAY_ERROR_RETRIES) if unmoved else set()
         stale: list[int] = []
         given_up = 0
+        unchanged = 0
         for row in rows:
             stored = known.get(row.file_id)
             written_off = row.state == GIVEN_UP_STATE and row.reason == GIVEN_UP_REASON
@@ -919,6 +1006,10 @@ class Reconcile:
                 reason = ours.get(row.file_id)
                 if reason is not None and SKIPPED_FALLBACK_WITHOUT_SIGNAL.get(reason) == row.reason:
                     stale.append(row.file_id)
+                elif row.file_id in known:
+                    # Membership, not the value: an unknown file whose page
+                    # carries no etag compares equal to None and is not known.
+                    unchanged += 1
                 continue
             if stored is None and row.state == EXCLUDED_STATE and row.reason == EXCLUDED_REASON:
                 # Nothing is written here, on purpose: see the constant.
@@ -946,6 +1037,8 @@ class Reconcile:
                 given_up += 1
                 continue
             stale.append(row.file_id)
+        if tally is not None:
+            tally.unchanged += unchanged
         return stale, given_up
 
     @staticmethod
@@ -1277,11 +1370,12 @@ class Reconcile:
     def _report(state: str, mounts: int, tally: _Tally) -> RoundResult:
         """One log line of counters, and the same numbers as a result."""
         LOGGER.info(
-            "reconcile round %s, mounts=%d slices=%d seen=%d stale=%d missing=%d given_up=%d",
+            "reconcile round %s, mounts=%d slices=%d seen=%d unchanged=%d stale=%d missing=%d given_up=%d",
             state,
             mounts,
             tally.slices,
             tally.seen,
+            tally.unchanged,
             tally.stale,
             tally.missing,
             tally.given_up,
@@ -1290,6 +1384,7 @@ class Reconcile:
             state,
             mounts=mounts,
             seen=tally.seen,
+            unchanged=tally.unchanged,
             stale=tally.stale,
             missing=tally.missing,
             given_up=tally.given_up,

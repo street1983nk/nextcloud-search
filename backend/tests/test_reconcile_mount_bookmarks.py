@@ -22,7 +22,6 @@ import logging
 import re
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, cast
 
 import pytest
 
@@ -257,7 +256,7 @@ async def test_three_unchanged_and_one_moved_file_are_counted_apart(
     result = await build(store, files, queue).run_once()
 
     assert result.state == ROUND_WALKED
-    assert cast("Any", result).unchanged == 3
+    assert result.unchanged == 3
     assert result.stale == 1
     assert queue.kinds_of(KIND_CONTENT) == [moved]
     lines = mount_lines(info_log)
