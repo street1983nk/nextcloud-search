@@ -491,18 +491,12 @@ cov() {
   jq -r "$1" "${WORK}/overview.json"
 }
 
-# signature: what would change the figures between two reads. The counters
-# per mount of 1.7.2 (oc_findling_scan_mounts) count with their sum and with
-# their finished rows, because a storage switches from its old row to the sum
-# of its mounts the moment its last mount finishes (E-47-10), with or without
-# a new file seen. Before 1.7.2 that table does not exist and its field stays
-# "-", the old table carries the signal alone.
+# signature: what would change the figures between two reads.
 signature() {
-  printf '%s|%s|%s|%s' \
+  printf '%s|%s|%s' \
     "$(statedb "SELECT COUNT(*) || ':' || COALESCE(SUM(state = 'indexed'), 0) || ':' || COALESCE(MAX(indexed_at), 0) FROM files WHERE deleted_at IS NULL;" 2> /dev/null || echo -)" \
     "$(ncdb "SELECT COUNT(*) FROM oc_findling_file_state;" 2> /dev/null || echo -)" \
-    "$(ncdb "SELECT COALESCE(SUM(files_seen), 0) FROM oc_findling_scan_stats;" 2> /dev/null || echo -)" \
-    "$(ncdb "SELECT COALESCE(SUM(files_seen), 0) || ':' || COUNT(finished_at) FROM oc_findling_scan_mounts;" 2> /dev/null || echo -)"
+    "$(ncdb "SELECT COALESCE(SUM(files_seen), 0) FROM oc_findling_scan_stats;" 2> /dev/null || echo -)"
 }
 
 # read_settled <label>: an overview read with the same state before and after

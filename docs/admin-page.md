@@ -50,17 +50,9 @@ Der Nenner ist die indexierbare Menge, und er entsteht genau einmal, in
 indexierbar = filesSeen - overCap - excluded
 ```
 
-aus den Zählern, die der Crawl selbst schreibt. Seit 1.7.2 zählt er je Mount in
-die Tabelle `findling_scan_mounts`, damit mehrere Team Folders auf einem Storage
-sich addieren statt sich zu überschreiben (#64). Die Tabelle
-`findling_scan_stats` mit einer Zeile je Storage bleibt für den Weg zurück auf
-1.7.1. Je Storage gilt: Hat jeder gelistete Mount eine fertig gezählte Zeile,
-gilt die Summe der Mounts. Hat der Storage noch keine alte Zeile, etwa auf
-einer frischen Installation, gilt die Summe der bisher gezählten Mounts als
-Untergrenze. Sonst gilt die alte Zeile weiter, bis die erste Zählung nach dem
-Update durch ist; die Seite zeigt also nach dem Update keinen Rückschritt. Alle
-drei Zahlen kommen also aus derselben Arbeit wie der Zähler und nie aus einer
-zweiten Abfrage. Das gilt auch für die Nachzählung (siehe unten): sie ist derselbe Crawl
+aus der Tabelle `findling_scan_stats`, die der Crawl selbst füllt. Alle drei
+Zahlen kommen also aus derselben Arbeit wie der Zähler und nie aus einer zweiten
+Abfrage. Das gilt auch für die Nachzählung (siehe unten): sie ist derselbe Crawl
 im Zählmodus, mit derselben Abfrage und derselben Einzelentscheidung, und keine
 zweite Regel. Die Bedingungen in der Reihenfolge, in der sie greifen:
 
@@ -420,9 +412,8 @@ Fünf Quellen, und die Aufteilung ist eine Entscheidung und kein Zufall:
 - Aus `appconfig`: `lastJobRun`, also die Antwort auf "läuft der Cron dieser
   Instanz überhaupt", und die vier Schalter in ihrer geltenden Fassung. Diese
   Werte sind lesbar und schreibbar, auch wenn der Container aus ist.
-- Aus `findling_scan_mounts` (seit 1.7.2, je Mount) und, solange ein Storage
-  nach dem Update noch nicht fertig gezählt ist, aus `findling_scan_stats`:
-  der Nenner des Deckungsgrads und die absichtlich ausgelassenen Dateien.
+- Aus `findling_scan_stats`: der Nenner des Deckungsgrads und die absichtlich
+  ausgelassenen Dateien.
 
 Die Statusroute `GET /status` des Containers trägt seit 1.4 zusätzlich den
 Block `profile`: gewähltes, vorgeschlagenes und wirksames Profil, die beim Start
