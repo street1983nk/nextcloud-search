@@ -167,7 +167,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 47-05-PLAN.md: Lokale Erprobung (A1) und Rot-Nachweis an 1.7.1
+- [x] 47-05-PLAN.md: Lokale Erprobung (A1) und Rot-Nachweis an 1.7.1
 - [ ] 47-06-PLAN.md: Abgleich: Lesezeichen je Mount, unchanged-Zähler, Mount-Logzeile (TDD)
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -248,7 +248,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 5/23 | In Progress|  |
+| 47. Findling 1.7.2 | v1.9 | 6/23 | In Progress|  |
 
 ## Nach v1.3 (Wiedervorlage)
 
