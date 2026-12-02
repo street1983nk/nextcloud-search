@@ -3194,8 +3194,18 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # whose text is empty or blank (wire_snippets). No file came or went, so PACKAGE_FILES_TODAY stays
 # at 83. The recipe gave 5495490c; the recipe over git archive of f141c23a, the last commit before
 # this change, gave d031ba6c with 83 files (positive control).
+#
+# Moved on 2026-12-02 by plan 47-11 (issue #64, the 1.7.2 hotfix after the cut back to the core):
+# nc/files.py, store/repo.py, store/schema.sql and worker/reconcile.py keep the reconcile
+# bookmark per mount, filter the delete candidates by root, check them against Nextcloud on a
+# shared storage and offer stuck files once more. No file came or went, so PACKAGE_FILES_TODAY
+# stays at 83. The recipe over the working tree and over git archive of ca8b4806 gave 41604aec;
+# the independent pipeline of find, sort, sed (CRLF to LF) and sha256sum over the same archive
+# gave 41604aec as well; the recipe and the pipeline over git archive of v1.7.1 gave 5495490c
+# with 83 files (positive control). The PHP pair does not move: every *.php file under php/ is
+# byte identical to v1.7.1 again after the cut back, and both ways gave bdef3ea9 with 148 files.
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "5495490c21dcbe39bbcdfe447944e187ee5e128eeeb8d246a6cfd0196431855c"
+PACKAGE_TREE_HASH_TODAY = "41604aec334c475bbf1c1abdaf124cdbce011ff4da5b19542897525937128184"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
