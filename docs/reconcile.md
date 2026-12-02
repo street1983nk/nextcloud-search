@@ -124,8 +124,11 @@ je Speicher ließ den nächsten Mount an der Stelle des vorigen weitermachen. Da
 ist Issue #64. Seit 1.7.2 gilt:
 
 **Lesezeichen je Mount.** Die Tabelle `reconcile_mounts` hält ein Lesezeichen je
-Paar (Speicher, Wurzel). Ein im laufenden Zyklus fertiger Mount wird nicht
-erneut gelaufen; ein Halt in Mount 5 setzt in Mount 5 fort. Ein Paar, das eine
+Paar (Speicher, Wurzel). Ein Halt mitten in Mount 5 setzt Mount 5 an seinem
+Lesezeichen fort; alle anderen Mounts laufen dabei wie in 1.7.1 erneut von
+vorn, keine Datei wird übersprungen. Ein Halt genau zwischen zwei Mounts
+hinterlässt kein Lesezeichen über 0 und wartet wie in 1.7.1 bis zum nächsten
+Zyklus (Owner-Entscheid E-47-12, als Issue geführt). Ein Paar, das eine
 vollständige Mountliste nicht mehr trägt (ein gelöschter Team Folder), fällt
 weg; bei einer unvollständigen Liste bleibt es. Die alte Tabelle `reconcile`
 bleibt unverändert stehen, damit ein Downgrade auf 1.7.1 weiterläuft; 1.7.2 liest
@@ -140,13 +143,6 @@ läuft der Abgleich deshalb einmal von vorn. Diese Wiederholung erzeugt nur
 Speichers). Das ist eine bewusste Abweichung vom Wortlaut von IDX-13
 ("Migration ohne Datenverlust"): verloren geht eine Position, kein Dokument und
 kein Urteil.
-
-**Zyklus begonnen.** Ein Halt genau zwischen zwei Mounts hinterlässt kein
-Lesezeichen über 0. Damit der Takt das nicht für einen fertigen Zyklus hält,
-setzt der Walk beim Start den Meta-Schlüssel `reconcile_cycle_begun_at` (der
-erste Zeitpunkt gilt) und löscht ihn, wenn eine Runde alle gelisteten Mounts zu
-Ende gelaufen ist. Solange er steht, ist der Abgleich fällig, und die nächste
-Runde beginnt beim ersten noch nicht fertigen Mount.
 
 **Wurzelfilter nur auf geteilten Speichern.** Trägt die Mountliste für einen
 Speicher genau einen Mount, läuft die Löschregel exakt wie in 1.7.1. Trägt sie
@@ -183,20 +179,25 @@ viele gelistete Speicher gesperrt waren.
 
 **Selbstheilung nach dem Update.** Eine von #64 betroffene Instanz heilt ohne
 Handgriff. Grabsteine, die die Schleife gesetzt hat, sind für den Walk
-unbekannte Dateien und werden genau einmal neu eingelesen; lebende Zeilen und
+unbekannte Dateien und werden einmal neu eingelesen; setzt ein unterbrochener
+Zyklus fort, bevor der Poller sie wiederhergestellt hat, übergibt der erneute
+Lauf der Mounts vor dem Halt sie wie in 1.7.1 noch einmal. Lebende Zeilen und
 hochgezählte `attempts` bleiben unberührt und führen zu keinem
 `given_up`. Dateien, die die Schleife bis `failed(repeatedly_stuck)` getrieben
 hat, ruhen sonst für immer (vierte Grenze oben). Für sie gilt ein einmaliges
 zweites Angebot: der Meta-Schlüssel `reoffer_stuck_1_7_2` hält beim ersten
 vollständigen Abgleich unter 1.7.2 die geteilten Speicher fest, merkt sich je
 Datei, dass sie angeboten wurde, und steht auf `done`, sobald jeder gelistete
-Mount dieser Speicher danach einmal fertig gelaufen ist. Ohne geteilten Speicher
+Mount dieser Speicher einen Lauf beendet hat, der nach dem Festhalten begann.
+Ein vor dem Festhalten begonnener und danach am Lesezeichen fortgesetzter Lauf
+zählt nicht, seine ersten Seiten liefen ohne den Schlüssel; der nächste Zyklus
+läuft diesen Mount von vorn und schließt dann ab. Ohne geteilten Speicher
 geht er sofort auf `done`. Die obere Grenze der Mehrarbeit ist damit die Zahl der
 Grabsteine aus #64 plus die Zahl der hängenden Dateien auf geteilten Speichern,
-jede höchstens einmal, Seite für Seite hinter dem Ruhe-Gate. Eine Datei, die
+jede hängende Datei höchstens einmal, Seite für Seite hinter dem Ruhe-Gate. Eine Datei, die
 nach ihrem Angebot erneut hängen bleibt, ruht wie zuvor; `done` geht nie zurück.
 
-Beide Meta-Schlüssel ändern das Schema nicht; 1.7.1 ignoriert sie nach einem
+Der Meta-Schlüssel ändert das Schema nicht; 1.7.1 ignoriert ihn nach einem
 Downgrade.
 
 ## Die verlorene Übergabe an die OCR-Spur, und wie sie sich selbst heilt
