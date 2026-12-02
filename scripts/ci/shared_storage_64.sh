@@ -307,12 +307,12 @@ crawl_pending() {
 
 run_crawl() {
 	# shellcheck disable=SC2086
-	timeout 120 ${OCC} background-job:worker 'OCA\Findling\BackgroundJobs\SchedulerJob' --once > /dev/null 2>&1 || true
+	MSYS_NO_PATHCONV=1 timeout 120 ${OCC} background-job:worker 'OCA\Findling\BackgroundJobs\SchedulerJob' --once > /dev/null 2>&1 || true
 	local round
 	for round in $(seq 1 30); do
 		[ "$(crawl_pending)" = "0" ] && return 0
 		# shellcheck disable=SC2086
-		timeout 240 ${OCC} background-job:worker 'OCA\Findling\BackgroundJobs\StorageCrawlJob' --stop_after 60 > /dev/null 2>&1 || true
+		MSYS_NO_PATHCONV=1 timeout 240 ${OCC} background-job:worker 'OCA\Findling\BackgroundJobs\StorageCrawlJob' --stop_after 60 > /dev/null 2>&1 || true
 	done
 	[ "$(crawl_pending)" = "0" ] || fail "the crawl did not end after ${round} worker runs"
 }
