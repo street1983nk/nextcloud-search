@@ -331,7 +331,10 @@ runs:
     # resolution inside a job; the mapping of a server branch to a major line is
     # the one thing this fallback has to know, and it comes from the release
     # list of nextcloud-releases/groupfolders, read on 2026-09-03: the 20 line
-    # carries Nextcloud 32, 21 carries 33 and 22 carries 34.
+    # carries Nextcloud 32, 21 carries 33 and 22 carries 34. The 23 line carries
+    # 35; v23.0.2 of 2026-11-23 is its newest release, read on 2026-12-02 for
+    # the shared storage test of issue #64 (plan 47-04), whose reporter runs
+    # Nextcloud 35.0.3 with groupfolders 23.0.2.
     - name: Install the Team folders app
       if: inputs.install-groupfolders == 'true'
       shell: bash
@@ -346,6 +349,7 @@ runs:
             stable32) tag='v20.1.18' ;;
             stable33) tag='v21.0.15' ;;
             stable34) tag='v22.0.6' ;;
+            stable35) tag='v23.0.2' ;;
             *)
               echo "no groupfolders fallback release is recorded for ${SERVER_VERSION}"
               exit 1

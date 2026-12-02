@@ -1,0 +1,135 @@
+name: Shared storage 64
+
+# Issue #64 (phase 47, plan 47-04, PRUEF-07): ten Team Folders on ONE storage,
+# the layout of the reporter, where the reconcile of 1.7.1 deletes living files
+# of the other Team Folders from the index and indexes them again, round after
+# round. Fresh Team Folders of groupfolders 21 to 23 have storages of their
+# own, so scripts/ci/groupfolders_root_jail.php moves ten of them into the root
+# jail first, and the guard phase of scripts/ci/shared_storage_64.sh stops the
+# run red unless oc_mounts and GET /mounts show that layout (pitfall P1).
+#
+# Two checkouts, on purpose. The scripts and the composite action always come
+# from the commit that runs this workflow (findling-harness); both app halves
+# come from findling_ref (findling-src). That is how the positive control runs:
+# findling_ref v1.7.1 with expect loop must show the delete jobs of the defect
+# with the scripts of today, and a candidate with expect fixed must not.
+#
+# Its own workflow and not a step of deploy-harp.yml: that file stands close
+# to the size cap of GitHub (backend/tests/test_workflow_size.py).
+on:
+  workflow_dispatch:
+    inputs:
+      findling_ref:
+        description: Ref both app halves are taken from (empty for the commit that runs this workflow)
+        required: false
+        type: string
+        default: ''
+      expect:
+        description: fixed for a candidate, loop for the positive control at v1.7.1
+        required: false
+        type: choice
+        options:
+          - fixed
+          - loop
+        default: fixed
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/src/findling/worker/**'
+      - 'backend/src/findling/store/**'
+      - 'php/lib/**'
+      - 'scripts/ci/shared_storage_64.sh'
+      - 'scripts/ci/groupfolders_root_jail.php'
+      - '.github/workflows/shared-storage-64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shared-storage-64:
+    name: shared-storage-64 (${{ matrix.server-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The floor of the window, and the version of the reporter
+          # (Nextcloud 35.0.3, groupfolders 23.0.2). stable35 needs PHP 8.3
+          # (lib/versioncheck.php of stable35, as in deploy-harp.yml).
+          - server-version: stable33
+            php-version: '8.2'
+          - server-version: stable35
+            php-version: '8.3'
+
+    # Job level env takes no runner context (backend/tests/test_workflow_contexts.py).
+    env:
+      EXAPP_SECRET: '12345'
+      EXAPP_PORT: '10035'
+      # The backend the composite action starts runs without the reconcile;
+      # the script switches it on for its rounds only, like coverage-e2e.yml.
+      FINDLING_RECONCILE_ENABLED: 'false'
+      FINDLING_EMBED_ENABLED: 'false'
+
+    steps:
+      # The server checkout empties the workspace root, so it comes first.
+      - name: Check out nextcloud/server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step of this job pushes with git; the token stays out of the working tree.
+          persist-credentials: false
+          repository: nextcloud/server
+          ref: ${{ matrix.server-version }}
+          submodules: recursive
+
+      - name: Check out the harness at the commit that runs this workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-harness
+
+      - name: Check out both app halves at findling_ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-src
+          ref: ${{ inputs.findling_ref || github.sha }}
+
+      - name: Set up the test Nextcloud with Team folders and register the ExApp
+        uses: ./findling-harness/.github/actions/setup-test-nc
+        with:
+          server-version: ${{ matrix.server-version }}
+          php-version: ${{ matrix.php-version }}
+          exapp-secret: ${{ env.EXAPP_SECRET }}
+          exapp-port: ${{ env.EXAPP_PORT }}
+          install-groupfolders: 'true'
+
+      - name: Empty skeleton
+        run: ./occ config:system:set skeletondirectory --value=''
+
+      - name: Ten Team Folders on one storage, guards, rounds and evaluation
+        env:
+          EXPECT: ${{ inputs.expect || 'fixed' }}
+          NC_URL: 'http://localhost:8080'
+          OCC: './occ'
+          SRC: findling-src
+          TAG: 'ci'
+        run: bash findling-harness/scripts/ci/shared_storage_64.sh
+
+      - name: Everything the failure had to say
+        if: failure()
+        run: |
+          ./occ findling:index || true
+          ./occ groupfolders:list || true
+          echo "--- exapp ---"
+          tail -n 300 "${RUNNER_TEMP}/exapp.log" || echo "no exapp log written"
+          echo "--- nextcloud ---"
+          tail -n 200 data/nextcloud.log || echo "no data/nextcloud.log written"
+
+      - name: Stop the ExApp
+        if: always()
+        run: |
+          if [ -f "${RUNNER_TEMP}/exapp.pid" ]; then
+            kill "$(cat "${RUNNER_TEMP}/exapp.pid")" 2>/dev/null || true
+          fi
