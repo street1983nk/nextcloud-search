@@ -152,3 +152,11 @@ Shared storage 64 (`S/a11-ci-46928982399-failed.txt`, Joblog stable35 `S/a11-ci-
 - Beide Fehler sind deterministisch (je beide Matrix-Einträge gleich) und keine Flakes. Der Upgrade-Job scheitert am Code von 1.7.1, also eher am Testaufbau (Lesen der state.db bzw. Rundenerkennung im CI-Aufbau) als am Kandidaten; belegt ist das nicht.
 
 Kein Rerun, kein Fix ohne Owner-Entscheid. ci_head steht noch nicht.
+
+Fix-Push e930acf6+440fc0f9 (mit e0a47723 gepusht 2026-12-02 19:15 UTC, Freigabezeile in 47-FREIGABEN.md): Läufe zum Kopf e0a47723 alle grün außer Shared storage 64 (46949839221), dort nur stable33 rot:
+- upgrade-from-1-7-1 (stable33): exit 13, `occ upgrade` wirft über die shipped App `viewer` (fehlt im Git-Checkout; stable33/34 haben den git-Channel-Guard von stable35 nicht). Fix: viewer-Checkout in `.github/actions/setup-test-nc/action.yml`.
+- shared-storage-64 (stable33): exit 7, der Disable/Enable-Toggle nach dem Backend-Start öffnet ein Fenster, ein Poller-Claim bekam 412 vom Content-Gateway und die Datei blieb dauerhaft failed. Fix: Toggle nur noch, wenn `armed.marker` fehlt (Erststart), in `scripts/ci/shared_storage_64.sh` und `scripts/ci/upgrade_64_from_1_7_1.sh`. Ursachenbeleg lokal: `.planning/debug/ss64-ci-round-and-catchup.md`.
+
+Fix-Push 18632d39 (2026-12-02 20:31 UTC, Freigabe über Owner-"weiter" nach Regel hi-heisst-go): alle 8 ausgelösten Workflows grün, darunter Shared storage 64 (46964435525) mit allen vier Matrix-Jobs; Multi-arch image nicht ausgelöst (paths-Filter, kein Backend-Diff). ci_head = 18632d39.
+
+Task 3 Positivkontrolle (Freigabe "Go" 2026-12-03 01:50 UTC, Zeile in 47-FREIGABEN.md): Dispatch shared-storage-64.yml mit findling_ref=v1.7.1, expect=loop, Lauf 47014896710, Ergebnis success auf allen vier Matrix-Jobs. Fremde Lösch-Aufträge an v1.7.1 je Matrix-Eintrag: shared-storage-64 stable33 30 Jobs/30 Tombstones, stable35 30/30; upgrade-from-1-7-1 stable33 30/30, stable35 30/30 (nach Upgrade auf den Kandidaten 0/0). Kontrolle K11 überall 0. PRUEF-07/B8 in CI belegt: der Testaufbau zeigt den Fehler aus #64 am alten Stand und der Kandidat behebt ihn.

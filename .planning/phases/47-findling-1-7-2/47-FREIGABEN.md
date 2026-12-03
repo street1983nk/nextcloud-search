@@ -32,3 +32,4 @@ Freigabe Rerun 46928982875 47-11: ja, nur fehlgeschlagene Jobs, erst wenn GitHub
 Entscheid Shared storage 64 47-11: Ursache zuerst lokal im Docker-Fenster mit vollem ExApp-Log belegen (Teil 47-14 lokal grün), dann Fix im Testaufbau testgetrieben mit neuer Push-Frage (Owner 02.12.2026)
 
 Freigabe Push 47-11 Fix: ja, 5 Commits (e930acf6, 440fc0f9 und 3 Doku), erst wenn GitHub Actions wieder operational ist; die alten Reruns entfallen, der Push löst Integration und Resilience neu aus (Owner 02.12.2026)
+Freigabe Dispatch shared-storage-loop 47-11: Go (2026-12-03 01:50, Claude-Code-Chat) Entscheid: ja
