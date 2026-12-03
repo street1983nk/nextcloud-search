@@ -36,3 +36,4 @@ Freigabe Dispatch shared-storage-loop 47-11: Go (2026-12-03 01:50, Claude-Code-C
 Entscheid Dispatch shared-storage-fixed 47-11: entfällt, Push 18632d39 löste den Workflow mit EXPECT=fixed aus, Lauf 46964435525 success alle vier Matrix-Jobs (2026-12-03, Claude-Code-Chat) Entscheid: entfällt
 Freigabe Dispatch coverage-e2e 47-11: Go (2026-12-03 02:41, Claude-Code-Chat) Entscheid: ja
 Freigabe Push main 47-12: Go (2026-12-03 03:42, Claude-Code-Chat) Entscheid: ja
+Freigabe Push rc 47-12: Go (2026-12-03 03:43, Claude-Code-Chat) Entscheid: ja
