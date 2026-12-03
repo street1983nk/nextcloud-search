@@ -46,6 +46,7 @@ a head comment until plan 11-03 turned it into a digest.
 from __future__ import annotations
 
 import ast
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -5196,3 +5197,229 @@ def test_the_successor_of_the_filter_sort_tool_reads_the_password_out_of_the_pas
     # asked twice, once to reach the file and once to decide.
     assert text.count('if [ ! -s "$PWFELD" ]; then') == 2
     assert "exit 2" in text[datei:]
+
+
+# --- the soak tooling of the 24 h team folder run (plan 47-14, MESS-11) ---------
+#
+# teamfolder_soak.sh only writes raw series and soak_digest.py is the one reader
+# that judges them, against thresholds that stand in the report BEFORE the run.
+# The gate below holds three promises: the collector keeps the house rules of
+# scripts/ops and times every single query (lesson of the box measurements), the
+# digest names the report its constants come from, and the digest is falsifiable:
+# a staged quiet day is met, and a staged dataset that carries the loop of #64
+# (missing > 0) and a monotone RSS slope is missed. That last pair is the
+# positive control the owner rules demand of every new gate (B8).
+
+OPS_DIR_47 = Path(__file__).resolve().parents[2] / "scripts" / "ops"
+SOAK_SCRIPT = OPS_DIR_47 / "teamfolder_soak.sh"
+SOAK_DIGEST = OPS_DIR_47 / "soak_digest.py"
+SOAK_REPORT = "docs/measurements/2026-12-dauerlauf-teamfolders/README.md"
+SOAK_BASE = 1_764_800_000  # an arbitrary fixed epoch, so the staged series are stable
+
+
+def test_the_soak_collector_keeps_the_house_rules_of_the_ops_scripts() -> None:
+    """Shebang, no dash, no carriage return, no shape of one machine, and the sampler."""
+    raw = SOAK_SCRIPT.read_bytes()
+    text = raw.decode("utf-8")
+    assert text.startswith("#!/bin/sh\n")
+    assert carriage_returns_in(raw) == 0
+    assert dashes_in(text) == []
+    assert machine_shapes_in_code(text) == []
+    # The memory series comes out of the existing sampler, never out of the
+    # docker client (artifact promise of plan 47-14).
+    assert "rss_sampler.sh" in text
+
+
+def test_the_soak_collector_times_every_single_query() -> None:
+    """Every docker and curl call of a sampling function carries its own timeout.
+
+    One hanging call during a 24 h run must lose that sample and not the night;
+    the rule comes from the box measurement lesson of 01.12.2026.
+    """
+    lines = SOAK_SCRIPT.read_text(encoding="utf-8").splitlines()
+    queries = [
+        line
+        for line in lines
+        if ("docker exec" in line or "docker logs" in line or "docker inspect" in line or "curl " in line)
+        and not line.lstrip().startswith("#")
+    ]
+    assert queries, "the collector carries no query at all, so it collects nothing"
+    for line in queries:
+        assert "timeout" in line, f"a query without its own timeout: {line.strip()}"
+
+
+def test_the_soak_collector_writes_counts_and_never_a_zero_for_a_failed_sample() -> None:
+    """A missed sample is a missing line. The guard is the emptiness check."""
+    text = SOAK_SCRIPT.read_text(encoding="utf-8")
+    guard = 'if [ -n "${rx}" ] && [ -n "${wb}" ] && [ -n "${db}" ]; then'
+    assert guard in text
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="no POSIX shell on this machine")
+def test_the_soak_collector_refuses_to_run_without_its_inputs(tmp_path: Path) -> None:
+    """No arguments is usage, and a missing required variable is named, not guessed."""
+    shell = shutil.which("sh")
+    assert shell is not None
+    environment = {key: value for key, value in os.environ.items() if not key.startswith(("SOAK_", "EXAPP_"))}
+    bare = subprocess.run(  # noqa: S603 - an argument list, never a shell
+        [shell, SOAK_SCRIPT.as_posix()],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        env=environment,
+    )
+    assert bare.returncode == 2, bare.stderr
+    assert "usage" in bare.stderr
+    unarmed = subprocess.run(  # noqa: S603 - an argument list, never a shell
+        [shell, SOAK_SCRIPT.as_posix(), "a-container", (tmp_path / "out").as_posix()],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        env=environment,
+    )
+    assert unarmed.returncode != 0
+    assert "SOAK_RSS_CMD" in unarmed.stderr
+
+
+def test_the_soak_digest_names_the_report_its_thresholds_come_from() -> None:
+    """Every constant points at the report, so a silent change of one is a drift."""
+    text = SOAK_DIGEST.read_text(encoding="utf-8")
+    assert SOAK_REPORT in text
+    assert "Threshold constants" in text
+    assert carriage_returns_in(SOAK_DIGEST.read_bytes()) == 0
+    assert dashes_in(text) == []
+    assert machine_shapes_in_code(text) == []
+
+
+def iso_of(epoch: int) -> str:
+    return datetime.datetime.fromtimestamp(epoch, datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S") + ".000000000Z"
+
+
+def a_soak_dataset(root: Path, *, missing: int, rss_step: int) -> Path:
+    """24 staged hours: twelve rounds, hourly tombstone counts, flat or rising anon.
+
+    missing and rss_step are the two dials of the positive control: 0 and 0 is
+    the quiet day the candidate owes, anything above shows the loop of #64 and a
+    leak shaped memory curve, and the digest has to call both missed.
+    """
+    root.mkdir(parents=True, exist_ok=True)
+    log_lines: list[str] = []
+    for round_number in range(12):
+        stamp = SOAK_BASE + (round_number + 1) * 7200
+        for mount in range(10):
+            log_lines.append(
+                f"{iso_of(stamp - 60)} INFO reconcile mount done, storage=1 root={131 + mount} "
+                f"seen=3 unchanged=3 stale=0 missing={missing // 10} checked=0"
+            )
+        log_lines.append(
+            f"{iso_of(stamp)} INFO reconcile round walked, mounts=10 slices=10 seen=30 "
+            f"unchanged=30 stale=0 missing={missing} given_up=0 checked={missing} blocked=0"
+        )
+        log_lines.append(
+            f"{iso_of(stamp + 60)} INFO pass finished, claimed={missing} indexed=0 "
+            f"skipped=0 failed=0 unchanged=0 committed={missing}"
+        )
+    (root / "log-lines.txt").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+
+    tombstones = ["epoch,count"]
+    tombstones += [f"{SOAK_BASE + hour * 3600},{0 if missing == 0 else min(hour, 30)}" for hour in range(25)]
+    (root / "tombstones.csv").write_text("\n".join(tombstones) + "\n", encoding="utf-8")
+
+    net_io = ["epoch,rx_bytes,io_wbytes,state_db_bytes"]
+    rss = ["findling-rss timestamp,anon,file,slab,current,peak"]
+    anon = 300 * 1024 * 1024
+    for sample in range(145):  # every ten minutes over 24 h
+        stamp = SOAK_BASE + sample * 600
+        rx = 1_000_000 + sample * 80_000  # under one MB per two hour round
+        wbytes = sample * 100_000  # about 167 bytes per second
+        net_io.append(f"{stamp},{rx},{wbytes},1000000")
+        wobble = 1_000_000 if sample % 2 else 0  # a flat curve still wobbles
+        rss.append(f"findling-rss {stamp},{anon + sample * rss_step + wobble},0,0,0,0")
+    (root / "net-io.csv").write_text("\n".join(net_io) + "\n", encoding="utf-8")
+    (root / "rss-backend.csv").write_text("\n".join(rss) + "\n", encoding="utf-8")
+    return root
+
+
+def a_digest_run(*arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - an argument list, never a shell
+        [sys.executable, SOAK_DIGEST.as_posix(), *arguments],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+
+
+def test_the_soak_digest_calls_a_quiet_day_met(tmp_path: Path) -> None:
+    """All eight thresholds of the window on the staged quiet day, exit 0."""
+    directory = a_soak_dataset(tmp_path / "quiet", missing=0, rss_step=0)
+    answer = a_digest_run(directory.as_posix(), "--window-start", iso_of(SOAK_BASE)[:19] + "Z")
+    assert answer.returncode == 0, answer.stdout + answer.stderr
+    verdicts = [line for line in answer.stdout.splitlines() if line.startswith("T")]
+    assert len(verdicts) == 8, answer.stdout
+    assert all(": met (" in line for line in verdicts), answer.stdout
+
+
+def test_the_soak_digest_flags_the_loop_and_the_rss_slope(tmp_path: Path) -> None:
+    """The positive control of B8: a dataset with the defect is missed, not met.
+
+    missing > 0 without a planned deletion is the loop of #64, a strictly rising
+    anon series is the leak shape of the reporter, and a digest that lets either
+    through would make the whole 24 h run a rubber stamp.
+    """
+    directory = a_soak_dataset(tmp_path / "loop", missing=30, rss_step=2_000_000)
+    answer = a_digest_run(directory.as_posix(), "--window-start", iso_of(SOAK_BASE)[:19] + "Z")
+    assert answer.returncode == 1, answer.stdout + answer.stderr
+    assert "T1 missing: missed (" in answer.stdout
+    assert "T7 RSS anon: missed (" in answer.stdout
+    assert "T8 doc-keys checked: missed (" in answer.stdout
+
+
+def test_the_soak_digest_refuses_a_directory_that_is_not_there(tmp_path: Path) -> None:
+    """A directory without data is an error and never a met verdict."""
+    answer = a_digest_run((tmp_path / "nothing").as_posix())
+    assert answer.returncode == 2
+    assert "not a directory" in answer.stderr
+
+
+def a_heal_dataset(root: Path) -> Path:
+    """A healing phase: one round that works off the damage, then two calm ones."""
+    root.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    for round_number, (missing, stale, indexed) in enumerate([(5, 5, 5), (0, 0, 0), (0, 0, 0)]):
+        stamp = SOAK_BASE + (round_number + 1) * 7200
+        for mount in range(10):
+            lines.append(
+                f"{iso_of(stamp - 60)} INFO reconcile mount done, storage=1 root={131 + mount} "
+                f"seen=3 unchanged=3 stale={stale // 5} missing={missing // 5} checked=0"
+            )
+        lines.append(
+            f"{iso_of(stamp)} INFO reconcile round walked, mounts=10 slices=10 seen=30 "
+            f"unchanged=25 stale={stale} missing={missing} given_up=0 checked={missing} blocked=0"
+        )
+        lines.append(
+            f"{iso_of(stamp + 60)} INFO pass finished, claimed={indexed} indexed={indexed} "
+            f"skipped=0 failed=0 unchanged=0 committed={indexed}"
+        )
+    (root / "log-lines.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return root
+
+
+def test_the_soak_digest_finds_the_end_of_the_healing_phase(tmp_path: Path) -> None:
+    """Two calm rounds in a row end the healing, within the indexed budget."""
+    directory = a_heal_dataset(tmp_path / "heal")
+    answer = a_digest_run(directory.as_posix(), "--phase", "heal", "--heal-budget", "5")
+    assert answer.returncode == 0, answer.stdout + answer.stderr
+    assert "H1 indexed budget: met (" in answer.stdout
+    assert "H2 given_up: met (" in answer.stdout
+    assert "H3 end criterion: met (" in answer.stdout
+
+
+def test_the_soak_digest_calls_a_blown_healing_budget_missed(tmp_path: Path) -> None:
+    """One re-extraction above the counted damage is a finding, not noise."""
+    directory = a_heal_dataset(tmp_path / "heal-over")
+    answer = a_digest_run(directory.as_posix(), "--phase", "heal", "--heal-budget", "4")
+    assert answer.returncode == 1, answer.stdout + answer.stderr
+    assert "H1 indexed budget: missed (" in answer.stdout
