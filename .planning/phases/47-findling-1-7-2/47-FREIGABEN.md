@@ -47,3 +47,5 @@ Freigabe Dispatch docker-main 47-12: Ok go (2026-12-03 06:17, Claude-Code-Chat) 
 Entscheid E-47-06 47-13: Ok (2026-12-03 06:39, Claude-Code-Chat; Entwurf wörtlich vorgelegt, Option a) Entscheid: ja, Ausnahme für genau diesen Kommentar
 Entscheid E-47-07 47-13: Ok (2026-12-03 06:39, Claude-Code-Chat; Option a) Entscheid: ja, Rückfrage im selben Kommentar
 Freigabe Kommentar 64 47-13: Ja posten (2026-12-03 10:03, Claude-Code-Chat) Entscheid: ja
+Entscheid Schwellen 47-14: Ok go (2026-12-03 11:16, Claude-Code-Chat; Empfehlung Option a, Schwellen wie im Bericht-Kopf) Entscheid: a, unverändert übernommen
+Entscheid Startfenster 47-14: Ok go (2026-12-03 11:16, Claude-Code-Chat; Sofortstart empfohlen, Maschine rund 30 bis 36 h fuer andere Docker-Arbeit gesperrt) Entscheid: Start jetzt
