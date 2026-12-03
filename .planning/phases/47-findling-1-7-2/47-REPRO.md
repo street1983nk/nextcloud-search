@@ -121,3 +121,50 @@ Docker-Fenster (B4, E-47-08), seriell, kein anderer Container lief:
 | 12:22:38 | 6 438 004 KiB |
 
 Ende: 12:22:33 UTC, `docker ps` danach ohne Verbindung zum Daemon (Docker Desktop beendet). Der v1.7.1-Worktree ist danach mit `git worktree remove` entfernt.
+
+## EXPECT=fixed am Kandidaten
+
+Plan 47-14, 2026-12-03. Derselbe Treiber (`scripts/ci/shared_storage_64.sh`, Stand HEAD) auf einer frischen lokalen Instanz, diesmal mit dem Kandidaten: Backend als Container aus dem unveränderlichen Testbuild-Image, Companion 1.7.2-rc.1, Anmeldung über den manual-install-Weg wie beim Melder (occ `app_api:daemon:register manual_install` plus `app_api:app:register --json-info` mit den Routen aus der info.xml des rc-Branch). Lauf `EXPECT=fixed` über alle sechs Phasen, Ausgabe `fixed-run-47-14.txt`, Schlusszeile wörtlich:
+
+```
+shared storage 64: phases 'setup guard upload reconcile evaluate realchange' passed with EXPECT=fixed
+exit=0
+```
+
+### Umgebung
+
+| Punkt | Wert |
+|---|---|
+| Nextcloud | 34.0.3 (`nextcloud:34.0.3-apache`, SQLite `nextcloud.db`), Compose-Projekt findling-ss64, frisches Volume |
+| groupfolders | 22.0.7 aus dem Store; AppAPI 34.0.0 |
+| Findling PHP-Hälfte | 1.7.2-rc.1, Worktree rc/1.7.2-rc.1 (7bf92413) im Scratchpad, Bind-Mount nach custom_apps |
+| Findling Backend | Container aus `ghcr.io/street1983nk/findling_backend:f40bb6d0614a6f6468b10291cee965751aa23f79`; der lokale Pull trug den Index-Digest sha256:e6bfa10004a85cd707aead04ef27a7eac709ac80f3a9c4ed0b0f059b60119035 (amd64), gleich 47-TESTBUILD.md |
+| Backend-Haken | BACKEND_CTL wechselt den Container (stop sichert vorher `docker logs` in eine fortlaufende Datei, damit die Logmarken des Treibers monoton bleiben); STATEDB über einen Wegwerf-Container auf dem Volume (python -I, Datei wird nie angelegt); NCSQL als PHP-PDO-Skript im NC-Container, nur lesend (Schreibversuch endet mit "readonly database", belegt) |
+| Befund am Weg | das frische benannte Volume gehört root, der Backend-Nutzer (uid 1000) konnte state.db und armed.marker nicht schreiben (WARNING/PermissionError im Log); nach `chown 1000:1000` auf dem Volume lief alles; reine Harness-Einrichtung, kein Produktbefund |
+
+### Zahlen
+
+- Wächter: `storage|roots 1|10` und `15|1`; GET /mounts listet 10 Mounts mit 10 Wurzeln auf Storage 1 (T01 bis T10 im Root-Jail, K11 auf Storage 15).
+- Upload: Catch-up vor der ersten Testdatei fertig, 33 Dateien in 11 Ordnern, 33 von 33 indexed.
+- Runden 1 und 2 (je eine Zeile, beide gleich):
+
+```
+reconcile round walked, mounts=14 slices=14 seen=181 unchanged=181 stale=0 missing=0 given_up=0 checked=0 blocked=0
+```
+
+- Auswertung wörtlich: 0 Lösch-Aufträge und 0 Tombstones auf lebenden Dateien des geteilten Storage, 0 und 0 auf K11; Runde 1 und Runde 2 je missing=0 indexed=0; 11 Mounts mit unchanged > 0 in Runde 2 (T01 bis T10 und K11, Zeilen `reconcile mount done` je root), nichts indexiert in Runde 2. checked=0 in allen Runden: ohne Lösch-Kandidaten fragt die Gegenprobe doc-keys gar nicht ab.
+- Vergleich mit 1.7.1 am selben Aufbau (Abschnitt "EXPECT=loop an 1.7.1" oben): dort missing=270 je fällige Runde, 30 Lösch-Aufträge und 30 Tombstones auf lebenden Dateien. PRUEF-07 ist damit lokal vollständig: rot an 1.7.1 (47-05), grün am Kandidaten (hier).
+- realchange: echtes Löschen von T04/1 setzt den Tombstone, 0 Treffer für beide Mitglieder, keine andere lebende Datei berührt (Rundenzeile danach: seen=180 unchanged=180 stale=0 missing=0). Wiederherstellen aus dem Papierkorb und Verschieben T02/1 nach T07 (Datei-ID bleibt): Rundenzeile seen=181 unchanged=180 stale=1 missing=0, beide Dateien wieder indexed mit je einem Treffer je Mitglied. Das echte Löschen kommt über den Ereignisweg der Companion-App, nicht als missing des Abgleichs; für den Dauerlauf ist die T1-Schwelle (höchstens 1 missing) damit eine obere Grenze.
+
+### Docker-Fenster (B4, E-47-08), seriell, kein anderer Container lief
+
+| Zeitpunkt (UTC) | freier Speicher |
+|---|---|
+| 10:21, vor dem Start von Docker Desktop | 6 919 160 KiB |
+| 10:22:55 Docker bereit; 10:23:28 | 3 420 008 KiB (Delle des Starts) |
+| nach `echo 3 > /proc/sys/vm/drop_caches` in der VM docker-desktop | 4 174 120 KiB |
+| 10:31:35, Minimum während Backend-Start und Registrierung | 2 281 968 KiB (die Container selbst: Nextcloud 278 MiB, Backend 88 MiB; der Druck kam von Host-Prozessen); 9 von 46 Messungen (alle 30 s) lagen zwischen 10:31 und 10:35 unter 4 GiB, die Abbruchwache bei 2 GiB griff nie |
+| 10:45:44, Treiberlauf beendet (exit=0) | danach Aufräumen |
+| 10:47:33, `docker desktop stop` nach `down -v` | 5 912 760 KiB |
+
+Aufräumbeleg: `docker rm -f findling-ss64-backend`, `docker compose -p findling-ss64 down -v` (Netzwerk findling-ss64_default und Volume findling-ss64_nextcloud entfernt), `docker volume rm findling-ss64-data`; die vorbestehenden, gestoppten Container des Owners blieben unberührt. Das Kandidaten-Image bleibt im lokalen Cache für den Dauerlauf 47-15. Rohdaten des Fensters (Laufausgabe, vollständiges Backend-Log mit nur Zählern und Storage-/Wurzel-IDs, Speicherprotokoll) liegen im Scratchpad des Ausführers und sind in der 47-14-SUMMARY zitiert.
