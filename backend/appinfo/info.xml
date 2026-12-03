@@ -145,7 +145,7 @@ Passer de fulltextsearch/Elasticsearch à Findling : [étapes dans la documentat
 Documentation : [README sur GitHub](https://github.com/street1983nk/nextcloud-search/blob/v1.7.1/README.fr.md)
 
 Support entreprise et modules payants : demande de devis à admin@infranode.dev]]></description>
-	<version>1.7.1</version>
+	<version>1.7.2-rc.1</version>
 	<!--
 		The SPDX spelling and not the short one. info.xsd accepts both, but it
 		lists agpl, mit, mpl and apache under the heading Deprecated, and the
@@ -246,7 +246,7 @@ Support entreprise et modules payants : demande de devis à admin@infranode.dev]
 				so this exact tag has to exist in the registry before a release
 				is published, not after.
 			-->
-			<image-tag>1.7.1</image-tag>
+			<image-tag>1.7.2-rc.1</image-tag>
 		</docker-install>
 		<routes>
 			<!--
