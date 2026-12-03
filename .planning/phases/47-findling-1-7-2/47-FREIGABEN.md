@@ -33,3 +33,4 @@ Entscheid Shared storage 64 47-11: Ursache zuerst lokal im Docker-Fenster mit vo
 
 Freigabe Push 47-11 Fix: ja, 5 Commits (e930acf6, 440fc0f9 und 3 Doku), erst wenn GitHub Actions wieder operational ist; die alten Reruns entfallen, der Push löst Integration und Resilience neu aus (Owner 02.12.2026)
 Freigabe Dispatch shared-storage-loop 47-11: Go (2026-12-03 01:50, Claude-Code-Chat) Entscheid: ja
+Entscheid Dispatch shared-storage-fixed 47-11: entfällt, Push 18632d39 löste den Workflow mit EXPECT=fixed aus, Lauf 46964435525 success alle vier Matrix-Jobs (2026-12-03, Claude-Code-Chat) Entscheid: entfällt
