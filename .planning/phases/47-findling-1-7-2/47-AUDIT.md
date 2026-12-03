@@ -160,3 +160,10 @@ Fix-Push e930acf6+440fc0f9 (mit e0a47723 gepusht 2026-12-02 19:15 UTC, Freigabez
 Fix-Push 18632d39 (2026-12-02 20:31 UTC, Freigabe über Owner-"weiter" nach Regel hi-heisst-go): alle 8 ausgelösten Workflows grün, darunter Shared storage 64 (46964435525) mit allen vier Matrix-Jobs; Multi-arch image nicht ausgelöst (paths-Filter, kein Backend-Diff). ci_head = 18632d39.
 
 Task 3 Positivkontrolle (Freigabe "Go" 2026-12-03 01:50 UTC, Zeile in 47-FREIGABEN.md): Dispatch shared-storage-64.yml mit findling_ref=v1.7.1, expect=loop, Lauf 47014896710, Ergebnis success auf allen vier Matrix-Jobs. Fremde Lösch-Aufträge an v1.7.1 je Matrix-Eintrag: shared-storage-64 stable33 30 Jobs/30 Tombstones, stable35 30/30; upgrade-from-1-7-1 stable33 30/30, stable35 30/30 (nach Upgrade auf den Kandidaten 0/0). Kontrolle K11 überall 0. PRUEF-07/B8 in CI belegt: der Testaufbau zeigt den Fehler aus #64 am alten Stand und der Kandidat behebt ihn.
+
+Task 5 coverage-e2e (Freigabe "Go" 2026-12-03 02:41 UTC, Zeile in 47-FREIGABEN.md): Dispatch coverage-e2e.yml am Kopf 18632d39, Lauf 47021723552, success auf allen 7 Matrix-Jobs (upgrade-rc1-cf native, gate-queue wrapped+native, upgrade-rc1 native, v1.6.2 native, upgrade native, gate-crawl wrapped).
+
+Abweichung zur Abnahme: `git diff --stat c319ac70 18632d39 -- . ':!.planning'` ist NICHT leer (5 Dateien), aber ausschließlich Testaufbau und Tests (.github/actions/setup-test-nc, .github/workflows/shared-storage-64.yml, scripts/ci/*, backend/tests/test_shared_storage_steps.py) aus den owner-freigegebenen Fix-Pushes nach dem Audit; mit zusätzlichem Ausschluss von .github, scripts/ci und backend/tests ist der Diff leer, der Produktcode am ci_head ist mit dem audited_head byte-gleich.
+
+ci_head: 18632d39463b10dcf1627c0a38a8d52fb9da817b
+status_47_11: passed
