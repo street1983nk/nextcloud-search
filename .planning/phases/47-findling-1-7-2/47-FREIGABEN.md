@@ -39,3 +39,6 @@ Freigabe Push main 47-12: Go (2026-12-03 03:42, Claude-Code-Chat) Entscheid: ja
 Freigabe Push rc 47-12: Go (2026-12-03 03:43, Claude-Code-Chat) Entscheid: ja
 Freigabe Dispatch docker-rc 47-12: Go (2026-12-03 04:30, Claude-Code-Chat) Entscheid: ja; docker.yml auf Ref rc/1.7.2-rc.1, baut :f40bb6d0... amd64+arm64, :dev zeigt vorübergehend auf diesen Build, Rücksetzen per späterem Dispatch auf main mit eigener Freigabe
 Freigabe Push rc-infoxml 47-12: Go (2026-12-03 05:02, Claude-Code-Chat) Entscheid: ja; Commit 7bf92413 (image-tag f40bb6d0...) auf rc/1.7.2-rc.1, Branch-Gates werden erwartbar rot (Store-Wächter, dokumentiert)
+Freigabe Dispatch release-rc 47-12: Go (2026-12-03 05:02, Claude-Code-Chat) Entscheid: ja; release.yml auf Ref rc/1.7.2-rc.1, create_release=false, Archiv nur als Artefakt
+Freigabe Environment-Regel rc 47-12: Ok (2026-12-03 05:05, Claude-Code-Chat) Entscheid: ja; Branch-Regel rc/1.7.2-rc.1 vorübergehend im Environment release, Dispatch release.yml create_release=false, Regel danach sofort entfernen mit Beleg
+Freigabe Dispatch rc-version-proof 47-12: Go (2026-12-03 05:54, Claude-Code-Chat) Entscheid: ja; rc_version=1.7.2-rc.1, rc_ref=rc/1.7.2-rc.1, archive_run_id=47039962926, image_sha=f40bb6d0614a6f6468b10291cee965751aa23f79, from_* leer
