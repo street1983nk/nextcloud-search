@@ -42,3 +42,4 @@ Freigabe Push rc-infoxml 47-12: Go (2026-12-03 05:02, Claude-Code-Chat) Entschei
 Freigabe Dispatch release-rc 47-12: Go (2026-12-03 05:02, Claude-Code-Chat) Entscheid: ja; release.yml auf Ref rc/1.7.2-rc.1, create_release=false, Archiv nur als Artefakt
 Freigabe Environment-Regel rc 47-12: Ok (2026-12-03 05:05, Claude-Code-Chat) Entscheid: ja; Branch-Regel rc/1.7.2-rc.1 vorübergehend im Environment release, Dispatch release.yml create_release=false, Regel danach sofort entfernen mit Beleg
 Freigabe Dispatch rc-version-proof 47-12: Go (2026-12-03 05:54, Claude-Code-Chat) Entscheid: ja; rc_version=1.7.2-rc.1, rc_ref=rc/1.7.2-rc.1, archive_run_id=47039962926, image_sha=f40bb6d0614a6f6468b10291cee965751aa23f79, from_* leer
+Freigabe Push main 47-12 Doku: Ok go (2026-12-03 06:17, Claude-Code-Chat) Entscheid: ja; 4 docs-Commits bis 8ca65560 plus diese Zeile
