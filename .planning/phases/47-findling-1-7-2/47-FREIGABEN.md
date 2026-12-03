@@ -38,3 +38,4 @@ Freigabe Dispatch coverage-e2e 47-11: Go (2026-12-03 02:41, Claude-Code-Chat) En
 Freigabe Push main 47-12: Go (2026-12-03 03:42, Claude-Code-Chat) Entscheid: ja
 Freigabe Push rc 47-12: Go (2026-12-03 03:43, Claude-Code-Chat) Entscheid: ja
 Freigabe Dispatch docker-rc 47-12: Go (2026-12-03 04:30, Claude-Code-Chat) Entscheid: ja; docker.yml auf Ref rc/1.7.2-rc.1, baut :f40bb6d0... amd64+arm64, :dev zeigt vorübergehend auf diesen Build, Rücksetzen per späterem Dispatch auf main mit eigener Freigabe
+Freigabe Push rc-infoxml 47-12: Go (2026-12-03 05:02, Claude-Code-Chat) Entscheid: ja; Commit 7bf92413 (image-tag f40bb6d0...) auf rc/1.7.2-rc.1, Branch-Gates werden erwartbar rot (Store-Wächter, dokumentiert)
