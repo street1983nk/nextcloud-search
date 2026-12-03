@@ -46,3 +46,4 @@ Freigabe Push main 47-12 Doku: Ok go (2026-12-03 06:17, Claude-Code-Chat) Entsch
 Freigabe Dispatch docker-main 47-12: Ok go (2026-12-03 06:17, Claude-Code-Chat) Entscheid: ja; docker.yml auf main, setzt :dev auf den main-Stand zurueck
 Entscheid E-47-06 47-13: Ok (2026-12-03 06:39, Claude-Code-Chat; Entwurf wörtlich vorgelegt, Option a) Entscheid: ja, Ausnahme für genau diesen Kommentar
 Entscheid E-47-07 47-13: Ok (2026-12-03 06:39, Claude-Code-Chat; Option a) Entscheid: ja, Rückfrage im selben Kommentar
+Freigabe Kommentar 64 47-13: Ja posten (2026-12-03 10:03, Claude-Code-Chat) Entscheid: ja

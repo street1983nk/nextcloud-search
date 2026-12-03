@@ -89,3 +89,9 @@ Wortgleich mit dem Entwurf oben (Owner "Ok" = Option a, mit Rückfrage, keine Te
 > ```
 >
 > Thanks again for the precise report and for pausing the indexing.
+
+## Gepostet
+
+- URL: https://github.com/street1983nk/nextcloud-search/issues/64#issuecomment-7374678014
+- Zeit: 2026-12-03 10:04 UTC, Freigabezeile "Freigabe Kommentar 64 47-13" unmittelbar davor in 47-FREIGABEN.md
+- Wortgleichheit belegt: gh api repos/.../issues/comments/7374678014 (.body) gegen die Postdatei verglichen, Ergebnis WORTGLEICH (Scratchpad comment64.md / comment64_posted.md)
