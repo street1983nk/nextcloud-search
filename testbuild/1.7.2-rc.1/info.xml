@@ -246,7 +246,7 @@ Support entreprise et modules payants : demande de devis à admin@infranode.dev]
 				so this exact tag has to exist in the registry before a release
 				is published, not after.
 			-->
-			<image-tag><sha></image-tag>
+			<image-tag>f40bb6d0614a6f6468b10291cee965751aa23f79</image-tag>
 		</docker-install>
 		<routes>
 			<!--
