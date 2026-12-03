@@ -41,6 +41,17 @@
 # jobs run exactly the path of plan 43-10. Each job prints one line
 # "proof inputs rc_version=... from_archive_run_id=..." before it starts.
 #
+# Since plan 47-12 the released base and the later store version are the
+# constants BASE_VERSION and STORE_VERSION below (1.7.1 and 1.7.2 for the
+# candidate 1.7.2-rc.1); the prose above still tells the story with the 1.6.x
+# numbers of plan 43-10. Two consequences of the new base: the reporter path
+# reads testbuild/<version>/info.xml instead of the flat
+# testbuild/findling_backend-<version>-info.xml of phase 43, and the 1.6.3
+# specific checks of A6 (migration 001603Date20261108000000, the per document
+# hint flag, the seeded scan row) are replaced by the assertion that matters
+# for this candidate: 1.7.2 carries no new PHP migration since 1.7.1
+# (E-47-12), so the set of findling rows in oc_migrations must not grow.
+#
 # Inputs arrive as environment variables and never as interpolated text
 # (Sec-L7 shape, T-43-32): RC_VERSION, RC_REF, ARCHIVE_RUN_ID, IMAGE_SHA,
 # FROM_RC_REF, FROM_ARCHIVE_RUN_ID, HARP_IMAGE, HARP_SHARED_KEY, GH_TOKEN.
@@ -49,9 +60,8 @@
 set -eo pipefail
 
 REPO='street1983nk/nextcloud-search'
-BASE_VERSION='1.6.2'
-STORE_VERSION='1.6.3'
-MIGRATION_163='001603Date20261108000000'
+BASE_VERSION='1.7.1'
+STORE_VERSION='1.7.2'
 # The DER sha256 of the companion signing key, the same value release.yml
 # checks (docs/certificates.md): a certificate that does not belong to our key
 # must not green a signature check.
@@ -186,9 +196,9 @@ wait_for_exapp_heartbeat() {
 }
 
 # ---------------------------------------------------------------------------
-# a6-swap: put the RELEASED companion 1.6.2 into the findling checkout before
-# setup-test-nc moves it to apps/findling. The instance then starts its life
-# at 1.6.2, which is the precondition of the whole upgrade proof.
+# a6-swap: put the RELEASED base companion (BASE_VERSION) into the findling
+# checkout before setup-test-nc moves it to apps/findling. The instance then
+# starts its life at the base, which is the precondition of the upgrade proof.
 # ---------------------------------------------------------------------------
 a6_swap() {
   require_env GH_TOKEN RUNNER_TEMP
@@ -299,16 +309,14 @@ a6_proof() {
     fail_a6 "the instance starts at '${installed}' and not at ${BASE_VERSION}, so this run proves nothing"
   fi
 
-  # One row in findling_scan_stats, seeded by SQL and not by a crawl: the
-  # crawl of this app is driven by the backend container, and this job
-  # registers none on purpose (A6 is about the companion alone). The 1.6.3
-  # migration reads "at least one row" as the update signal and never asks
-  # where the row came from, so a seeded row exercises exactly the branch an
-  # updated instance takes.
-  echo "seeding one scan row by SQL, because no backend container exists in this job to crawl one"
-  sqlite3 data/owncloud.db \
-    "INSERT INTO oc_findling_scan_stats (storage_id, files_seen, updated_at) VALUES (999001, 1, datetime('now'));"
-  sqlite3 data/owncloud.db "SELECT count(*) FROM oc_findling_scan_stats;"
+  # The findling rows of oc_migrations before anything is installed over the
+  # base: the candidate must not bring a new PHP migration (E-47-12), and that
+  # is proven below by comparing this list with the one after the upgrade.
+  local migrations_before
+  migrations_before=$(sqlite3 data/owncloud.db \
+    "SELECT version FROM oc_migrations WHERE app='findling' ORDER BY version;")
+  echo "findling migrations at ${BASE_VERSION}:"
+  printf '%s\n' "${migrations_before}"
 
   # The signed archives out of the release.yml dispatches named by the inputs,
   # each verified against the public certificate before anything is unpacked:
@@ -366,20 +374,17 @@ a6_proof() {
   fi
   install_companion rc "${RC_VERSION}"
 
-  local migrated
-  migrated=$(sqlite3 data/owncloud.db \
-    "SELECT count(*) FROM oc_migrations WHERE app='findling' AND version='${MIGRATION_163}';")
-  if [ "${migrated}" != "1" ]; then
-    fail_a6 "the migration ${MIGRATION_163} did not run (oc_migrations holds ${migrated} rows for it)"
+  # E-47-12: the candidate carries no new PHP migration since the base, so the
+  # upgrade must not have grown the findling rows of oc_migrations.
+  local migrations_after
+  migrations_after=$(sqlite3 data/owncloud.db \
+    "SELECT version FROM oc_migrations WHERE app='findling' ORDER BY version;")
+  if [ "${migrations_after}" != "${migrations_before}" ]; then
+    echo "findling migrations after the upgrade:"
+    printf '%s\n' "${migrations_after}"
+    fail_a6 "the upgrade changed the findling rows of oc_migrations, but ${STORE_VERSION} must not carry a new migration since ${BASE_VERSION} (E-47-12)"
   fi
-  echo "oc_migrations carries ${MIGRATION_163}"
-
-  local hint
-  hint=$(timeout 60 ./occ config:app:get findling coverage_per_document_hint)
-  if [ "${hint}" != "1" ]; then
-    fail_a6 "coverage_per_document_hint stands at '${hint}' and not at 1 although a scan row exists"
-  fi
-  echo "coverage_per_document_hint = 1"
+  echo "oc_migrations for findling unchanged by the upgrade (E-47-12: no new migration since ${BASE_VERSION})"
 
   # The comparison the server itself uses for "update available", found in the
   # server checkout of this very run instead of assumed, file and line to the
@@ -397,7 +402,7 @@ a6_proof() {
   compare_pair "${RC_VERSION}" "${BASE_VERSION}" fail_a6
 
   summary "A6: ok"
-  echo "A6 detail: ${BASE_VERSION} to ${from_version:+${from_version} to }${RC_VERSION} upgraded, migration ran, hint flag 1, server comparison reads ${STORE_VERSION} as newer than ${RC_VERSION}"
+  echo "A6 detail: ${BASE_VERSION} to ${from_version:+${from_version} to }${RC_VERSION} upgraded, no new migration (E-47-12), server comparison reads ${STORE_VERSION} as newer than ${RC_VERSION}"
 }
 
 # ---------------------------------------------------------------------------
@@ -483,9 +488,10 @@ CONF
 }
 
 # ---------------------------------------------------------------------------
-# a5-register: the HaRP daemon in AppAPI and the backend at the released
-# 1.6.2, registered from the info.xml of tag v1.6.2, which pulls the public
-# image :1.6.2 from ghcr.io. That is the state the reporter starts from.
+# a5-register: the HaRP daemon in AppAPI and the backend at the released base
+# version, registered from the info.xml of its tag, which pulls the public
+# image of that release from ghcr.io. That is the state the reporter starts
+# from.
 # ---------------------------------------------------------------------------
 a5_register() {
   require_env HARP_SHARED_KEY RUNNER_TEMP
@@ -539,8 +545,9 @@ UPDATE_FORCE='not needed'
 update_over_raw_url() {
   local ref="$1" version="$2" want_tag="$3"
   # The URL form the reporter uses, letter for letter, read once up front so a
-  # missing branch fails here with a sentence and not inside occ.
-  local url="https://raw.githubusercontent.com/${REPO}/${ref}/testbuild/findling_backend-${version}-info.xml"
+  # missing branch fails here with a sentence and not inside occ. Since plan
+  # 47-12 the testbuild file lives at testbuild/<version>/info.xml.
+  local url="https://raw.githubusercontent.com/${REPO}/${ref}/testbuild/${version}/info.xml"
   local file="${RUNNER_TEMP}/testbuild-info-${version}.xml" tb_version tb_tag
   echo "testbuild info.xml of the reporter path: ${url}"
   curl -fsSL "${url}" -o "${file}" \
@@ -645,8 +652,8 @@ a5_proof() {
   fi
   compare_pair "${STORE_VERSION}" "${RC_VERSION}" fail_a5
 
-  # A reporter who already runs an earlier candidate: 1.6.2 to that candidate
-  # first, over the raw URL of its own branch. Its image tag is read out of
+  # A reporter who already runs an earlier candidate: the base to that
+  # candidate first, over the raw URL of its own branch. Its image tag is read out of
   # its info.xml, the input IMAGE_SHA belongs to the candidate under proof.
   local from_force='not run'
   if [ -n "${from_version}" ]; then
@@ -659,24 +666,27 @@ a5_proof() {
   local rc_force="${UPDATE_FORCE}"
 
   # Step two, the question Pitfall 6 is about: a store shaped info.xml with
-  # version 1.6.3 on the SAME image is offered and applied as an update over
-  # the rc. The file is the info.xml of this checkout (version 1.6.3) with
-  # only the image-tag moved to the immutable sha.
+  # the STORE_VERSION on the SAME image is offered and applied as an update
+  # over the rc. The file is the info.xml of this checkout with the version
+  # moved to STORE_VERSION and the image-tag moved to the immutable sha; the
+  # checkout is allowed to still carry BASE_VERSION, because during a hotfix
+  # the version bump of main happens only at release time.
   local main_version
   main_version=$(read_xml_version findling-src/backend/appinfo/info.xml)
-  if [ "${main_version}" != "${STORE_VERSION}" ]; then
-    fail_a5 "the checkout carries version '${main_version}' and not ${STORE_VERSION}, so no store shaped file can be built"
+  if [ "${main_version}" != "${STORE_VERSION}" ] && [ "${main_version}" != "${BASE_VERSION}" ]; then
+    fail_a5 "the checkout carries version '${main_version}' and neither ${STORE_VERSION} nor ${BASE_VERSION}, so no store shaped file can be built"
   fi
-  sed "s|<image-tag>[^<]*</image-tag>|<image-tag>${IMAGE_SHA}</image-tag>|" \
-    findling-src/backend/appinfo/info.xml > "${RUNNER_TEMP}/info-163-test.xml"
+  sed -e "s|<version>${main_version}</version>|<version>${STORE_VERSION}</version>|" \
+      -e "s|<image-tag>[^<]*</image-tag>|<image-tag>${IMAGE_SHA}</image-tag>|" \
+    findling-src/backend/appinfo/info.xml > "${RUNNER_TEMP}/info-store-test.xml"
   echo "store shaped info.xml built in this run: version ${STORE_VERSION}, image-tag ${IMAGE_SHA}"
 
   local store_force='not needed'
-  if ! run_occ_update app_api:app:update findling_backend --info-xml "${RUNNER_TEMP}/info-163-test.xml" \
+  if ! run_occ_update app_api:app:update findling_backend --info-xml "${RUNNER_TEMP}/info-store-test.xml" \
     || ! backend_listed_at "${STORE_VERSION}"; then
     echo "the plain update did not land at ${STORE_VERSION}, repeating with --force-update"
     store_force='needed'
-    run_occ_update app_api:app:update findling_backend --info-xml "${RUNNER_TEMP}/info-163-test.xml" --force-update \
+    run_occ_update app_api:app:update findling_backend --info-xml "${RUNNER_TEMP}/info-store-test.xml" --force-update \
       || fail_a5 "the update to ${STORE_VERSION} went red even with --force-update"
     backend_listed_at "${STORE_VERSION}" \
       || fail_a5 "app_api:app:list does not show ${STORE_VERSION} even after --force-update"
