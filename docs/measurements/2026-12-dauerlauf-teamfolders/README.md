@@ -18,7 +18,7 @@ ungültig.
 | Was | Wert |
 |---|---|
 | Nextcloud | 34.0.3 (`nextcloud:34.0.3-apache`, SQLite), Docker Desktop, Compose-Projekt findling-ss64 |
-| groupfolders | aus dem Store (47-05: 22.0.7; die beim Lauf installierte Fassung wird hier nachgetragen) |
+| groupfolders | aus dem Store, beim Lauf installiert: 22.0.7 (wie 47-05) |
 | Ordner | T01 bis T10 im Root-Jail auf dem Storage des Datenverzeichnisses, K11 als Kontrolle mit eigenem Storage, je 3 Textdateien (33 gesamt), Aufbau und Wächter wie `scripts/ci/shared_storage_64.sh` |
 | Backend-Image | `ghcr.io/street1983nk/findling_backend:f40bb6d0614a6f6468b10291cee965751aa23f79` (Index-Digest sha256:e6bfa10004a85cd707aead04ef27a7eac709ac80f3a9c4ed0b0f059b60119035), manual-install wie beim Melder |
 | Companion | findling 1.7.2-rc.1 (Branch rc/1.7.2-rc.1, Kopf 7bf92413) |
@@ -82,6 +82,44 @@ eigener Befund (Issue), kein Grund, den Lauf zu schönen. Eine Rückmeldung des
 Melders aus 47-13 lag beim Schreiben dieses Kopfs noch nicht vor; trifft sie
 vor dem Lauf ein, wird sie hier nachgetragen.
 
+### Gemessen am 03.12.2026 (nachgetragen nach dem Lauf)
+
+Die Companion-Hälfte der Positivkontrolle kam aus dem App Store (signiertes
+Release 1.7.1, von `occ app:enable findling` installiert), das Backend als
+Container aus `ghcr.io/street1983nk/findling_backend:1.7.1`; also exakt der
+Stand des Melders. Drei Abgleichsrunden an 1.7.1 auf dieser Instanz, Runden 1
+und 2 fällig gemacht wie im Treiber (finished_at um 3 h gealtert), Runde 3 in
+natürlicher Kadenz 2 h später:
+
+| Runde | Zeit (UTC) | Rundenzeile | Poller |
+|---|---|---|---|
+| 1 | 03.12. 11:42:08 | missing=270 stale=0 | claimed=30 indexed=0 committed=30 (30 Lösch-Aufträge ausgeführt) |
+| 2 | 03.12. 11:43:11 | missing=0 stale=30 | claimed=30 indexed=30 (alle 30 neu extrahiert) |
+| 3 | 03.12. 13:43:13 | missing=270 stale=0 | claimed=30 indexed=0 committed=30 (erneut 30 Lösch-Aufträge) |
+
+Auswertung des Treibers (EXPECT=loop), wörtlich:
+
+```
+evaluate (EXPECT=loop):
+  delete jobs seen for living files of the shared storage: 30
+  tombstones seen on living files of the shared storage:   30
+  delete jobs seen for living files of K11:                0
+  tombstones seen on living files of K11:                  0
+  round 1: missing=270 indexed=0 (sums of the round and pass lines)
+  round 2: missing=0 indexed=30 (sums of the round and pass lines)
+evaluate: the defect of #64 is shown (30 delete jobs, 30 tombstones on living files)
+exit=0
+```
+
+Die Schleife ist also sichtbar (missing > 0 ohne echte Löschung, indexed hoch,
+30 Tombstones auf lebenden Dateien), auch in natürlicher Kadenz (Runde 3), und
+die Kontrolle K11 bleibt unberührt. RSS unter 1.7.1 über die letzten 2 h der
+Positivkontrolle (rohdaten/pc-rss-backend.csv): anon fiel von 175 MB (nach der
+Neuindexierung der Runde 2) auf 88 MB, max_anon 183 MB, keine OOM-Ereignisse.
+Das 12-Tage-Wachstum des Melders zeigt sich in diesem kurzen Fenster nicht;
+die Gegenprüfung trägt daher der Kandidatenlauf (T7, unten). Zahlen des
+Melders aus 47-13 lagen bis zum Laufende nicht vor.
+
 ## 7. Heilphase nach dem Wechsel 1.7.1 auf den Kandidaten
 
 Der Wechsel geschieht wie beim Melder: Companion-Update auf 1.7.2-rc.1 plus
@@ -101,6 +139,44 @@ Höchstdauer der Heilphase: 6 Stunden. Ist das Endkriterium dann nicht erreicht,
 endet der Lauf als Befund. Das 24-h-Messfenster (Abschnitt 4) beginnt erst mit
 dem Endkriterium der Heilphase; `--window-start` der Auswertung ist genau
 dieser Zeitpunkt.
+
+### Gemessen am 03.12.2026 (nachgetragen nach dem Lauf)
+
+Wechsel unmittelbar nach der natürlichen Lösch-Runde 3 der Positivkontrolle,
+also im beschädigten Zustand. Zählung um 13:43:55 UTC: Tombstones auf lebenden
+Dateien 30 (Diagnoseweg über alle 33 Testdateien und state.db stimmen
+überein), offene Fehl-Lösch-Aufträge in oc_findling_queue 0 (der Poller hatte
+sie bereits ausgeführt), Dateien mit failed(repeatedly_stuck) 0. `--heal-budget`
+also 30. Wechselweg wie beim Melder: Companion-Update auf 1.7.2-rc.1 (App-Ordner
+ersetzt, `occ upgrade`, keine neue Migration), Backend-Containerwechsel auf das
+Kandidaten-Image, Neuregistrierung über den manual-install-Weg. Beim Wechsel
+(Backend gestoppt) wurden die Abgleichs-Lesezeichen einmalig um 3 h gealtert,
+derselbe Mechanismus wie im Treiber, damit die Heilrunde nicht auf die Uhr
+wartet; danach lief alles in natürlicher Kadenz. Start des Kandidaten
+(Beginn der Heilphase): 13:44:54 UTC.
+
+| Runde | Zeit (UTC) | Rundenzeile | Poller |
+|---|---|---|---|
+| H-1 | 03.12. 13:44:57 | unchanged=151 stale=30 missing=0 checked=0 | claimed=30 indexed=30 (genau die 30 fälschlich Gelöschten, einmal) |
+| H-2 | 03.12. 15:44:58 | unchanged=181 stale=0 missing=0 checked=0 | keine Zeile (nichts beansprucht) |
+| H-3 | 03.12. 17:44:59 | unchanged=181 stale=0 missing=0 checked=0 | keine Zeile |
+
+`soak_digest.py --phase heal --heal-budget 30 --mounts 10
+--window-start 2026-12-03T17:45:00Z`, Ausgabe wörtlich:
+
+```
+H1 indexed budget: met (indexed=30, bound 30)
+H2 given_up: met (given_up=0, bound 0)
+H3 end criterion: met (two calm rounds (missing 0, stale 0, unchanged on every mount) reached: 2026-12-03T17:44:59Z)
+soak_digest: 3 of 3 thresholds met (docs/measurements/2026-12-dauerlauf-teamfolders/README.md)
+exit=0
+```
+
+Dauer der Heilphase: 13:44:54 bis 17:44:59 UTC, also 4 h 0 min (Höchstdauer
+6 h eingehalten). Das Endkriterium ist mit den Runden H-2 und H-3 erreicht;
+der Beginn des 24-h-Fensters und damit `--window-start` der Auswertung ist
+2026-12-03T17:45:00Z (die erste volle Sekunde nach der Runde H-3, damit die
+Heilspanne alle drei Heilrunden trägt und das Fenster keine davon).
 
 Warum Update einer betroffenen Instanz statt einer frischen Instanz aus einem
 Snapshot: es ist derselbe Weg wie beim Melder, Heilung und Ruhe sind getrennt
@@ -128,10 +204,116 @@ Begründung nachgetragen (Prüfung in 47-18 und 47-20).
 |---|---|---|
 | (noch keiner) | | |
 
-## 10. Ergebnis
+## Ergebnis
 
-Nach dem Lauf.
+24-h-Fenster: 2026-12-03 17:45:00 bis 2026-12-04 17:45:00 UTC, Sampler bis
+17:52:21 UTC. 12 Abgleichsrunden im Fenster, alle 2 h (19:45, 21:45, 23:45,
+01:45, 02:45, 04:45, 06:45, 08:46, 10:46, 12:46, 14:46, 16:46; die Runde
+02:45 kam 1 h nach 01:45, weil die W+8h-Änderung sie fällig machte). Kein
+Container-Neustart im ganzen Lauf (docker inspect: RestartCount 0, StartedAt
+unverändert seit 03.12. 13:44:55 bzw. 11:28:44; Wächterprotokoll leer).
 
-## 11. Bewertung
+`soak_digest.py <messordner> --phase window --window-start 2026-12-03T17:45:00Z
+--planned-deletes 1 --planned-indexed 4 --mounts 10 --change-rounds 5`,
+Ausgabe wörtlich (rohdaten/digest-47-15.txt):
 
-Nach dem Lauf.
+```
+T1 missing: met (missing=0 over 12 rounds, bound 1)
+T2 tombstones: met (growth=1 from 0, bound 1)
+T3 indexed: met (indexed=4, bound 4)
+T4 unchanged per mount: met (weakest round carries 14 mounts with unchanged>0, needs 10)
+T5 network RX per round: met (worst quiet round 0.9 MB, bound 5 MB)
+T6 write rate and state.db: met (rate=0.44 KB/s (bound 10), state.db +0.0 percent (bound 5))
+T7 RSS anon: met (growth=-24.5 percent (bound 5), hourly means strictly rising: no)
+T8 doc-keys checked: met (checked=0, bound 1)
+soak_digest: 8 of 8 thresholds met (docs/measurements/2026-12-dauerlauf-teamfolders/README.md)
+exit=0
+```
+
+### Schwellen im Einzelnen
+
+| Schwelle | Wert im Fenster | Urteil |
+|---|---|---|
+| T1 Lösch-Aufträge (missing) | 0 über 12 Runden (Schranke 1; die echte Löschung kam über den Ereignisweg, nicht als missing) | erfüllt |
+| T2 Tombstones | Zuwachs 1 (die geplante Löschung, fiel mit der Wiederherstellung wieder auf 0) | erfüllt |
+| T3 indexed | 4 (anlegen 1, ändern 1, wiederherstellen 1, verschieben 1; Schranke 4) | erfüllt |
+| T4 unchanged je Mount | schwächste Runde 14 Mounts mit unchanged > 0 (gefordert die 10 geteilten) | erfüllt |
+| T5 Netz-RX je Ruherunde | schlechteste Ruherunde 0,9 MB (Schranke 5 MB) | erfüllt |
+| T6 Schreibrate und state.db | 0,44 KB/s im Mittel; state.db konstant 139 264 B (+0,0 Prozent) | erfüllt |
+| T7 RSS (anon) | Ende 52 MB gegen 69 MB eine Stunde nach Fensterbeginn (-24,5 Prozent), Stundenmittel nicht steigend; max_anon 186 MB, keine OOM-Ereignisse | erfüllt |
+| T8 doc-keys (checked) | 0 (Schranke 1) | erfüllt |
+
+Heilphase (Abschnitt 7): H1 indexed 30 von Budget 30, H2 given_up 0, H3
+Endkriterium um 17:44:59 UTC erreicht, Dauer 4 h 0 min; 3 von 3 erfüllt
+(rohdaten/digest-heal-47-15.txt).
+
+Positivkontrolle neben Kandidat, dieselbe Instanz, dieselben 33 Dateien:
+
+| Größe | 1.7.1 (Positivkontrolle) | 1.7.2-Kandidat (24 h) |
+|---|---|---|
+| missing je fällige Runde | 270 | 0 |
+| Lösch-Aufträge auf lebende Dateien | 30 je Lösch-Runde | 0 |
+| Tombstones auf lebenden Dateien | 30 nach jeder Lösch-Runde | 0 |
+| indexed ohne echte Änderung | 30 je Folge-Runde | 0 |
+| Kontrolle K11 | 0 Lösch-Aufträge, 0 Tombstones | 0, 0 |
+
+### Protokoll der echten Änderungen (UTC)
+
+| Plan | Ausgeführt | Wirkung im Index |
+|---|---|---|
+| W+4h anlegen in T03 | 03.12. 22:31 (als probe-manual.txt, +49 min, siehe Vorkommnisse) | 1 indexed 22:31:14 |
+| W+8h ändern T05/doc-2.txt | 04.12. 02:21 (+37 min, siehe Vorkommnisse) | 1 indexed 02:23:06 |
+| W+12h löschen T04/doc-1.txt | 04.12. 05:45:00 (geplant) | Lösch-Auftrag ausgeführt 05:45:39, Tombstone 1, Treffer weg |
+| W+16h wiederherstellen T04/doc-1.txt | 04.12. 09:45 (geplant) | Runde 10:46 nahm die Datei als stale auf, 1 indexed 10:46:41, Tombstone fiel auf 0 |
+| W+20h verschieben T02/doc-1.txt nach T07 | 04.12. 13:44:51 (geplant, HTTP 201) | Datei-ID blieb, 1 indexed 13:46:30, kein Lösch-Auftrag |
+
+### Vorkommnisse (ohne Schwellenwirkung, vollständig dokumentiert)
+
+- Um die Zeitpunkte 21:45, 01:45, 05:45 und 09:45 UTC verlor der Messrechner
+  wiederholt die Antworten der WebDAV-Aufrufe des Änderungsplans (curl-Code
+  000 über bis zu 12 Minuten), während die Instanz selbst ungestört lief
+  (Runden und Ereigniszustellung pünktlich). Löschen und Wiederherstellen
+  kamen dabei serverseitig beim jeweils ersten Versuch an (belegt über
+  Papierkorb-Zeitstempel d1796363100 = 05:45:00 und PROPFIND), nur die
+  Antworten gingen verloren. Das Anlegen wurde um 22:31 (anderer Dateiname
+  probe-manual.txt), das Ändern um 02:21 nachgeholt; es entstand keine
+  doppelte Änderung (T03/doc-4.txt existiert nicht, nur eine
+  Papierkorb-Instanz, Rundenzeilen seen 181/182 konsistent). Das Budget von
+  4 geplanten indexed blieb unverändert und wurde exakt getroffen.
+- Host-Standby von 07:10:21 bis 08:16:32 UTC (66 min Lücke in allen Reihen;
+  ausgefallene Messpunkte sind fehlende Zeilen, nie Nullen). Kein
+  Container-Neustart dadurch (RestartCount 0), die Runden liefen danach im
+  2-h-Takt weiter (06:45, 08:46). Für den Rest des Laufs hielt ein
+  Wachhalte-Prozess (SetThreadExecutionState, keine Systemeinstellung) das
+  System wach. Das Fenster blieb bei 24 h Wanduhrzeit.
+- Freier Host-Speicher: Minimum im Lauf 2 318 568 KiB (2,21 GiB), die
+  Abbruchwache bei 2 GiB griff nie; 1 565 Netz-/IO-Proben, 24
+  Tombstone-Zählungen im Fenster, 1 601 RSS-Proben.
+
+## Bewertung
+
+Die Messlatte des Kopfs ist vollständig getroffen: die Positivkontrolle an
+1.7.1 zeigt die Schleife von #64 auf dieser Instanz in drei Runden (auch in
+natürlicher Kadenz), der Kandidat heilt die 30 Fehl-Löschungen in genau einer
+gedrosselten Runde (H1 exakt am Budget) und bleibt danach 24 Stunden ruhig:
+alle 8 Fensterschwellen erfüllt, echte Änderungen wirken korrekt und
+vollständig (anlegen, ändern, löschen, wiederherstellen, verschieben), kein
+RSS-Wachstum (T7 negativ), keine Schreiblast im Ruhezustand. Das vom Melder
+berichtete 12-Tage-RSS-Wachstum unter 1.7.1 ist im 24-h-Maßstab unter dem
+Kandidaten nicht vorhanden; eine längere Vergleichsreihe beim Melder bleibt
+der Rückmeldung in #64 überlassen. MESS-11 ist damit belegt; der Store-Weg
+hängt an der noch ausstehenden Ende-Freigabe des Owners (E-47-08) und den
+Folgeplänen.
+
+## Gültigkeit
+
+Gemessen wurde der Kandidat aus 47-TESTBUILD.md: Backend-Image
+`ghcr.io/street1983nk/findling_backend:f40bb6d0614a6f6468b10291cee965751aa23f79`
+(Index-Digest sha256:e6bfa10004a85cd707aead04ef27a7eac709ac80f3a9c4ed0b0f059b60119035),
+Companion 1.7.2-rc.1 vom rc-Branch-Kopf 7bf92413; Positivkontrolle am
+Store-Release 1.7.1. Es gilt die Regel aus Abschnitt 9: jede spätere Änderung
+unter backend/src/findling/{worker,store,nc}, im Poller, unter php/lib oder an
+den Abhängigkeiten erfordert einen neuen Lauf; reine Doku-, Test-, Versions-
+und CI-Änderungen werden in der Tabelle in Abschnitt 9 mit Begründung
+nachgetragen. Zwischen dem Commit des eingefrorenen Kopfs und diesem Ergebnis
+gab es keine Code-Änderung am Kandidaten.

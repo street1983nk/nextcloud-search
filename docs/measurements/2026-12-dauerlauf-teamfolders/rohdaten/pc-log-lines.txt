@@ -1,0 +1,4 @@
+2026-12-03T11:43:11.174719618Z INFO:findling.worker.reconcile:reconcile round walked, mounts=14 slices=14 seen=181 stale=30 missing=0 given_up=0
+2026-12-03T11:43:28.725625065Z INFO:findling.worker.poller:pass finished, claimed=30 indexed=30 skipped=0 failed=0 unchanged=0 handed_ocr=0 handed_embed=0 requeued=0 embedded=0 committed=30 slots=1 throttled=0
+2026-12-03T13:43:13.202185445Z INFO:findling.worker.reconcile:reconcile round walked, mounts=14 slices=14 seen=181 stale=0 missing=270 given_up=0
+2026-12-03T13:43:16.962932646Z INFO:findling.worker.poller:pass finished, claimed=30 indexed=0 skipped=0 failed=0 unchanged=0 handed_ocr=0 handed_embed=0 requeued=0 embedded=0 committed=30 slots=1 throttled=0

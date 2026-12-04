@@ -1,0 +1,5 @@
+start=2026-12-03T13:45:10Z
+backend=findling-ss64-backend
+interval=60 rss_interval=60 tomb_interval=3600 duration=144000
+end=2026-12-04T17:52:21Z
+samples_net_io=1565 samples_tombstones=29

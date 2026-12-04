@@ -1,0 +1,40 @@
+2026-12-03T17:46:58Z change plan armed, window start 2026-12-03T17:45:00Z
+2026-12-03T21:45:00Z W+4h create T03/doc-4.txt code=000000
+2026-12-03T22:31:04Z W+4h create carried out manually as T03/probe-manual.txt (code=201) after the 21:45:00Z connection failure; doc-4.txt is NOT created, the budget of 4 planned indexed stays
+2026-12-04T01:45:00Z W+8h modify T05/doc-2.txt attempt=1 code=000, retry in 30 s
+2026-12-04T01:45:30Z W+8h modify T05/doc-2.txt attempt=2 code=000, retry in 30 s
+2026-12-04T01:46:00Z W+8h modify T05/doc-2.txt attempt=3 code=000, retry in 30 s
+2026-12-04T01:46:30Z W+8h modify T05/doc-2.txt attempt=4 code=000, retry in 30 s
+2026-12-04T01:47:00Z W+8h modify T05/doc-2.txt attempt=5 code=000, retry in 30 s
+2026-12-04T01:47:31Z W+8h modify T05/doc-2.txt FAILED after 5 attempts
+2026-12-04T02:21:10Z W+8h modify T05/doc-2.txt carried out manually code=204 (+37 min, after the HH:45 connection window)
+2026-12-04T05:45:00Z W+12h delete T04/doc-1.txt attempt=1 code=000, retry in 60 s
+2026-12-04T05:46:01Z W+12h delete T04/doc-1.txt attempt=2 code=000, retry in 60 s
+2026-12-04T05:47:01Z W+12h delete T04/doc-1.txt attempt=3 code=000, retry in 60 s
+2026-12-04T05:48:01Z W+12h delete T04/doc-1.txt attempt=4 code=000, retry in 60 s
+2026-12-04T05:49:02Z W+12h delete T04/doc-1.txt attempt=5 code=000, retry in 60 s
+2026-12-04T05:50:02Z W+12h delete T04/doc-1.txt attempt=6 code=000, retry in 60 s
+2026-12-04T05:51:02Z W+12h delete T04/doc-1.txt attempt=7 code=000, retry in 60 s
+2026-12-04T05:52:03Z W+12h delete T04/doc-1.txt attempt=8 code=000, retry in 60 s
+2026-12-04T05:53:03Z W+12h delete T04/doc-1.txt attempt=9 code=000, retry in 60 s
+2026-12-04T05:54:03Z W+12h delete T04/doc-1.txt attempt=10 code=000, retry in 60 s
+2026-12-04T05:55:04Z W+12h delete T04/doc-1.txt attempt=11 code=000, retry in 60 s
+2026-12-04T05:56:04Z W+12h delete T04/doc-1.txt attempt=12 code=000, retry in 60 s
+2026-12-04T05:57:04Z W+12h delete T04/doc-1.txt FAILED after 12 attempts
+2026-12-04T08:18:54Z host standby 07:10:21-08:16:32 UTC, 66 min gap in every series, no container restart; keepawake armed
+2026-12-04T09:45:01Z W+16h restore T04/doc-1.txt attempt=1 code=000, retry in 60 s
+2026-12-04T09:46:01Z W+16h restore T04/doc-1.txt attempt=2 code=000, retry in 60 s
+2026-12-04T09:47:02Z W+16h restore T04/doc-1.txt attempt=3 code=000, retry in 60 s
+2026-12-04T09:48:02Z W+16h restore T04/doc-1.txt attempt=4 code=000, retry in 60 s
+2026-12-04T09:49:02Z W+16h restore T04/doc-1.txt attempt=5 code=000, retry in 60 s
+2026-12-04T09:50:03Z W+16h restore T04/doc-1.txt attempt=6 code=000, retry in 60 s
+2026-12-04T09:51:03Z W+16h restore T04/doc-1.txt attempt=7 code=000, retry in 60 s
+2026-12-04T09:52:03Z W+16h restore T04/doc-1.txt attempt=8 code=000, retry in 60 s
+2026-12-04T09:53:04Z W+16h restore T04/doc-1.txt attempt=9 code=000, retry in 60 s
+2026-12-04T09:54:04Z W+16h restore T04/doc-1.txt attempt=10 code=000, retry in 60 s
+2026-12-04T09:55:05Z W+16h restore T04/doc-1.txt attempt=11 code=000, retry in 60 s
+2026-12-04T09:56:05Z W+16h restore T04/doc-1.txt attempt=12 code=000, retry in 60 s
+2026-12-04T09:57:05Z W+16h restore T04/doc-1.txt FAILED after 12 attempts
+2026-12-04T10:10:53Z W+16h restore of T04/doc-1.txt happened server-side at the first 09:45 attempt (file back, trash empty); the curl answers were lost like at W+12h
+2026-12-04T10:11:25Z changes3 stopped; the W+20h move runs from a fresh shell with retries
+2026-12-04T13:44:51Z W+20h move T02/doc-1.txt to T07/doc-1-from-t02.txt code=201 attempt=1

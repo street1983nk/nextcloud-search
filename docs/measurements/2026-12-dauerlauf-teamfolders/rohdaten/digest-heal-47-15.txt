@@ -1,0 +1,5 @@
+H1 indexed budget: met (indexed=30, bound 30)
+H2 given_up: met (given_up=0, bound 0)
+H3 end criterion: met (two calm rounds (missing 0, stale 0, unchanged on every mount) reached: 2026-12-03T17:44:59Z)
+soak_digest: 3 of 3 thresholds met (docs/measurements/2026-12-dauerlauf-teamfolders/README.md)
+exit=0

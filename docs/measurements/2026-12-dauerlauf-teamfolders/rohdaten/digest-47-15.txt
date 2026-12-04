@@ -1,0 +1,10 @@
+T1 missing: met (missing=0 over 12 rounds, bound 1)
+T2 tombstones: met (growth=1 from 0, bound 1)
+T3 indexed: met (indexed=4, bound 4)
+T4 unchanged per mount: met (weakest round carries 14 mounts with unchanged>0, needs 10)
+T5 network RX per round: met (worst quiet round 0.9 MB, bound 5 MB)
+T6 write rate and state.db: met (rate=0.44 KB/s (bound 10), state.db +0.0 percent (bound 5))
+T7 RSS anon: met (growth=-24.5 percent (bound 5), hourly means strictly rising: no)
+T8 doc-keys checked: met (checked=0, bound 1)
+soak_digest: 8 of 8 thresholds met (docs/measurements/2026-12-dauerlauf-teamfolders/README.md)
+exit=0
