@@ -20,7 +20,7 @@
 
 ### Messung (MESS)
 
-- [ ] **MESS-11**: Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders auf einem Storage (Groupfolders) belegt: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends stabil ohne Wachstum über den Lauf; Messbericht unter docs/measurements/
+- [x] **MESS-11**: Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders auf einem Storage (Groupfolders) belegt: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends stabil ohne Wachstum über den Lauf; Messbericht unter docs/measurements/
 
 ### Release (REL)
 
@@ -47,7 +47,7 @@
 | IDX-14 | Phase 47 | Pending |
 | IDX-15 | Phase 47 | Pending |
 | PRUEF-07 | Phase 47 | Pending |
-| MESS-11 | Phase 47 | Pending |
+| MESS-11 | Phase 47 | Complete |
 | REL-09 | Phase 47 | Pending |
 
 **Coverage:** 7/7 Anforderungen der Phase 47 zugeordnet, keine ohne Phase, keine doppelt

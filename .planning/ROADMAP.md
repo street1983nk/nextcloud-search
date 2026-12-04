@@ -185,23 +185,23 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 47-11-PLAN.md: Audit, Push, CI rot an v1.7.1 und grün am Kandidaten
+- [x] 47-11-PLAN.md: Audit, Push, CI rot an v1.7.1 und grün am Kandidaten
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
-- [ ] 47-12-PLAN.md: Testbuild 1.7.2-rc.1 mit rc-version-proof
+- [x] 47-12-PLAN.md: Testbuild 1.7.2-rc.1 mit rc-version-proof
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
-- [ ] 47-13-PLAN.md: Kommentar mit Testbuild in #64 (E-47-06, E-47-07)
+- [x] 47-13-PLAN.md: Kommentar mit Testbuild in #64 (E-47-06, E-47-07)
 
 **Wave 10** *(blocked on Wave 9 completion)*
 
-- [ ] 47-14-PLAN.md: Lokal grün am Kandidaten, Messwerkzeug, Schwellen vor dem Lauf
+- [x] 47-14-PLAN.md: Lokal grün am Kandidaten, Messwerkzeug, Schwellen vor dem Lauf
 
 **Wave 11** *(blocked on Wave 10 completion)*
 
-- [ ] 47-15-PLAN.md: Positivkontrolle 1.7.1 und 24-h-Dauerlauf lokal, Messbericht
+- [x] 47-15-PLAN.md: Positivkontrolle 1.7.1 und 24-h-Dauerlauf lokal, Messbericht
 
 **Wave 12** *(blocked on Wave 11 completion)*
 

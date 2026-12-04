@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: Rückschnitt 47 (E-47-12 bis E-47-14) umgesetzt, lokal, nicht gepusht; nächster Plan 47-11
-last_updated: "2026-12-02T16:30:00.000Z"
-last_activity: 2026-12-02 -- Rückschnitt 47 auf den Kern (ScanStats je Mount, _is_done_for_now und Zyklusmarke zurückgenommen, V-RS-01 behoben)
+stopped_at: 47-15 fertig (MESS-11 belegt, alle Schwellen erfüllt), lokal, nicht gepusht; nächster Plan 47-16
+last_updated: "2026-12-04T19:20:00.000Z"
+last_activity: 2026-12-04 -- 24-h-Dauerlauf 47-15 abgeschlossen (8 of 8 Fensterschwellen met, Heilphase 3 of 3, Ende-Freigabe des Owners liegt vor)
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 12
-  percent: 0
+  completed_plans: 15
+  percent: 65
 ---
 
 # Project State
@@ -26,10 +26,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-11 (nächster, Audit neu am Kopf nach dem Rückschnitt), 47-01 bis 47-10 fertig; 47-03/47-03b zurückgenommen (E-47-12)
+Plan: 47-16 (nächster, Melder-Tor und Bump 1.7.2), 47-01 bis 47-15 fertig; 47-03/47-03b zurückgenommen (E-47-12)
 Status: Ready to execute
-Last activity: 2026-12-02 -- Rückschnitt 47 umgesetzt (47-RUECKSCHNITT-SUMMARY.md), Umfang eingefroren (E-47-14)
-Progress: [█████░░░░░] 48%
+Last activity: 2026-12-04 -- 47-15 abgeschlossen: Positivkontrolle 1.7.1 zeigt die Schleife, Kandidat heilt in 4 h und hält alle 8 Schwellen über 24 h (MESS-11, 47-15-SUMMARY.md); Ende-Freigabe des Owners 19:06
+Progress: [██████▌░░░] 65%
 
 ## Performance Metrics
 
@@ -124,6 +124,7 @@ Progress: [█████░░░░░] 48%
 - v1.9: 47-03 in ca. 75 min (2 Tasks, 12 Dateien), Docker 10:34 bis 11:04 UTC seriell (phpunit, psalm, php-cs-fixer)
 - v1.9: 47-04 in ca. 25 min (2 Tasks plus ein Nachtrag, 5 Dateien), Docker 11:50 bis 11:52 UTC seriell (workflow gate, shellcheck, php -l)
 - v1.9: 47-05 in ca. 30 min (3 Tasks, 3 Dateien), Docker 11:57 bis 12:22 UTC seriell (lokale Nextcloud 34.0.3, groupfolders 22.0.7, beide Hälften v1.7.1)
+- v1.9: 47-15 in ca. 30,5 h (4 Tasks, 17 Dateien), Docker 03.12. 11:21 bis 04.12. 17:53 UTC seriell (Positivkontrolle 1.7.1, Heilphase 4 h, 24-h-Fenster)
 - v1.9: 47-06 in ca. 55 min (2 Tasks, 2 Dateien), kein Docker
 - v1.9: 47-07 in ca. 55 min (2 Tasks, 5 Dateien), kein Docker
 - v1.9: 47-08 in ca. 75 min (4 Tasks inkl. Zusatz Ordnergrenze, 6 Dateien), kein Docker, ein Checkpoint (Owner-Entscheid Catchup-Digest)
@@ -154,6 +155,7 @@ Progress: [█████░░░░░] 48%
 - 47-09 (02.12.2026, 226d8033, b1ae7db3, 96f506d6): Prüfliste IDX-15 am Kandidaten neu erhoben (47-PRUEFLISTE.md, 31 Zeilen: 23 der Recherche, 7 neu, Abweichung IDX-13), keine kritische oder mittlere Stelle offen. Gate backend/tests/test_storage_key_audit.py über repo.py (AST, alle String-Literale), schema.sql und php/lib mit Fingerabdruck (owner, rooted), Positivliste mit Verweis auf die Prüfliste, Selbsttests, Gegenprobe an v1.7.1 rot (14 Meldungen). docs/reconcile.md (deutsch) Abschnitt Lesezeichen je Mount, Wurzelfilter, doc-keys, E-47-11 blocked=, checked=, reconcile_cycle_begun_at, reoffer_stuck_1_7_2. IDX-15 offen bis 47-11/47-23. Lokal, nicht gepusht.
 - 47-10 (02.12.2026, 1ee14483, 1ade055c, e297b15b, f7391129): scripts/ci/upgrade_64_from_1_7_1.sh (install aus Release-Assets v1.7.1 mit integrity:check-app und Image-Digest, layout EXPECT=loop, sow gezählt 6 Tombstones/3 stuck beidseitig/6 offene Lösch-Aufträge/2 attempts 1290/hängende Zeile 283449, update mit Version001702 und reconcile_mounts, heal mit oberer Grenze und QUIET_MAX 5, recount gegen oc_filecache, settle EXPECT=fixed, judge). Job upgrade-from-1-7-1 (stable33, stable35), Eingabe upgrade_to (v1.7.1 = Positivkontrolle rot). upgrade_from_release_assets.sh mit Tag-Parameter und RELEASE_BACKEND=extract, deploy-harp ruft unverändert. deploy-harp 14c (Version001702, oc_findling_scan_mounts), Kommentar seed_probe. Gate 34 passed, 27 Fehlzustände rot, Kopie ohne obere Grenze erkannt. Lokaler Image-Probelauf entfiel (Speicher nach Pull unter 4 GiB). Echter Lauf in 47-11. Lokal, nicht gepusht.
 - Rückschnitt 47 (02.12.2026, Owner-Entscheide E-47-12 bis E-47-14, e8605433 bis 2c341579, Sicherung backup/47-vor-rueckschnitt auf ed6d884c): ScanStats je Mount (47-03, 47-03b) per Revert zurück auf 1.7.1 (php/ gleich v1.7.1, deploy-harp 14c entfernt), Prüfliste #13 bewusst offen mit Issue; _is_done_for_now und Zyklusmarke reconcile_cycle_begun_at raus, Zyklus wie 1.7.1 (V-47-11-01 behoben, Stundenprobe am echten Code gleich v1.7.1); V-RS-01 behoben (_close_reoffer prüft started_at >= since); Upgrade-Skript ohne recount, Heilung ohne Halt (HEAL_QUIET_MAX 100000), Drosselung per Python-Test; Issue-Entwürfe in 47-ISSUES-SPAETER.md. Produktcode seit v1.7.1 +613/-45 (vorher +1265/-165). Umfang eingefroren: neue Befunde nur als Issue, außer Rückschritt gegenüber 1.7.1 oder Security
+- 47-15 (03./04.12.2026, 320bc320, 05d151e7, 195b6ed6): MESS-11 belegt. Positivkontrolle am Store-Release 1.7.1 (Image :1.7.1) auf frischer lokaler Instanz (NC 34.0.3, groupfolders 22.0.7, 10 Team Folders im Root-Jail auf Storage 1, K11 Kontrolle): Schleife in 3 Runden (missing=270, 30 Lösch-Aufträge, 30 Tombstones auf lebenden Dateien; Runde 3 in natürlicher 2-h-Kadenz), K11 0/0. Wechsel im beschädigten Zustand (30 Tombstones, Budget 30) auf den Kandidaten (Image f40bb6d0..., Companion 1.7.2-rc.1 über den Melder-Weg): Heilphase 4 h 0 min, H1 indexed=30/30, H2 0, H3 um 17:44:59Z. 24-h-Fenster 17:45Z bis 17:45Z, 12 Runden, soak_digest 8 of 8 met exit=0 (missing 0, Tombstone-Zuwachs 1 = geplante Löschung, indexed 4 = Budget, 0,9 MB je Ruherunde, 0,44 KB/s, state.db +0,0 Prozent, RSS -24,5 Prozent, checked 0); echte Änderungen anlegen/ändern/löschen/wiederherstellen/verschieben korrekt, Datei-ID beim Verschieben erhalten. Vorkommnisse dokumentiert (HH:45-Antwortverluste des Messrechners, Host-Standby 66 min, keine Schwellenwirkung, kein Container-Neustart). Bericht docs/measurements/2026-12-dauerlauf-teamfolders/ mit Rohdaten. Start- und Ende-Freigabe als eigene Zeilen. Lokal, nicht gepusht.
 
 ### Decisions (Roadmap v1.7)
 
