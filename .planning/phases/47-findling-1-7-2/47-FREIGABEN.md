@@ -50,3 +50,4 @@ Freigabe Kommentar 64 47-13: Ja posten (2026-12-03 10:03, Claude-Code-Chat) Ents
 Entscheid Schwellen 47-14: Ok go (2026-12-03 11:16, Claude-Code-Chat; Empfehlung Option a, Schwellen wie im Bericht-Kopf) Entscheid: a, unverändert übernommen
 Entscheid Startfenster 47-14: Ok go (2026-12-03 11:16, Claude-Code-Chat; Sofortstart empfohlen, Maschine rund 30 bis 36 h fuer andere Docker-Arbeit gesperrt) Entscheid: Start jetzt
 Freigabe Start 24-h-Dauerlauf 47-15: Ok go (2026-12-03 11:17, Claude-Code-Chat; Entscheide Schwellen a und Start jetzt unmittelbar davor) Entscheid: ja
+Freigabe Ende 24-h-Dauerlauf 47-15: "Ja, Freigabe erteilt" (2026-12-04 19:06, Claude-Code-Session) Entscheid: ja
