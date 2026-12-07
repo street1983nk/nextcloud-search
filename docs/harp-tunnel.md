@@ -78,6 +78,14 @@ done
   row, at most 6 times per hour and at least 60 seconds apart.
 - Never a fall back to a weaker mode: without readable files frpc keeps its
   current configuration.
+- At startup the backend looks for `client.crt`, `client.key` and `ca.crt` for up
+  to 15 seconds before it configures the tunnel without a client certificate,
+  because HaRP may still be placing the files on the very first start (issue
+  #61). A missing `/certs/frp` directory and `FINDLING_HARP_PLAINTEXT=1` are not
+  delayed at all. When the files show up during that look, the log says
+  `became readable after Ns, HaRP was still placing them`; when the 15 seconds
+  run out, the existing not-readable line stands, and that is the sign of a real
+  permission problem rather than a race.
 - An instance with `FINDLING_HARP_PLAINTEXT=1` that later receives certificates
   switches to mutual TLS with the frpc restart the watcher makes for the new
   files. That is a step up and harmless.
@@ -91,4 +99,8 @@ done
   without re-register and without container restart. Green in deploy-harp runs
   40712263940 and 40717960907 (2026-10-28), one leg with session shutdown only
   and no x509 line, healed 5 to 17 seconds after the copy.
-- Watcher logic: `backend/tests/test_harp_connect_supervisor.py`.
+- Watcher logic: `backend/tests/test_harp_connect_supervisor.py`, including the
+  startup wait of issue #61: certificates that appear 1.5 seconds late reach
+  mutual TLS with one frpc start, the same timing with the bound at 0 lands in
+  the fallback, a missing directory and `FINDLING_HARP_PLAINTEXT=1` are not
+  delayed, and an exhausted wait keeps the existing fallback wording.
