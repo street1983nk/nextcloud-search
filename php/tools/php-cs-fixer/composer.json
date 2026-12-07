@@ -12,7 +12,7 @@
 	"require-dev": {
 		"kubawerlos/php-cs-fixer-custom-fixers": "v3.37.5",
 		"nextcloud/coding-standard": "v1.5.0",
-		"php-cs-fixer/shim": "v3.95.30"
+		"php-cs-fixer/shim": "v3.95.32"
 	},
 	"config": {
 		"platform": {
