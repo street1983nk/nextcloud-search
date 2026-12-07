@@ -116,6 +116,10 @@ check_port APP_PORT "${APP_PORT}"
 #   FINDLING_HARP_REMEDY_REPEAT_SECONDS    interval after the last of those, >= 1
 #   FINDLING_HARP_SUSPECT_AFTER_ERRORS     failed logins in a row without a
 #                                          success that count like an x509, >= 1
+#   FINDLING_HARP_CERT_WAIT_SECONDS        how long the startup path looks for
+#                                          the client certificates before it
+#                                          takes the fallback, 0 means do not
+#                                          look again
 FRPC_BIN="${FINDLING_FRPC_BIN:-/usr/local/bin/frpc}"
 POLL_SECONDS="${FINDLING_HARP_CERT_POLL_SECONDS:-10}"
 MIN_GAP="${FINDLING_HARP_RESTART_MIN_GAP_SECONDS:-60}"
@@ -125,6 +129,10 @@ REMEDY_SCHEDULE="${FINDLING_HARP_REMEDY_SCHEDULE:-0,300,900,3600}"
 REMEDY_REPEAT="${FINDLING_HARP_REMEDY_REPEAT_SECONDS:-3600}"
 # Six failed logins are about two minutes at the 20 s backoff of frpc.
 SUSPECT_AFTER="${FINDLING_HARP_SUSPECT_AFTER_ERRORS:-6}"
+# Fifteen seconds: the race of issue #61 is over in well under a second, while a
+# real permission problem costs the admin this delay once per start. The fallback
+# is a genuinely weaker transport, so looking twice is cheap.
+CERT_WAIT_SECONDS="${FINDLING_HARP_CERT_WAIT_SECONDS:-15}"
 
 # Same shape as check_port: a value that is not a whole number would break the
 # arithmetic below in a way that reads like a bug in this file. Nine digits keep
@@ -152,12 +160,14 @@ check_count FINDLING_HARP_RESTART_CAP "${CAP}" 0
 check_count FINDLING_HARP_CAP_WINDOW_SECONDS "${CAP_WINDOW}" 1
 check_count FINDLING_HARP_REMEDY_REPEAT_SECONDS "${REMEDY_REPEAT}" 1
 check_count FINDLING_HARP_SUSPECT_AFTER_ERRORS "${SUSPECT_AFTER}" 1
+check_count FINDLING_HARP_CERT_WAIT_SECONDS "${CERT_WAIT_SECONDS}" 0
 POLL_SECONDS=$((10#${POLL_SECONDS}))
 MIN_GAP=$((10#${MIN_GAP}))
 CAP=$((10#${CAP}))
 CAP_WINDOW=$((10#${CAP_WINDOW}))
 REMEDY_REPEAT=$((10#${REMEDY_REPEAT}))
 SUSPECT_AFTER=$((10#${SUSPECT_AFTER}))
+CERT_WAIT_SECONDS=$((10#${CERT_WAIT_SECONDS}))
 
 bad_schedule() {
 	echo "harp_connect: FINDLING_HARP_REMEDY_SCHEDULE is '${REMEDY_SCHEDULE}', which is not a list of whole seconds in ascending order" >&2
@@ -207,6 +217,41 @@ cannot_create() {
 #      decision by the admin, and it says so in the log every single start.
 certs_readable() {
 	[ -r "${CERT_DIR}/client.crt" ] && [ -r "${CERT_DIR}/client.key" ] && [ -r "${CERT_DIR}/ca.crt" ]
+}
+
+# Issue #61 (TrueNAS with HaRP): on the very first container start /certs/frp is
+# already there while HaRP is still placing client.crt, client.key and ca.crt, so
+# a single read picks up an incomplete set and the first choose_mode configures
+# the weaker mode over files that are readable a moment later. This looks again,
+# in steps of a second, up to a named bound, and only then lets choose_mode take
+# the fallback.
+#
+# This wait restarts nothing and covers only the window before the first frpc
+# start; the supervisor loop covers everything that changes after it. So there is
+# one mechanism per window and not two for the same job.
+wait_for_certs() {
+	local waited=0
+	if certs_readable; then
+		return 0
+	fi
+	# An explicit plaintext decision keeps its precedence, and a deployment
+	# without certificates at all is no reason to make anybody sit through a
+	# delay.
+	if [ "${FINDLING_HARP_PLAINTEXT:-0}" = "1" ] || ((CERT_WAIT_SECONDS == 0)) || [ ! -d "${CERT_DIR}" ]; then
+		return 0
+	fi
+	while ((waited < CERT_WAIT_SECONDS)); do
+		sleep 1
+		waited=$((waited + 1))
+		if certs_readable; then
+			echo "harp_connect: client.crt, client.key and ca.crt in ${CERT_DIR} became readable after ${waited}s, HaRP was still placing them"
+			return 0
+		fi
+	done
+	# The bound ran out. Nothing is printed here: choose_mode prints the existing
+	# not-readable line and the fallback line, so a visible delay in front of
+	# that pair is the sign of a real permission problem rather than a race.
+	return 0
 }
 
 choose_mode() {
@@ -372,6 +417,10 @@ on_x509() {
 
 restart_frpc() {
 	local fp=$1
+	# Never wait_for_certs here: this runs inside the loop that reads frpc's
+	# output on fd 3, so a wait would delay frpc's lines and the TERM of a
+	# docker stop, and it would gain nothing because the loop sees the files on
+	# its next poll anyway.
 	choose_mode
 	# Never down: only a configuration in mutual TLS replaces the running one.
 	if [ "${TLS_MODE}" != "mtls" ]; then
@@ -439,6 +488,10 @@ if ! mkdir -p "${RUN_DIR}" 2>/dev/null; then
 	cannot_create
 	exit "${EXIT_CANTCREAT}"
 fi
+# Before the fingerprint, not after it: a fingerprint of the incomplete set next
+# to a configuration in mutual TLS would read like a change on the first poll of
+# the loop and buy a restart for nothing.
+wait_for_certs
 running_fp=$(fingerprint)
 choose_mode
 running_mode=${TLS_MODE}
