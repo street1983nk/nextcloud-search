@@ -28,7 +28,8 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 Phase: 47 (Findling 1.7.2), in Ausführung
 Plan: 47-16 (nächster, Melder-Tor und Bump 1.7.2), 47-01 bis 47-15 fertig; 47-03/47-03b zurückgenommen (E-47-12)
 Status: Ready to execute
-Last activity: 2026-12-04 -- 47-15 abgeschlossen: Positivkontrolle 1.7.1 zeigt die Schleife, Kandidat heilt in 4 h und hält alle 8 Schwellen über 24 h (MESS-11, 47-15-SUMMARY.md); Ende-Freigabe des Owners 19:06
+Last activity: 2026-12-07 -- Quick 261207-1rk: harp_connect wartet beim Start begrenzt auf die Client-Zertifikate (Issue #61), Gegenprobe rot/gruen im Linux-Container, Branch fix/261207-harp-cert-race, nicht gepusht
+Vorher: 2026-12-04 -- 47-15 abgeschlossen: Positivkontrolle 1.7.1 zeigt die Schleife, Kandidat heilt in 4 h und hält alle 8 Schwellen über 24 h (MESS-11, 47-15-SUMMARY.md); Ende-Freigabe des Owners 19:06
 Progress: [██████▌░░░] 65%
 
 ## Performance Metrics

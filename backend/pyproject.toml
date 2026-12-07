@@ -130,11 +130,20 @@ module-root = "src"
 [tool.uv]
 constraint-dependencies = ["starlette>=1.0.1"]
 # filelock comes in through nc-py-api and huggingface-hub; nc-py-api 0.30.3 caps
-# it at <4 while the ReadWriteLock advisories (CVE-2026-112907/112913/112940) are
-# fixed only in 4.2.1. Neither dependency touches ReadWriteLock, they use the
-# classic FileLock/Timeout API that 4.x keeps, so the cap is overridden until
-# nc-py-api lifts it upstream.
-override-dependencies = ["filelock>=4.2.1"]
+# it at <4, so the floor is overridden until it lifts the cap upstream. The 4.x
+# API keeps the classic FileLock/Timeout surface both dependencies use.
+# Two advisory waves set this floor. The first (CVE-2026-112907/112913/112940,
+# ReadWriteLock only) is fixed in 4.2.1. The second, 30 advisories in the range
+# CVE-2026-144333 to CVE-2026-144405, is fixed in 4.3.0 and does NOT stay inside
+# ReadWriteLock: CVE-2026-144405 hits UnixFileLock, the lock FileLock itself
+# selects where fcntl exists, where a second local account may remove the lock
+# file under a sticky directory such as /tmp so that two processes hold one
+# exclusive lock; others hit the strict soft locks (chmod of an unrelated
+# directory, overlap after a foreign sentinel is removed, delayed acquires).
+# They all need a second local account with write access to the lock directory,
+# which an ExApp container does not hand out, but the floor is lifted rather
+# than argued away.
+override-dependencies = ["filelock>=4.3.0"]
 
 [tool.ruff]
 line-length = 120

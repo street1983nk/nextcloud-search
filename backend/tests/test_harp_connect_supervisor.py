@@ -42,6 +42,7 @@ FIRST_RESTART = "(restart 1 of at most"
 CAP_LINE = "restart cap reached"
 CONNECTED = "harp_connect: the tunnel is connected again"
 MISSING = "missing or not readable"
+APPEARED = "became readable after"
 NOT_WHOLE = "which is not a whole number"
 
 pytestmark = [
@@ -309,6 +310,13 @@ def test_a_poll_interval_of_zero_is_a_configuration_error(tmp_path: Path) -> Non
     assert watcher.starts() == 0
 
 
+def test_a_certificate_wait_that_is_not_a_number_is_a_configuration_error(tmp_path: Path) -> None:
+    code, watcher = _run_to_exit(tmp_path, FINDLING_HARP_CERT_WAIT_SECONDS="x")
+    assert code == 78
+    assert watcher.count(NOT_WHOLE) == 1
+    assert watcher.starts() == 0
+
+
 def test_a_remedy_schedule_with_a_word_in_it_is_a_configuration_error(tmp_path: Path) -> None:
     code, watcher = _run_to_exit(tmp_path, FINDLING_HARP_REMEDY_SCHEDULE="0,x")
     assert code == 78
@@ -492,6 +500,86 @@ def test_a_healed_tunnel_is_reported_once(tmp_path: Path) -> None:
         assert _until(lambda: watcher.count(CONNECTED) >= 1, 10), watcher.output()
         time.sleep(3)
         assert watcher.count(CONNECTED) == 1
+
+
+# The bounded wait for the certificates at startup (issue #61)
+#
+# In all of these cases the three files are simply absent while they are meant
+# to be unreadable, never mode 000: the gates job of python.yml may run as root,
+# where a file with mode 000 is still readable, so a chmod based case would pass
+# for the wrong reason.
+
+
+def test_certificates_that_appear_during_the_startup_wait_reach_mutual_tls(tmp_path: Path) -> None:
+    # The race of issue #61 (FlattusBlastus, TrueNAS): the directory is there on
+    # the very first start, HaRP places the three files a moment later.
+    (tmp_path / "certs").mkdir()
+    with _watch(tmp_path, "quiet", FINDLING_HARP_CERT_WAIT_SECONDS="6") as watcher:
+        time.sleep(1.5)
+        _write_certs(watcher.cert_dir, "NEW")
+        assert _until(lambda: watcher.starts() >= 1, 10), watcher.output()
+        config = watcher.config()
+        assert "transport.tls.certFile" in config
+        assert "transport.tls.keyFile" in config
+        assert "transport.tls.trustedCaFile" in config
+        assert watcher.count(APPEARED) == 1, watcher.output()
+        # The wait did it, not the supervisor loop: one frpc start, no restart.
+        time.sleep(2)
+        assert watcher.starts() == 1
+        assert watcher.count(RESTART) == 0
+        assert watcher.count("without a client certificate") == 0
+
+
+def test_without_the_startup_wait_the_same_timing_lands_in_the_fallback(tmp_path: Path) -> None:
+    # Negative control for the case above: today's behaviour, kept reachable
+    # through the bound of 0, so the counter proof above discriminates and does
+    # not pass for some timing reason of its own.
+    (tmp_path / "certs").mkdir()
+    with _watch(tmp_path, "quiet", FINDLING_HARP_CERT_WAIT_SECONDS="0") as watcher:
+        assert _until(lambda: watcher.starts() >= 1, 10), watcher.output()
+        assert "certFile" not in watcher.config()
+        time.sleep(1.5)
+        _write_certs(watcher.cert_dir, "NEW")
+        time.sleep(1.5)
+        assert watcher.count("is not readable by uid") >= 1
+        assert watcher.count("without a client certificate") >= 1
+        assert watcher.count(APPEARED) == 0
+
+
+def test_a_missing_certificate_directory_never_waits(tmp_path: Path) -> None:
+    with _watch(tmp_path, "quiet", FINDLING_HARP_CERT_WAIT_SECONDS="30") as watcher:
+        began = time.monotonic()
+        assert _until(lambda: watcher.starts() >= 1, 20), watcher.output()
+        assert time.monotonic() - began < 5, watcher.output()
+        assert watcher.count(f"no {watcher.cert_dir} directory") >= 1
+        assert watcher.count(APPEARED) == 0
+
+
+def test_plaintext_never_waits(tmp_path: Path) -> None:
+    (tmp_path / "certs").mkdir()
+    with _watch(
+        tmp_path,
+        "quiet",
+        FINDLING_HARP_PLAINTEXT="1",
+        FINDLING_HARP_CERT_WAIT_SECONDS="30",
+    ) as watcher:
+        began = time.monotonic()
+        assert _until(lambda: watcher.starts() >= 1, 20), watcher.output()
+        assert time.monotonic() - began < 5, watcher.output()
+        assert "transport.tls.enable = false" in watcher.config()
+        assert watcher.count("UNENCRYPTED") >= 1
+        assert watcher.count(APPEARED) == 0
+
+
+def test_an_exhausted_startup_wait_keeps_the_existing_fallback_wording(tmp_path: Path) -> None:
+    (tmp_path / "certs").mkdir()
+    with _watch(tmp_path, "quiet", FINDLING_HARP_CERT_WAIT_SECONDS="2") as watcher:
+        assert _until(lambda: watcher.starts() >= 1, 20), watcher.output()
+        exists_but = f"{watcher.cert_dir} exists but client.crt, client.key or ca.crt is not readable by uid"
+        assert watcher.count(exists_but) == 1, watcher.output()
+        fallback = "harp_connect: configuring the tunnel with TLS but without a client certificate"
+        assert watcher.count(fallback) == 1, watcher.output()
+        assert watcher.count(APPEARED) == 0
 
 
 # Taking over new files under /certs/frp
