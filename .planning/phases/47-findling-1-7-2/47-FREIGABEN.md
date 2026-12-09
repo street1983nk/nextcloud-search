@@ -59,3 +59,6 @@ Freigabe Changelog 47-17: "Wie vorgelegt" (2026-12-09, Claude-Code-Session; Entw
 Entscheid Tag-Datum 47-17: "2026-12-10" (2026-12-09, Claude-Code-Session; Überschrift [1.7.2] in allen drei Changelogs trägt dieses Datum) Entscheid: 2026-12-10
 Freigabe README 47-17: "Beide Sätze nachziehen" (2026-12-09, Claude-Code-Session; Faktencheck fand keine falsche Aussage, READMEs bleiben unverändert, die zwei optionalen Doku-Lücken werden geschlossen) Entscheid: ja
 Freigabe Push 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Push, sieben Commits vorgelegt, B11 geprüft, Audit-Nachtrag ohne offenen Befund) Entscheid: ja
+Freigabe Dispatch shared-storage-64 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Dispatch, expect=fixed am Kopf 4010cbe0, weil der Push den Workflow wegen seines paths-Filters nicht ausgelöst hat) Entscheid: ja
+Freigabe Rerun 48368177688 47-18: "Nur den roten Job erneut" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Rerun, nur Job 148532782674 upgrade-from-1-7-1 stable33, Ursache SQLite-Sperre im Aufbau der Positivkontrolle am Code von 1.7.1) Entscheid: ja
+Freigabe Dispatch coverage-e2e 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Dispatch, am Kopf 4010cbe0, sieben Matrix-Jobs) Entscheid: ja

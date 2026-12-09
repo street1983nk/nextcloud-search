@@ -165,7 +165,7 @@ Task 5 coverage-e2e (Freigabe "Go" 2026-12-03 02:41 UTC, Zeile in 47-FREIGABEN.m
 
 Abweichung zur Abnahme: `git diff --stat c319ac70 18632d39 -- . ':!.planning'` ist NICHT leer (5 Dateien), aber ausschließlich Testaufbau und Tests (.github/actions/setup-test-nc, .github/workflows/shared-storage-64.yml, scripts/ci/*, backend/tests/test_shared_storage_steps.py) aus den owner-freigegebenen Fix-Pushes nach dem Audit; mit zusätzlichem Ausschluss von .github, scripts/ci und backend/tests ist der Diff leer, der Produktcode am ci_head ist mit dem audited_head byte-gleich.
 
-ci_head: 18632d39463b10dcf1627c0a38a8d52fb9da817b
+ci_head_47_11: 18632d39463b10dcf1627c0a38a8d52fb9da817b (historisch, CI 47-11)
 status_47_11: passed
 
 ## Nachtrag 47-18
@@ -314,5 +314,146 @@ Kein offener Befund. Zwei bewusst getragene Punkte, beide LOW und keiner im Rele
 das Restrisiko des Eigentümerkennworts (oben begründet, in `docs/formats.md` benannt) und
 das ExApp-Geheimnis im curl-Aufrufvektor des lokalen Messskripts.
 
+
+### CI 47-18
+
+Push 2026-12-09 17:24 UTC, origin/main `15985740` bis `4010cbe0` (Freigabezeile
+`Freigabe Push 47-18`, Protokoll `S/a18-push.txt`). B11 vor dem Push geprüft:
+`git rev-list HEAD..origin/main` leer. Neun Workflows ausgelöst, **alle grün**:
+
+| Workflow | Lauf-ID | Ergebnis |
+|---|---|---|
+| PHP and store metadata gates | 48360956801 | success, 9 Jobs (diesmal ausgelöst, weil der Diff `php/` berührt) |
+| Python gates | 48360957477 | success, volle Suite 7668 bestanden, 256 übersprungen, 12 min 42 s |
+| HaRP deploy | 48360956872 | success, vier Matrix-Jobs (stable33/8.2, stable34/8.2 amd64 und arm64, stable35/8.3) |
+| Integration | 48360957697 | success, zehn Jobs inklusive `team-folder-acl` und `reconcile-and-dach` |
+| Resilience | 48360956979 | success (`kill-resume`, `disk-full`; `measurements` übersprungen) |
+| Multi-arch image | 48360956986 | success, Abbild als `:dev` und `:4010cbe0` mit amd64 und arm64 |
+| Security scans | 48360956893 | success |
+| OpenSSF Scorecard | 48360956865 | success |
+| Workflow security lint | 48360956862 | success |
+
+Logbelege wörtlich.
+
+Update-Probe im Prozess ab v1.7.1 (`php.yml`, Job "Store update in one process
+(issue 51)", Protokoll `S/a18-php-update-proof.log`):
+
+```
+UPDATE-PROOF ok findling 1.7.0 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.0 kept
+UPDATE-PROOF ok findling 1.7.1 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.1 kept
+update proof: control 1 reproduced, control 2 skipped (patch step), every candidate run passed
+```
+
+Damit ist E-47-12 in CI belegt: keine PHP-Migration zwischen 1.7.1 und 1.7.2.
+Control 2 übersprungen ist der vorgesehene Weg und keine Lücke: das Skript
+überspringt sie, wenn der neueste FROM_TAG und der Kandidat Major und Minor
+teilen, weil ein Patch-Schritt die aufgezeichnete Containerversion behalten
+darf (`update_in_process_proof.sh`, Kopf und Zeile 174). Alle neun
+Startversionen von v1.3.2 bis v1.7.1 sind durchgelaufen.
+
+HaRP-Store-Upgrade (`deploy-harp.yml`, stable34, Protokoll
+`S/a18-harp-stable34.log`): die Schritte "Store upgrade 0" bis "Store upgrade 7"
+heben eine Installation aus den Release-Assets von v1.5.0 auf diesen Kopf.
+`COMPANION_VERSION: 1.7.2`, danach `the seed is kept: recheck_1_5_0 read done 0s
+and every word found exactly its file 3s after the end of Store upgrade 4`,
+`.container.docs = 297` und `.container.indexed = 297` unverändert, alle
+Versionsmarken (`schemaVersion`, `indexVersion`, `analyzerVersion`,
+`wordlistHash`, `tantivyVersion`) unbewegt, `no reindex banner:
+backend.reindexRequired is false`. Die frische Store-Installation steht im
+selben Job als "Store install 0" bis "Store install 7", Schlusspunkt "a search
+finds content without anybody configuring anything".
+
+shared-storage-64 am 1.7.2-Kopf, Dispatch `workflow_dispatch` mit
+`expect=fixed` (Freigabezeile `Freigabe Dispatch shared-storage-64 47-18`;
+der Push selbst löst den Workflow nicht aus, weil sein paths-Filter nur
+`backend/src/findling/worker/**`, `backend/src/findling/store/**`, `php/lib/**`
+und die Treiberskripte nennt und der Versionsschnitt keinen dieser Pfade
+berührt). Lauf **48368177688** am Kopf `4010cbe0`, vier Jobs:
+
+| Job | Versuch 1 | Versuch 2 |
+|---|---|---|
+| shared-storage-64 (stable33) | success | |
+| shared-storage-64 (stable35) | success | |
+| upgrade-from-1-7-1 (stable35) | success | |
+| upgrade-from-1-7-1 (stable33) | failure (exit 11) | success |
+
+Der Kandidat, beide Matrix-Einträge, wörtlich gleich:
+
+```
+evaluate: no delete job and no tombstone for a living file, 11 mounts with unchanged > 0 in round 2, nothing indexed in round 2
+realchange: T04/1 deleted: tombstone set, no hit, no other living file touched
+realchange: T02/1 moved to T07, file id kept
+```
+
+Die Heilung beim Update, beide Matrix-Einträge, wörtlich gleich: an v1.7.1
+zeigt die Positivkontrolle den Defekt (`delete jobs seen for living files of the
+shared storage: 30`, `tombstones ...: 30`, K11 je 0, `phases 'setup guard upload
+reconcile evaluate' passed with EXPECT=loop`), nach dem Upgrade auf den
+Kandidaten:
+
+```
+heal: indexed 15 (bound 15), found 33 of 33, failed 0, given up in rounds 0, calm rows extracted again 0 of 18, quiet gate lines 0, walked rounds 1, second offer mark done
+heal: every assurance holds
+  delete jobs seen for living files of the shared storage: 0
+  tombstones seen on living files of the shared storage:   0
+```
+
+coverage-e2e am 1.7.2-Kopf, Dispatch nach Freigabezeile
+`Freigabe Dispatch coverage-e2e 47-18`. Lauf **48425783335** am Kopf
+`4010cbe0`, **alle sieben Matrix-Jobs success**: gate-crawl (wrapped),
+gate-queue (wrapped und native), v1.6.2 (native, Positivkontrolle 2),
+upgrade (native), upgrade-rc1 (native), upgrade-rc1-cf (native). Die Zahl
+stimmt in jeder Variante mit der ohne Findling-Code berechneten Wahrheit
+überein, wortgleich aus dem Log zum Beispiel:
+
+```
+compare phase A numerator: expected 33, shown 33, equal
+compare phase A denominator: expected 65, shown 65, equal
+compare B1 denominator unchanged: expected 40, shown 40, equal
+```
+
+#### Der rote Job des ersten Versuchs, Ursache
+
+`upgrade-from-1-7-1 (stable33)`, Versuch 1, Job 148532782674, exit 11,
+Protokolle `S/a18-ss64-stable33-failed.log` und `-full.log`. Abbruch in der
+**Aufbauphase der Positivkontrolle**, also am ausgelieferten v1.7.1 und vor der
+ersten Zeile Kandidatencode, mit `the crawl did not end after 30 worker runs`.
+Im ganzen Fenster von 30 Minuten stehen genau zwei Ausführungen des
+`StorageCrawlJob` im Nextcloud-Log, beide an derselben Sperre gescheitert:
+
+```
+18:00:00  Findling: a crawl slice met a database error and will be tried again
+          SQLSTATE[HY000]: General error: 5 database is locked (Doctrine LockWaitTimeoutException)
+18:16:35  Findling: could not advance the crawl   (dieselbe Sperre)
+```
+
+Das passt zum Wartebudget des Treibers: `shared_storage_64.sh` zählt 30 Aufrufe
+von `background-job:worker --stop_after 60` (Zeilen 320 bis 326), der Job hat
+aber sein eigenes Intervall und kommt in einer halben Stunde nur etwa zweimal
+dran. Fallen diese zwei Ausführungen auf die SQLite-Sperre, die aus dem
+Nebeneinander von Crawl und Poller auf einer Datei entsteht, ist das Budget
+verbraucht, ohne dass der Crawl je gelaufen ist. Auf stable35 ging die erste
+Ausführung durch (`upload: 33 of 33 files indexed`). Die zwei Zeilen
+`ExApp with appId findling_backend not found` um 17:59:43 liegen zwei Sekunden
+vor `findling_backend ... [enabled]` und sind das Startfenster, nicht die
+Ursache.
+
+Bewertung: **kein Befund gegen den Kandidaten.** Der Rerun nur dieses Jobs
+(Freigabezeile `Freigabe Rerun 48368177688 47-18`) lief grün durch, mit
+`upload: catch-up of 1.5 done before the first test file` und
+`upload: 33 of 33 files indexed`; derselbe Job war am 02.12. (46964435525) und
+am 03.12. (47014896710) auf allen vier Einträgen grün. Festgehalten als
+Nachbesserung für einen späteren Milestone, nicht für diesen Hotfix: das
+Wartebudget sollte in Job-Ausführungen statt in Aufrufen zählen und die Sperre
+abwarten.
+
 audited_head: a0fce0753790d7b016dacc430fda0b598b556cae
+ci_head: 4010cbe07743ade7c91631e120915922c64eaf63
 status_47_17: passed
+status_47_18: passed
+
+Abnahme der Kopf-Regel: `git diff --stat a0fce075 4010cbe0 -- . ':!.planning'`
+ist leer, audited_head und ci_head sind also codegleich; die zwei Commits
+dazwischen und danach (`4010cbe0` Freigabezeile, `99d35e3b` Berichtigung der
+php-Aufzählung) berühren nur `.planning`. `git diff --stat 4010cbe0 HEAD --
+. ':!.planning'` ist ebenfalls leer.
