@@ -188,6 +188,18 @@ verschiedene Teilmengen, misst die Zahl die Abdeckung der
 Repräsentanten-Einbindung, also des Mitglieds mit den meisten gesehenen
 Dateien.
 
+Eine dritte bekannte Grenze betrifft mehrere Team Folders auf einem gemeinsamen Speicher,
+wie groupfolders sie ab Fassung 21 im Root-Jail anlegt. Die Zählzeile liegt je
+Storage (`findling_scan_stats`, Primärschlüssel `storage_id`), nicht je
+Mount-Wurzel. Teilen mehrere Team Folders einen Storage, trägt diese Zeile
+deshalb die Zahlen des Mounts, der zuletzt fertig gezählt wurde, und nicht die
+Summe aller Mounts darauf: der Nenner fällt zu klein aus. Der Index selbst ist
+davon nicht betroffen, es wird kein Dokument gelöscht und nichts läuft im
+Kreis, nur die Zahl auf der Seite stimmt nicht. Das ist der Stand von 1.7.1 und
+bleibt in 1.7.2 so (Owner-Entscheid E-47-12, der Hotfix bleibt klein). Der
+Abgleich dagegen arbeitet seit 1.7.2 je Mount-Wurzel, weshalb die Dateien
+solcher Ordner vollständig im Index bleiben (Issue #64).
+
 ### Wenn der Zähler über dem Nenner steht
 
 Zwischen einer Änderung und der nächsten Nachzählung liegt ein Zeitfenster

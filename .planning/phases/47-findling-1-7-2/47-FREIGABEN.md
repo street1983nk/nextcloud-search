@@ -57,3 +57,4 @@ Freigabe Version 47-16: "Ja" (2026-12-09, Claude-Code-Session; Diff der drei Ver
 Freigabe Storetext 47-16: "Ja" (2026-12-09, Claude-Code-Session; nur die sechs Doku-Links blob/v1.7.1 nach blob/v1.7.2, sonst byte-gleich zu v1.7.1) Entscheid: ja
 Freigabe Changelog 47-17: "Wie vorgelegt" (2026-12-09, Claude-Code-Session; Entwurf in drei Sprachen vorgelegt, je vier Punkte, zwei zu #64 und zwei zum PDF-Fix) Entscheid: ja
 Entscheid Tag-Datum 47-17: "2026-12-10" (2026-12-09, Claude-Code-Session; Überschrift [1.7.2] in allen drei Changelogs trägt dieses Datum) Entscheid: 2026-12-10
+Freigabe README 47-17: "Beide Sätze nachziehen" (2026-12-09, Claude-Code-Session; Faktencheck fand keine falsche Aussage, READMEs bleiben unverändert, die zwei optionalen Doku-Lücken werden geschlossen) Entscheid: ja

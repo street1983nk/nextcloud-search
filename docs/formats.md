@@ -75,6 +75,28 @@ The measurements behind every value (2026-10-11, medians of three runs) are in `
 
 The PowerPoint format before 2007 has no reader in 1.5. A `.ppt` file is outside the allowlist and ends as `skipped(mime_not_allowed)`; an old PowerPoint file under a `.pptx` name stays `skipped(legacy_format)` as in 1.4.
 
+## PDF with a password
+
+A PDF can carry two kinds of password, and only one of them locks the file. A
+user password locks it: without that word no viewer shows a page, and Findling
+judges the file `skipped(encrypted)`. An owner password alone locks nothing a
+reader notices. It carries permission flags such as no-copy or no-print, the
+user password is empty, and every viewer opens the file without a question.
+
+Until 1.7.1 both ended as `skipped(encrypted)`, so the text of the second kind
+was missing from the search for no reason. From 1.7.2 a file of the second
+kind takes the ordinary road, text layer, scan share and OCR queue included,
+with RC4 and with AES alike; a file that really needs a user password keeps the
+verdict `skipped(encrypted)` (#67).
+
+A file of the second kind that an earlier version already recorded keeps its
+old verdict after the update, because nothing queues an unchanged file again.
+`occ findling:index --restart` brings it into the index; it reads every
+document of the instance again, so it takes as long as the first index.
+
+Findling never writes to the file and never takes a password off it. It asks
+the PDF engine with an empty password, which is what every viewer does.
+
 ## Type filter
 
 The six type groups know the new extensions: `eml` under `text`, `doc` and `dot` under `documents`, `xls` and `xlt` under `spreadsheets`, `heic` and `heif` under `images`. `zip` stands in no group (D-31-05): a ZIP file has no document type of its own, whatever its members are, so it appears only when no group is chosen, and choosing all six groups finds slightly less than choosing none. The table and the other limits of the filter are in `docs/search-filters.md`.
