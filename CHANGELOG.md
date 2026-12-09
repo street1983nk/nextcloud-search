@@ -6,10 +6,15 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
-## [1.7.2] - 2026-12-09
+## [1.7.2] - 2026-12-10
 
 ### Fixed
 
+- Several team folders on the same storage are each indexed on their own and
+  stay searchable: the comparison run of one folder no longer takes the files
+  of another out of the index (#64).
+- An instance that ran into that loop heals itself after the update: files
+  taken out by mistake are indexed again, once per file.
 - A PDF that carries only an owner password, a permission lock that every
   viewer opens without asking, is indexed with its text instead of being
   skipped as encrypted, with RC4 and with AES alike. A PDF that needs a user
@@ -451,6 +456,7 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
   and every result permission checked by Nextcloud. The patch releases 1.0.1
   to 1.0.3 of the same days carried store metadata and packaging fixes.
 
+[1.7.2]: https://github.com/street1983nk/nextcloud-search/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/street1983nk/nextcloud-search/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/street1983nk/nextcloud-search/compare/v1.6.5...v1.7.0
 [1.6.5]: https://github.com/street1983nk/nextcloud-search/compare/v1.6.4...v1.6.5

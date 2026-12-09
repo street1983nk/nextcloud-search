@@ -55,3 +55,5 @@ Freigabe Push main (Doku 47-13 bis 47-15): "Ja, pushen" (2026-12-04 19:16, Claud
 Entscheid Melder-Tor 47-16: "Go" (2026-12-09, Claude-Code-Session; Melder hverlin hat auf den Testbuild-Kommentar vom 03.12. bis 09.12. nicht geantwortet, sechs Tage, letzte Aeusserung 29.11. vor dem Testbuild; beide Wege vorgelegt) Entscheid: Owner-Freigabe
 Freigabe Version 47-16: "Ja" (2026-12-09, Claude-Code-Session; Diff der drei Versionsstellen und FROM_TAGS vorgelegt) Entscheid: ja
 Freigabe Storetext 47-16: "Ja" (2026-12-09, Claude-Code-Session; nur die sechs Doku-Links blob/v1.7.1 nach blob/v1.7.2, sonst byte-gleich zu v1.7.1) Entscheid: ja
+Freigabe Changelog 47-17: "Wie vorgelegt" (2026-12-09, Claude-Code-Session; Entwurf in drei Sprachen vorgelegt, je vier Punkte, zwei zu #64 und zwei zum PDF-Fix) Entscheid: ja
+Entscheid Tag-Datum 47-17: "2026-12-10" (2026-12-09, Claude-Code-Session; Überschrift [1.7.2] in allen drei Changelogs trägt dieses Datum) Entscheid: 2026-12-10

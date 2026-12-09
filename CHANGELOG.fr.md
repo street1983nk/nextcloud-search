@@ -8,6 +8,25 @@ dans [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-10
+
+### Corrigé
+
+- Plusieurs Team Folders sur le même stockage sont indexés chacun pour soi et
+  restent cherchables : la comparaison d'un dossier ne retire plus de l'index
+  les fichiers d'un autre (#64).
+- Une instance prise dans cette boucle se répare d'elle-même après la mise à
+  jour : les fichiers retirés par erreur sont réindexés, une fois par fichier.
+- Un PDF qui ne porte qu'un mot de passe propriétaire, un verrou de
+  permissions que tout lecteur ouvre sans question, est indexé avec son texte
+  au lieu d'être ignoré comme chiffré, en RC4 comme en AES. Un PDF qui demande
+  un mot de passe utilisateur pour s'ouvrir reste ignoré comme chiffré.
+- Les PDF de ce genre déjà enregistrés par une version antérieure gardent
+  après la mise à jour le verdict ignoré (chiffré), car un fichier inchangé
+  n'est pas remis en file. `occ findling:index --restart` les fait entrer dans
+  l'index ; la commande relit chaque document de l'instance et prend donc
+  autant de temps que la première indexation.
+
 ## [1.7.1] - 2026-11-28
 
 ### Corrigé

@@ -7,6 +7,26 @@ Deutsche Fassung ab 1.6.3; ältere Einträge stehen in [CHANGELOG.md](CHANGELOG.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-10
+
+### Behoben
+
+- Mehrere Team Folders auf demselben Speicher werden jeder für sich indexiert
+  und bleiben durchsuchbar: der Abgleich eines Ordners nimmt die Dateien eines
+  anderen nicht mehr aus dem Index (#64).
+- Eine Instanz, die in diese Schleife geraten ist, heilt sich nach dem Update
+  selbst: fälschlich entfernte Dateien werden wieder indexiert, jede Datei
+  einmal.
+- Ein PDF, das nur ein Eigentümerkennwort trägt, eine Rechtesperre, die jeder
+  Betrachter ohne Nachfrage öffnet, wird mit seinem Text indexiert statt als
+  verschlüsselt übersprungen, bei RC4 wie bei AES. Ein PDF, das zum Öffnen ein
+  Benutzerkennwort braucht, bleibt als verschlüsselt übersprungen.
+- Solche PDFs, die eine frühere Fassung schon erfasst hat, behalten nach dem
+  Update das Urteil übersprungen (verschlüsselt), weil eine unveränderte Datei
+  nicht erneut in die Warteschlange kommt. `occ findling:index --restart` holt
+  sie in den Index; der Lauf liest jedes Dokument der Instanz neu und dauert
+  so lange wie der erste Index.
+
 ## [1.7.1] - 2026-11-28
 
 ### Behoben
