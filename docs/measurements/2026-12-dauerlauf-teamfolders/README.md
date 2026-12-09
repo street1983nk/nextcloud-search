@@ -202,7 +202,14 @@ Begründung nachgetragen (Prüfung in 47-18 und 47-20).
 
 | Commit | Art | Begründung, warum kein neuer Lauf |
 |---|---|---|
-| (noch keiner) | | |
+| `e393e565` | Abhängigkeit: filelock 4.2.4 auf 4.3.3, Override-Boden `>=4.2.1` auf `>=4.3.0` | **Ausnahme, vom Owner am 09.12.2026 entschieden.** Nach der Regel oben fordert eine Änderung an Abhängigkeiten einen neuen Lauf. Statt des Laufs wurde die Reichweite belegt: `backend/src/findling/` importiert filelock an keiner Stelle (Suche über das ganze Paket, null Treffer), und zur Laufzeit hängen nur `huggingface-hub` und `nc-py-api` daran (geprüft über den `dependencies`-Abschnitt in `backend/uv.lock`, nicht über Namensnähe). Bei huggingface-hub sichert es den Modell-Download und dessen Cache, also den Startweg und nicht den Ruhezustand, den dieser Bericht misst. Keine der acht Schwellen (fehlende Dateien, Tombstones, indexed, unchanged je Mount, Netz, Schreibrate, RSS, doc-keys) führt über eine Sperrdatei. Anlass der Hebung war die Advisory-Welle CVE-2026-144333 bis -144405. |
+| `e393e565` | Container-Start: `backend/docker/harp_connect.sh`, 53 Zeilen dazu | Wartet beim Start auf die Client-Zertifikate, statt auf einen Tunnel ohne Clientzertifikat zurückzufallen. Läuft genau einmal vor dem Start der Anwendung und berührt keinen Pfad, den eine Abgleichsrunde nimmt. Die Datei liegt in keiner der beiden Listen der Regel; hier nachgetragen, weil sie Laufzeitverhalten des Containers ist und nicht Doku, Test oder CI. |
+| `bce93f6d` | Produktcode: `backend/src/findling/extract/pdf.py`, +37/-7 | Issue #67, PR #75: ein PDF, das **nur** ein Eigentümerkennwort trägt, wird mit seinem Text indexiert statt als verschlüsselt übersprungen. Die Änderung ist eng geschnitten: ein PDF, das zum Öffnen ein Benutzerkennwort braucht, bleibt übersprungen. Im Integrationskorpus behalten die beiden vorhandenen verschlüsselten Dateien (`07-password-protected.pdf`, `38-aes256-verschluesselt.pdf`) ihr Urteil `skipped(encrypted)`; beim Review des PR wurde gemessen, dass sich über dieselben sieben Prüfzellen genau zwei bewegen, nämlich die beiden neu hinzugefügten Eigentümer-Dateien. Der Korpus dieses Dauerlaufs enthält keine Datei mit ausschließlich Eigentümerkennwort, also bleibt die Schwelle T3 (`indexed=4`) unberührt. `extract/` steht in keiner der beiden Listen der Regel; hier nachgetragen, weil es Produktcode ist. |
+
+Nicht aufgeführt sind Änderungen, welche die Regel ausdrücklich freistellt: `.planning/`,
+`docs/`, `.github/`, `backend/tests/`, `php/tests/`, die Werkzeugstände unter `php/tools/`
+sowie die Mess- und Bauskripte unter `scripts/`. `worker/`, `store/`, `nc/`, der Poller und
+`php/lib/` sind seit dem gemessenen Kandidaten unberührt (geprüft mit `git diff --stat`).
 
 ## Ergebnis
 

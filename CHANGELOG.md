@@ -6,6 +6,8 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-09
+
 ### Fixed
 
 - A PDF that carries only an owner password, a permission lock that every

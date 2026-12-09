@@ -95,3 +95,13 @@ Wortgleich mit dem Entwurf oben (Owner "Ok" = Option a, mit Rückfrage, keine Te
 - URL: https://github.com/street1983nk/nextcloud-search/issues/64#issuecomment-7374678014
 - Zeit: 2026-12-03 10:04 UTC, Freigabezeile "Freigabe Kommentar 64 47-13" unmittelbar davor in 47-FREIGABEN.md
 - Wortgleichheit belegt: gh api repos/.../issues/comments/7374678014 (.body) gegen die Postdatei verglichen, Ergebnis WORTGLEICH (Scratchpad comment64.md / comment64_posted.md)
+
+## Melder-Tor 47-16
+
+Entscheid Melder-Tor 47-16: Der Melder hverlin hat auf den Testbuild-Kommentar vom
+03.12.2026 (issuecomment-7374678014) bis zum 09.12.2026 nicht geantwortet, also sechs
+Tage. Seine einzige Aeusserung im Issue ist vom 29.11.2026 und steht vor dem Testbuild.
+Die Bitte um Zahlen war unverbindlich formuliert ("if you find the time"), er schuldet
+also keine Rueckmeldung, und ein Warten auf ihn hat kein natuerliches Ende.
+Dem Owner wurde dieser Stand am 09.12.2026 vorgelegt, mit beiden Wegen zur Auswahl
+(ohne Rueckmeldung freigeben oder weiter warten). Entscheid: Owner-Freigabe.

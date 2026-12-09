@@ -52,3 +52,6 @@ Entscheid Startfenster 47-14: Ok go (2026-12-03 11:16, Claude-Code-Chat; Soforts
 Freigabe Start 24-h-Dauerlauf 47-15: Ok go (2026-12-03 11:17, Claude-Code-Chat; Entscheide Schwellen a und Start jetzt unmittelbar davor) Entscheid: ja
 Freigabe Ende 24-h-Dauerlauf 47-15: "Ja, Freigabe erteilt" (2026-12-04 19:06, Claude-Code-Session) Entscheid: ja
 Freigabe Push main (Doku 47-13 bis 47-15): "Ja, pushen" (2026-12-04 19:16, Claude-Code-Session) Entscheid: ja
+Entscheid Melder-Tor 47-16: "Go" (2026-12-09, Claude-Code-Session; Melder hverlin hat auf den Testbuild-Kommentar vom 03.12. bis 09.12. nicht geantwortet, sechs Tage, letzte Aeusserung 29.11. vor dem Testbuild; beide Wege vorgelegt) Entscheid: Owner-Freigabe
+Freigabe Version 47-16: "Ja" (2026-12-09, Claude-Code-Session; Diff der drei Versionsstellen und FROM_TAGS vorgelegt) Entscheid: ja
+Freigabe Storetext 47-16: "Ja" (2026-12-09, Claude-Code-Session; nur die sechs Doku-Links blob/v1.7.1 nach blob/v1.7.2, sonst byte-gleich zu v1.7.1) Entscheid: ja
