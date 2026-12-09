@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: 47-17 fertig (Changelog EN/DE/FR, README-Faktencheck, zwei Doku-Lücken geschlossen), lokal, nicht gepusht; nächster Plan 47-18
-last_updated: "2026-12-09T19:40:00.000Z"
-last_activity: 2026-12-09 -- 47-17 abgeschlossen (CHANGELOG 1.7.2 in drei Sprachen mit #64, Tag-Datum 2026-12-10, README-Faktencheck ohne Befund, formats.md und admin-page.md nachgezogen)
+stopped_at: 47-18 fertig (Audit-Nachtrag, Push, CI am 1.7.2-Kopf alles grün); nächster Plan 47-19 Volltest DE/EN/FR
+last_updated: "2026-12-10T00:30:00.000Z"
+last_activity: 2026-12-10 -- 47-18 abgeschlossen (Audit-Nachtrag ohne Befund, Push auf origin/main 4010cbe0, neun Workflows grün, shared-storage-64 4/4 nach einem Rerun, coverage-e2e 7/7, ci_head gesetzt)
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 17
-  percent: 74
+  completed_plans: 18
+  percent: 78
 ---
 
 # Project State
@@ -26,13 +26,14 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-18 (nächster, Audit, Push, volle CI am 1.7.2-Kopf), 47-01 bis 47-17 fertig; 47-03/47-03b zurückgenommen (E-47-12)
+Plan: 47-19 (nächster, Volltest DE/EN/FR mit Playwright und Owner-Abnahme), 47-01 bis 47-18 fertig; 47-03/47-03b zurückgenommen (E-47-12)
 Status: Ready to execute
-Last activity: 2026-12-09 -- 47-17 abgeschlossen: CHANGELOG [1.7.2] in EN, DE und FR mit je vier Punkten (zwei zu #64, zwei zum PDF-Fix, den DE und FR noch nicht trugen), Überschriftdatum 2026-12-10 als Tag-Datum entschieden, README-Faktencheck aller drei Sprachen ohne Befund (47-README-PRUEFUNG.md), die zwei dabei gefundenen Doku-Lücken in formats.md und admin-page.md geschlossen; drei Commits lokal (32630635, 0bb01b70, 7227affe)
-Vorher: 2026-12-09 -- 47-16 abgeschlossen: Melder-Tor über ausdrückliche Owner-Freigabe (Melder hverlin hat sechs Tage nicht geantwortet), Version 1.7.2 in beiden info.xml und im image-tag, Store-Links auf blob/v1.7.2, FROM_TAGS ab v1.7.1, Migrationsliste genau eine Datei, Messbericht mit drei begründeten Ausnahmen gültig gehalten (47-16-SUMMARY.md, Commit 6da9e5c4, lokal, nicht gepusht)
-Davor: 2026-12-07 -- Quick 261207-1rk: harp_connect wartet beim Start begrenzt auf die Client-Zertifikate (Issue #61), Gegenprobe rot/gruen im Linux-Container, Branch fix/261207-harp-cert-race, nicht gepusht
-Und davor: 2026-12-04 -- 47-15 abgeschlossen: Positivkontrolle 1.7.1 zeigt die Schleife, Kandidat heilt in 4 h und hält alle 8 Schwellen über 24 h (MESS-11, 47-15-SUMMARY.md); Ende-Freigabe des Owners 19:06
-Progress: [███████▌░░] 74%
+Last activity: 2026-12-10 -- 47-18 abgeschlossen: Audit-Nachtrag über 50 Dateien ohne offenen Befund (zwei LOW bewusst getragen), Docker-Gates grün, Push nach eigener Freigabe (origin/main 4010cbe0), neun Workflows grün inkl. voller Suite 7668 und HaRP-Store-Upgrade ab v1.5.0 mit unverändertem Index, shared-storage-64 eigens ausgelöst und nach einem freigegebenen Rerun 4/4 grün (an v1.7.1 30 Fehl-Löschungen, nach dem Update 0, Heilung 33 von 33), coverage-e2e 7/7; audited_head a0fce075 und ci_head 4010cbe0 codegleich
+Vorher: 2026-12-09 -- 47-17 abgeschlossen: CHANGELOG [1.7.2] in EN, DE und FR mit je vier Punkten (zwei zu #64, zwei zum PDF-Fix, den DE und FR noch nicht trugen), Überschriftdatum 2026-12-10 als Tag-Datum entschieden, README-Faktencheck aller drei Sprachen ohne Befund (47-README-PRUEFUNG.md), die zwei dabei gefundenen Doku-Lücken in formats.md und admin-page.md geschlossen; drei Commits lokal (32630635, 0bb01b70, 7227affe)
+Davor: 2026-12-09 -- 47-16 abgeschlossen: Melder-Tor über ausdrückliche Owner-Freigabe (Melder hverlin hat sechs Tage nicht geantwortet), Version 1.7.2 in beiden info.xml und im image-tag, Store-Links auf blob/v1.7.2, FROM_TAGS ab v1.7.1, Migrationsliste genau eine Datei, Messbericht mit drei begründeten Ausnahmen gültig gehalten (47-16-SUMMARY.md, Commit 6da9e5c4, lokal, nicht gepusht)
+Und davor: 2026-12-07 -- Quick 261207-1rk: harp_connect wartet beim Start begrenzt auf die Client-Zertifikate (Issue #61), Gegenprobe rot/gruen im Linux-Container, Branch fix/261207-harp-cert-race, nicht gepusht
+Noch davor: 2026-12-04 -- 47-15 abgeschlossen: Positivkontrolle 1.7.1 zeigt die Schleife, Kandidat heilt in 4 h und hält alle 8 Schwellen über 24 h (MESS-11, 47-15-SUMMARY.md); Ende-Freigabe des Owners 19:06
+Progress: [████████░░] 78%
 
 ## Performance Metrics
 
@@ -136,6 +137,7 @@ Progress: [███████▌░░] 74%
 - v1.9: Rückschnitt 47 in ca. 70 min (Schritte 0 bis 9, 17 Commits), ein Docker-Fenster (PHPUnit, PHP-Gates, shellcheck), kein Checkpoint
 - v1.9: 47-16 in ca. 45 min reine Arbeitszeit über zwei Sitzungen (4 Tasks, davon drei Checkpoints, 8 Dateien), kein Docker
 - v1.9: 47-17 in ca. 50 min (3 Tasks, davon zwei Checkpoints, 7 Dateien), kein Docker, davon ca. 2 min Testläufe
+- v1.9: 47-18 in ca. 6 h 45 min Wanduhr (3 Tasks, davon zwei Checkpoints, 4 Dateien), davon 13 min Docker und etwa 5 h Wartezeit auf CI (neun Push-Läufe, shared-storage-64 zweimal, coverage-e2e)
 
 ## Accumulated Context
 
@@ -163,6 +165,7 @@ Progress: [███████▌░░] 74%
 - 47-15 (03./04.12.2026, 320bc320, 05d151e7, 195b6ed6): MESS-11 belegt. Positivkontrolle am Store-Release 1.7.1 (Image :1.7.1) auf frischer lokaler Instanz (NC 34.0.3, groupfolders 22.0.7, 10 Team Folders im Root-Jail auf Storage 1, K11 Kontrolle): Schleife in 3 Runden (missing=270, 30 Lösch-Aufträge, 30 Tombstones auf lebenden Dateien; Runde 3 in natürlicher 2-h-Kadenz), K11 0/0. Wechsel im beschädigten Zustand (30 Tombstones, Budget 30) auf den Kandidaten (Image f40bb6d0..., Companion 1.7.2-rc.1 über den Melder-Weg): Heilphase 4 h 0 min, H1 indexed=30/30, H2 0, H3 um 17:44:59Z. 24-h-Fenster 17:45Z bis 17:45Z, 12 Runden, soak_digest 8 of 8 met exit=0 (missing 0, Tombstone-Zuwachs 1 = geplante Löschung, indexed 4 = Budget, 0,9 MB je Ruherunde, 0,44 KB/s, state.db +0,0 Prozent, RSS -24,5 Prozent, checked 0); echte Änderungen anlegen/ändern/löschen/wiederherstellen/verschieben korrekt, Datei-ID beim Verschieben erhalten. Vorkommnisse dokumentiert (HH:45-Antwortverluste des Messrechners, Host-Standby 66 min, keine Schwellenwirkung, kein Container-Neustart). Bericht docs/measurements/2026-12-dauerlauf-teamfolders/ mit Rohdaten. Start- und Ende-Freigabe als eigene Zeilen. Lokal, nicht gepusht.
 - 47-16 (09.12.2026, 6da9e5c4): Melder-Tor nach REL-09 über ausdrückliche Owner-Freigabe geöffnet, nicht über eine Melder-Rückmeldung: hverlin hat auf den Testbuild-Kommentar vom 03.12. bis 09.12. nicht geantwortet (sechs Tage, letzte Äußerung 29.11. vor dem Testbuild), die Bitte um Zahlen war unverbindlich formuliert. Version 1.7.2 an allen drei Lockstep-Stellen (beide info.xml version, backend image-tag), die sechs Doku-Links der Store-Texte auf blob/v1.7.2 und sonst byte-gleich zu v1.7.1 (eigene Freigabe Storetext), FROM_TAGS der Update-Probe endet auf v1.7.1, deploy-harp.yml nennt den Baumstand 1.7.2. Migrationsliste seit v1.7.1 wörtlich belegt: genau eine Datei, backend/src/findling/store/schema.sql +34 (Tabelle reconcile_mounts, IF NOT EXISTS, ohne neue SCHEMA_VERSION), keine PHP-Migration nach E-47-12. CHANGELOG.md bekam NUR die Überschrift [1.7.2] (Abweichung, zwingend wegen test_the_newest_from_tag_is_the_release_before_the_candidate; Texte EN/DE/FR folgen in 47-17). Gültigkeit des Messberichts: Owner-Entscheid 09.12. 'selbst testen statt 24-h-Lauf', Abschnitt 9 trägt drei begründete Ausnahmen (filelock 4.2.4 auf 4.3.3 aus e393e565, harp_connect.sh +53, extract/pdf.py +37/-7 aus bce93f6d); worker, store, nc, Poller und php/lib sind seit dem gemessenen Kandidaten f40bb6d0 unberührt (git diff leer). 308 Tests der fünf Gate-Dateien exit=0. Lokal, nicht gepusht.
 - 47-17 (09.12.2026, 32630635, 0bb01b70, 7227affe): Release-Texte 1.7.2. CHANGELOG [1.7.2] mit Überschriftdatum 2026-12-10 (Owner-Entscheid Tag-Datum) in EN, DE und FR, je vier Punkte: zwei zu #64 (mehrere Team Folders auf einem Speicher werden jeder für sich indexiert; eine Instanz in der Schleife heilt sich nach dem Update selbst) und zwei zum PDF-Fix #67, den CHANGELOG.de.md und CHANGELOG.fr.md noch nicht trugen (Gate verlangt gleiche Punktzahl je Sprache). #64 nur genannt (E-47-09), kein Punkt zur Abdeckung (E-47-12), Linkzeile compare/v1.7.1...v1.7.2. README-Faktencheck aller drei Sprachen in 47-README-PRUEFUNG.md: KEINE falsche und keine veraltete Aussage, READMEs bleiben unverändert; getragen vom Diff (seit v1.7.1 fünf Dateien Produktcode, alle im Container, php/ unberührt). Zwei Fehlstellen daraus mit derselben Freigabe geschlossen: docs/formats.md bekommt den Abschnitt 'PDF with a password' (Eigentümerkennwort wird ab 1.7.2 gelesen, Benutzerkennwort bleibt skipped(encrypted), Bestand erst nach occ findling:index --restart, Findling schreibt nie in die Datei), docs/admin-page.md benennt im Abdeckungs-Abschnitt die bekannte Grenze (Zählzeile je Storage, nicht je Mount-Wurzel, Nenner zu klein, Index unbetroffen). Drei Freigabezeilen in 47-FREIGABEN.md. 11 plus 724 Tests exit=0, Umlaut-Audit ohne Befund. Lokal, nicht gepusht.
+- 47-18 (09./10.12.2026, ac943b7e, 4010cbe0, 99d35e3b, ab3227c6): Audit-Nachtrag über das Delta c319ac70..a0fce075 (50 Dateien, 5629 Zeilen davon Soak-Rohdaten), Blickrichtungen Security/Bugs/Performance, Threat-Belege T-47-26 bis T-47-39, KEIN offener Befund; zwei LOW bewusst getragen (Text eines PDFs mit nur Eigentümerkennwort erreicht den Index, in docs/formats.md benannt; ExApp-Geheimnis im curl-Aufrufvektor des lokalen Messskripts, nicht im Abbild). Docker-Fenster 13 min: PHPUnit 1452 Tests, psalm gegen drei OCP-Stände, php-cs-fixer, zizmor, actionlint, shellcheck ohne Fund in harp_connect.sh (die vier Funde in rc_version_proof.sh sind Bestand aus 43-26). Push nach Freigabe: origin/main 15985740..4010cbe0, NEUN Workflows grün, darunter volle Python-Suite 7668 bestanden, PHP-Gates mit 'UPDATE-PROOF ok findling 1.7.1 -> 1.7.2, migrations applied in this run: none' (E-47-12 in CI belegt, control 2 auf einem Patch-Schritt vorgesehen übersprungen) und HaRP-Store-Upgrade ab v1.5.0 mit 297 Dokumenten unverändert und ohne Reindex-Banner. shared-storage-64 vom Push NICHT ausgelöst (paths-Filter) und eigens dispatcht (Lauf 48368177688): 4/4 grün nach einem freigegebenen Rerun des einen roten Jobs; an v1.7.1 30 Lösch-Aufträge und 30 Grabsteine auf lebenden Dateien, nach dem Update 0 und 0, Heilung findet 33 von 33 mit 0 Fehlern, Kontrolle K11 durchgehend 0. Roter Erstversuch: SQLite-Sperre in der Aufbauphase der Positivkontrolle am Code von 1.7.1, Wartebudget des Treibers zählt Aufrufe statt Job-Ausführungen; Härtung als Nachbesserung nach 1.7.2 vermerkt. coverage-e2e dispatcht (48425783335) 7/7 grün, Zahl gleich der ohne Findling-Code berechneten Wahrheit. audited_head a0fce075, ci_head 4010cbe0, codegleich. Abweichung: B12 verletzt (python - statt Skriptdatei), ab dem Push korrigiert; drei Belegdokumente berichtigt, weil 'php/ unberührt' zu grob war (composer.json/lock, phpunit, require-dev).
 
 ### Decisions (Roadmap v1.7)
 
