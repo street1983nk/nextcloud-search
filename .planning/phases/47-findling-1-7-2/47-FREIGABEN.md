@@ -58,3 +58,4 @@ Freigabe Storetext 47-16: "Ja" (2026-12-09, Claude-Code-Session; nur die sechs D
 Freigabe Changelog 47-17: "Wie vorgelegt" (2026-12-09, Claude-Code-Session; Entwurf in drei Sprachen vorgelegt, je vier Punkte, zwei zu #64 und zwei zum PDF-Fix) Entscheid: ja
 Entscheid Tag-Datum 47-17: "2026-12-10" (2026-12-09, Claude-Code-Session; Überschrift [1.7.2] in allen drei Changelogs trägt dieses Datum) Entscheid: 2026-12-10
 Freigabe README 47-17: "Beide Sätze nachziehen" (2026-12-09, Claude-Code-Session; Faktencheck fand keine falsche Aussage, READMEs bleiben unverändert, die zwei optionalen Doku-Lücken werden geschlossen) Entscheid: ja
+Freigabe Push 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Push, sieben Commits vorgelegt, B11 geprüft, Audit-Nachtrag ohne offenen Befund) Entscheid: ja
