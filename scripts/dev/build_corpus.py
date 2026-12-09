@@ -216,7 +216,7 @@ def build_encrypted_pdf(
             rc4(object_key(5), pixels.hex().encode("ascii") + b">"),
         )
     else:
-        content = f"BT /F1 14 Tf 20 70 Td ({line}) Tj ET\n".encode("ascii")
+        content = b"BT /F1 14 Tf 20 70 Td (" + _pdf_string(line) + b") Tj ET\n"
         resources = "<< /Font << /F1 5 0 R >> >>"
         fifth = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
     objects = _page_objects(resources, rc4(object_key(4), content), "[0 0 300 120]")
@@ -1224,13 +1224,14 @@ def _winansi_content(lines: Sequence[str]) -> bytes:
 
     Same construction as build_german_pdf above and for the same reason: the
     bytes of the literal string and the encoding declared on the font agree by
-    construction instead of by the leniency of the parser.
+    construction instead of by the leniency of the parser. A backslash or a
+    parenthesis in a line is escaped, so a caller cannot break the literal.
     """
     content = bytearray()
     baseline = 120
     for line in lines:
         content += f"BT /F1 11 Tf 20 {baseline} Td (".encode("ascii")
-        content += line.encode("cp1252")
+        content += _pdf_string(line)
         content += b") Tj ET\n"
         baseline -= 22
     return bytes(content)
