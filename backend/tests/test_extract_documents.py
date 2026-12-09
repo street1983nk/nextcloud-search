@@ -21,17 +21,20 @@ from collections.abc import Callable, Sequence
 from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import docx
 import openpyxl
+import pypdf
 import pypdfium2
 import pytest
 from lxml import etree  # pyright: ignore[reportAttributeAccessIssue]
 from openpyxl import Workbook
 from pptx import Presentation
 from pptx.util import Emu
-from pypdf.errors import EmptyFileError, FileNotDecryptedError
+from pypdf.errors import DependencyError, EmptyFileError, FileNotDecryptedError
 
 from conftest import build_cfb
 from findling import config
@@ -125,19 +128,49 @@ def test_a_pdf_without_a_text_layer_becomes_the_ocr_queue_of_phase_three() -> No
     assert outcome == ExtractionOutcome.skipped(Reason.NO_TEXT_LAYER)
 
 
-def test_a_password_protected_pdf_is_answered_before_pdfium_is_asked(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The order is the whole point. pypdf answers the encryption question without
-    # touching the pages, and reading .pages on a protected file raises, which
-    # would turn a deliberate decision into a failure. pdfium is replaced by
-    # something that cannot be called, so the claim is proven and not assumed.
-    def unreachable(*_args: object, **_kwargs: object) -> object:
-        raise AssertionError("pdfium was opened although the file is encrypted")
+def _record_the_two_libraries(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, int | None]]:
+    """Every call of pypdf and of pdfium, in order, with the load error of pdfium.
 
-    monkeypatch.setattr(pypdfium2, "PdfDocument", unreachable)
+    pypdf is recorded as ("pypdf", None), pdfium as ("pdfium", None) when it
+    opened the file and as ("pdfium", err_code) when it refused it. The real
+    libraries still do the work; the recording is all that is added.
+    """
+    calls: list[tuple[str, int | None]] = []
+    reader = pypdf.PdfReader
+    document = pypdfium2.PdfDocument
+
+    def note_reader(*args: Any, **kwargs: Any) -> pypdf.PdfReader:
+        calls.append(("pypdf", None))
+        return reader(*args, **kwargs)
+
+    def note_document(*args: Any, **kwargs: Any) -> pypdfium2.PdfDocument:
+        try:
+            opened = document(*args, **kwargs)
+        except pypdfium2.PdfiumError as error:
+            calls.append(("pdfium", error.err_code))
+            raise
+        calls.append(("pdfium", None))
+        return opened
+
+    monkeypatch.setattr(pypdf, "PdfReader", note_reader)
+    monkeypatch.setattr(pypdfium2, "PdfDocument", note_document)
+    return calls
+
+
+def test_a_password_protected_pdf_is_skipped_when_pdfium_cannot_open_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The order is still the point. pypdf answers the encryption question without
+    # touching the pages, and reading .pages on a protected file raises, which
+    # would turn a deliberate decision into a failure. Since owner password only
+    # files are read, pdfium is asked as well, with the empty password a viewer
+    # tries, and the verdict hangs on its answer: it does not open the file. The
+    # recorded error code is the measurement of why, FPDF_ERR_PASSWORD, and not
+    # something the verdict reads.
+    calls = _record_the_two_libraries(monkeypatch)
 
     outcome = extract_pdf(str(CORPUS / "07-password-protected.pdf"))
 
     assert outcome == ExtractionOutcome.skipped(Reason.ENCRYPTED)
+    assert calls == [("pypdf", None), ("pdfium", pypdfium2.raw.FPDF_ERR_PASSWORD)]
 
 
 def test_a_zero_byte_pdf_is_failed_empty_file() -> None:
@@ -520,14 +553,137 @@ def test_an_aes_256_encrypted_pdf_is_skipped_encrypted_like_the_rc4_one(monkeypa
     # The content stream really is encrypted rather than dressed up as such.
     assert b"Revision" not in payload
 
-    def unreachable(*_args: object, **_kwargs: object) -> object:
-        raise AssertionError("pdfium was asked to open an encrypted document")
-
-    monkeypatch.setattr(pypdfium2, "PdfDocument", unreachable)
+    calls = _record_the_two_libraries(monkeypatch)
 
     outcome = extract_pdf(str(CORPUS / AES_FILE))
 
     assert outcome == ExtractionOutcome.skipped(Reason.ENCRYPTED)
+    # pdfium carries AES in its own C code, so unlike pypdf it gets as far as the
+    # password, and the password is what stops it.
+    assert calls == [("pypdf", None), ("pdfium", pypdfium2.raw.FPDF_ERR_PASSWORD)]
+
+
+# ---------------------------------------------------------------------------
+# Encrypted, but with an owner password only.
+#
+# The user password of these files is empty. Every viewer opens them without a
+# question, and the encryption carries nothing but permission flags: no copy, no
+# print, no changes. Those flags ask the viewer to behave and are not access
+# control, the text is there for anybody who has the file, so the document
+# belongs in the search like any other. Before this section they ended as
+# skipped(encrypted) next to files that really are locked.
+#
+# The files are not corpus files and they are not committed. They come out of
+# the very builders that write 07 and 38, called with an empty user password and
+# the permission bits -64 (bits 1 to 6 clear: no print, no modify, no copy, no
+# annotations), so the encryption is the one the corpus has proven twice and only
+# the password differs. Building them here keeps them visible in the diff and
+# keeps the corpus counts of testdata/CORPUS.md and of the read only gate as
+# they are. qpdf --show-encryption on the written files reports "User password
+# =" empty, "Supplied password is user password" and the restrictions above.
+# ---------------------------------------------------------------------------
+
+OWNER_ONLY_PERMISSIONS = -64
+OWNER_ONLY_LINE = "Nur ein Besitzerpasswort, lesen darf jeder."
+OWNER_ONLY_AES_LINES = ("Nur ein Besitzerpasswort unter AES 256", "Dieser Satz landet im Index.")
+
+
+def test_an_rc4_pdf_with_only_an_owner_password_is_indexed(corpus_generator: ModuleType, tmp_path: Path) -> None:
+    payload = corpus_generator.build_encrypted_pdf("", permissions=OWNER_ONLY_PERMISSIONS, line=OWNER_ONLY_LINE)
+    path = _write(tmp_path, "nur-besitzer-rc4.pdf", payload)
+    # Encrypted for real: the dictionary stands in the trailer, pypdf calls the
+    # file encrypted, and the sentence is not in the bytes in the clear.
+    assert b"/Encrypt 6 0 R" in payload
+    assert b"/R 2" in payload
+    assert b"/P -64" in payload
+    assert OWNER_ONLY_LINE.encode("ascii") not in payload
+    assert pypdf.PdfReader(path).is_encrypted
+
+    outcome = extract_pdf(path)
+
+    assert outcome.state is State.INDEXED
+    assert OWNER_ONLY_LINE in outcome.text
+
+
+def test_an_aes_256_pdf_with_only_an_owner_password_is_indexed(corpus_generator: ModuleType, tmp_path: Path) -> None:
+    # The road through DependencyError, which is the one a current office suite
+    # sends a document down: pypdf cannot even try the empty password without a
+    # cipher provider, so before this change the file never reached pdfium.
+    payload = corpus_generator.build_aes_encrypted_pdf(
+        "", permissions=OWNER_ONLY_PERMISSIONS, lines=OWNER_ONLY_AES_LINES
+    )
+    path = _write(tmp_path, "nur-besitzer-aes.pdf", payload)
+    assert b"/V 5" in payload
+    assert b"/R 6" in payload
+    assert b"/CFM /AESV3" in payload
+    assert b"Besitzerpasswort" not in payload
+    with pytest.raises(DependencyError):
+        pypdf.PdfReader(path)
+
+    outcome = extract_pdf(path)
+
+    assert outcome.state is State.INDEXED
+    for line in OWNER_ONLY_AES_LINES:
+        assert line in outcome.text
+
+
+def test_a_scanned_pdf_with_only_an_owner_password_joins_the_ocr_queue(
+    corpus_generator: ModuleType, tmp_path: Path
+) -> None:
+    # Opening the file is not the same as finding text in it. A protected scan
+    # has to take the ordinary road of a scan, into skipped(no_text_layer), and
+    # not stop at the door as encrypted or slip through as an empty indexed page.
+    payload = corpus_generator.build_encrypted_pdf("", permissions=OWNER_ONLY_PERMISSIONS, scanned=True)
+    path = _write(tmp_path, "nur-besitzer-scan.pdf", payload)
+    assert b"/Encrypt 6 0 R" in payload
+    assert b"/Subtype /Image" in payload
+
+    outcome = extract_pdf(path)
+
+    assert outcome == ExtractionOutcome.skipped(Reason.NO_TEXT_LAYER)
+
+
+def test_a_scanned_pdf_behind_a_user_password_stays_encrypted_and_never_reaches_the_ocr_queue(
+    corpus_generator: ModuleType, tmp_path: Path
+) -> None:
+    # The same scan with the published user password of the corpus. pdfium cannot
+    # count its text because it cannot open it, so the verdict is the password
+    # and not the missing text layer, and no OCR time is spent on a locked file.
+    path = _write(tmp_path, "gesperrt-scan.pdf", corpus_generator.build_encrypted_pdf(scanned=True))
+
+    outcome = extract_pdf(path)
+
+    assert outcome == ExtractionOutcome.skipped(Reason.ENCRYPTED)
+
+
+@pytest.mark.parametrize(
+    "err_code",
+    [
+        pypdfium2.raw.FPDF_ERR_PASSWORD,
+        pypdfium2.raw.FPDF_ERR_SECURITY,
+        pypdfium2.raw.FPDF_ERR_FORMAT,
+        pypdfium2.raw.FPDF_ERR_FILE,
+        None,
+    ],
+)
+def test_a_pdf_that_pdfium_refuses_keeps_the_verdict_it_had_before(
+    monkeypatch: pytest.MonkeyPatch, err_code: int | None
+) -> None:
+    # The change is meant to move one kind of document and nothing else: an
+    # encrypted file that opens without a password goes into the index. Every
+    # file pdfium refuses stays where it was, whatever reason pdfium names. For a
+    # file pypdf calls encrypted that is skipped(encrypted), on the RC4 road and
+    # on the AES road alike; for a file pypdf calls plain it is failed(corrupt),
+    # even with the password code, because a file that is not encrypted cannot
+    # be locked and must not be renamed into a protected one.
+    def refuse(*_args: object, **_kwargs: object) -> object:
+        raise pypdfium2.PdfiumError("refused", err_code=err_code)
+
+    monkeypatch.setattr(pypdfium2, "PdfDocument", refuse)
+
+    assert extract_pdf(str(CORPUS / "07-password-protected.pdf")) == ExtractionOutcome.skipped(Reason.ENCRYPTED)
+    assert extract_pdf(str(CORPUS / AES_FILE)) == ExtractionOutcome.skipped(Reason.ENCRYPTED)
+    assert extract_pdf(str(CORPUS / "01-text-layer.pdf")) == ExtractionOutcome.failed(Reason.CORRUPT)
 
 
 def test_a_deeply_nested_pdf_ends_in_a_verdict_inside_the_caps_of_the_sandbox() -> None:
