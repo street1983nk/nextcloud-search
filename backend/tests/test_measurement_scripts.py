@@ -1644,8 +1644,16 @@ PHP_TREE_HASH = "4a4c6f62598e2db036c0f75bf4dc6c7040c9fdafe4fb36798a8f09bb7509d9e
 # MAX_PATH_LENGTH is private again and the provider sends no path for an inexact one. No file came
 # or went. The recipe gave 0e688578; the recipe over git archive of fdff2d89, the last commit
 # before this change, gave d01c27fb with 148 files (positive control).
+# Moved on 2026-12-09 by issue #61 (the work stock names the kind it is waiting for):
+# QueueMapper gained countScheduledByKind and countRunningByKind and sums its two totals from
+# them, QueueService hands both breakdowns beside the three older keys of stats(), IndexCommand
+# prints the kinds that carry rows under each total, and the two unit tests
+# tests/Unit/QueueServiceTest.php and tests/Unit/IndexCommandTest.php hold both halves. No file
+# came or went. Remeasured on 2026-12-14 after the rebase onto 94e1920d. The recipe gave
+# 65b995f8; the recipe over git archive of 94e1920d, the last commit on main before this change,
+# gave 0e688578 with 148 files (positive control).
 PHP_FILES_TODAY = 148
-PHP_TREE_HASH_TODAY = "0e688578a815d97e66bd89d9a29dc3edf83b92793401536cb1efe9c567ba49ae"
+PHP_TREE_HASH_TODAY = "65b995f85849af675d29f33a339a8693082f32a6ae1429603c62f6bc5be80041"
 
 # The python package needed no such split until 2026-09-11: nothing under
 # backend/src/findling had changed since the run, so the figure of the run WAS
