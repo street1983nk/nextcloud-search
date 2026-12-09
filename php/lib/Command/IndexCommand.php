@@ -148,6 +148,16 @@ class IndexCommand extends Command {
 	 * ask it. Printing a number that cannot be anything but nought without
 	 * saying so is how a status command teaches an admin to distrust all of its
 	 * output.
+	 *
+	 * The work stock is printed per kind since issue #61, and for the same
+	 * reason as the paragraph above. One total for all six kinds cannot tell a
+	 * wedged queue from a finished crawl with a long OCR backlog: both print a
+	 * large unchanging number, and both print "handed to the worker 0" in the
+	 * moment between two claims. The reporter of #61 had 65,941 scans waiting
+	 * for a single OCR slot, read that output, and filed it under "OCR does not
+	 * OCR". Nothing was wrong with his instance: the content rows were all gone
+	 * and the ocr rows were being worked off one at a time. The split is what
+	 * tells the two apart, so it is printed whenever the stock holds anything.
 	 */
 	private function status(OutputInterface $output): void {
 		$queue = $this->queueService->stats();
@@ -155,7 +165,14 @@ class IndexCommand extends Command {
 
 		$output->writeln('Work stock');
 		$output->writeln(sprintf('  scheduled            %d', $queue['scheduled']));
+		$this->byKind($output, $queue['scheduledByKind']);
 		$output->writeln(sprintf('  handed to the worker %d', $queue['running']));
+		$this->byKind($output, $queue['runningByKind']);
+		if ($queue['scheduled'] > 0 || $queue['running'] > 0) {
+			$output->writeln('<comment>  The lines under each total say what kind of work is waiting. A large ocr</comment>');
+			$output->writeln('<comment>  figure with content at nought is a finished crawl working off its scans,</comment>');
+			$output->writeln('<comment>  not a stalled queue; on the economy profile that runs one file at a time.</comment>');
+		}
 		$output->writeln('');
 		$output->writeln('End states as Nextcloud recorded them');
 		foreach ($states as $state => $count) {
@@ -179,6 +196,26 @@ class IndexCommand extends Command {
 			date('Y-m-d H:i:s', $lastRun),
 			intdiv(max(0, $this->timeFactory->getTime() - $lastRun), 60),
 		));
+	}
+
+	/**
+	 * The kinds of one total that carry rows, indented under it.
+	 *
+	 * Only the kinds above nought, because the five quiet ones are noise on an
+	 * instance that is busy with the sixth, and their absence carries the
+	 * message: no content line under a large total means the crawl is through
+	 * and what is left is the trailing track. The order is the one the mapper
+	 * counted in, which is the order the claim hands the kinds out in, so the
+	 * block reads top to bottom the way the queue works.
+	 *
+	 * @param array<string, int> $byKind kind => rows, as the mapper counted them
+	 */
+	private function byKind(OutputInterface $output, array $byKind): void {
+		foreach ($byKind as $kind => $rows) {
+			if ($rows > 0) {
+				$output->writeln(sprintf('    %-18s %d', $kind, $rows));
+			}
+		}
 	}
 
 	private function confirm(InputInterface $input, OutputInterface $output): bool {

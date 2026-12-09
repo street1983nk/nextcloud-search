@@ -6,6 +6,15 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Changed
+
+- `occ findling:index` names the kind of work the stock is waiting for under
+  each of its two totals. One total for every kind could not tell a stalled
+  queue from a finished crawl working off a long list of scans: both read as
+  one large number that does not move. A large `ocr` figure with no `content`
+  line beside it is the second case, and on the economy profile it is worked
+  off one file at a time.
+
 ### Fixed
 
 - A PDF that carries only an owner password, a permission lock that every

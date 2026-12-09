@@ -8,6 +8,7 @@ use OCA\Findling\AppInfo\Application;
 use OCA\Findling\BackgroundJobs\SchedulerJob;
 use OCA\Findling\BackgroundJobs\StorageCrawlJob;
 use OCA\Findling\Command\IndexCommand;
+use OCA\Findling\Db\QueueMapper;
 use OCA\Findling\Repair\AppInstallStep;
 use OCA\Findling\Service\FileStateService;
 use OCA\Findling\Service\QueueService;
@@ -16,6 +17,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * What the emergency lever has to take with it: the work stock (BLOCKER-28-07).
@@ -116,5 +118,159 @@ final class IndexCommandTest extends TestCase {
 			'deleteKey ' . Application::APP_ID . ' ' . AppInstallStep::FIRST_INDEX_SCHEDULED,
 			'setValueBool ' . Application::APP_ID . ' ' . AppInstallStep::FIRST_INDEX_SCHEDULED . ' true',
 		], $markSteps);
+	}
+
+	// -- the work stock per kind (issue #61) -----------------------------------
+
+	/**
+	 * A command whose queue answers with the figures handed in.
+	 *
+	 * @param array<string, int> $scheduledByKind
+	 * @param array<string, int> $runningByKind
+	 */
+	private function commandReporting(array $scheduledByKind, array $runningByKind): IndexCommand {
+		$queueService = $this->createMock(QueueService::class);
+		$queueService->method('stats')->willReturn([
+			'scheduled' => array_sum($scheduledByKind),
+			'running' => array_sum($runningByKind),
+			'failed' => 0,
+			'scheduledByKind' => $scheduledByKind,
+			'runningByKind' => $runningByKind,
+		]);
+
+		return new IndexCommand(
+			$this->createMock(IJobList::class),
+			$this->createMock(IAppConfig::class),
+			$queueService,
+			$this->createMock(FileStateService::class),
+			$this->createMock(ITimeFactory::class),
+		);
+	}
+
+	/**
+	 * What status() printed, as one string.
+	 *
+	 * @param array<string, int> $scheduledByKind
+	 * @param array<string, int> $runningByKind
+	 */
+	private function statusOf(array $scheduledByKind, array $runningByKind): string {
+		$output = new BufferedOutput();
+		(new \ReflectionMethod(IndexCommand::class, 'status'))
+			->invoke($this->commandReporting($scheduledByKind, $runningByKind), $output);
+
+		return $output->fetch();
+	}
+
+	/**
+	 * The kind lines of one printout, as "kind count" pairs in printed order.
+	 *
+	 * Read off the four space indent, which belongs to these lines alone: the
+	 * totals and the end states are indented by two, and so are the comment
+	 * lines. Matching that instead of searching for the word is the point.
+	 * The explaining sentence contains both "ocr" and "content" itself, so a
+	 * test that asked the whole buffer whether it mentions a kind would pass
+	 * on the sentence and never notice a missing line.
+	 *
+	 * @return list<string>
+	 */
+	private function kindLines(string $printed): array {
+		$lines = [];
+		foreach (explode("\n", $printed) as $line) {
+			if (preg_match('/^ {4}(\S+) +(\d+)\s*$/', $line, $hit) === 1) {
+				$lines[] = $hit[1] . ' ' . $hit[2];
+			}
+		}
+
+		return $lines;
+	}
+
+	public function testTheStockNamesTheKindItIsWaitingFor(): void {
+		// The case of issue #61, in the numbers the reporter had: the crawl is
+		// through, 65,941 scans wait for the OCR track, and the total alone said
+		// nothing but one large number for a day. The ocr line is the point, and
+		// that NO content line stands beside it is the other half of it.
+		$printed = $this->statusOf([
+			QueueMapper::KIND_ACL => 0,
+			QueueMapper::KIND_DELETE => 0,
+			QueueMapper::KIND_METADATA => 0,
+			QueueMapper::KIND_CONTENT => 0,
+			QueueMapper::KIND_OCR => 65_941,
+			QueueMapper::KIND_EMBED => 0,
+		], []);
+
+		self::assertStringContainsString('scheduled            65941', $printed);
+		self::assertSame(['ocr 65941'], $this->kindLines($printed));
+	}
+
+	public function testOnlyTheKindsThatCarryRowsAreNamed(): void {
+		// Five quiet kinds under a busy sixth are noise, and printing them at
+		// nought would bury the one line an admin came for. The order is the
+		// order they were counted in and is pinned with them.
+		$printed = $this->statusOf([
+			QueueMapper::KIND_ACL => 0,
+			QueueMapper::KIND_CONTENT => 12,
+			QueueMapper::KIND_OCR => 0,
+			QueueMapper::KIND_EMBED => 3,
+		], []);
+
+		self::assertSame(['content 12', 'embed 3'], $this->kindLines($printed));
+	}
+
+	public function testTheHeldRowsAreNamedUnderTheirOwnTotal(): void {
+		// The two breakdowns are separate blocks, so a row held right now may not
+		// be counted into the waiting one. Distinct kinds on purpose: were the
+		// two calls swapped, this is the test that notices.
+		$printed = $this->statusOf(
+			[QueueMapper::KIND_CONTENT => 7],
+			[QueueMapper::KIND_OCR => 1],
+		);
+
+		$split = strpos($printed, 'handed to the worker');
+		self::assertIsInt($split);
+		self::assertSame(['content 7'], $this->kindLines(substr($printed, 0, $split)));
+		self::assertSame(['ocr 1'], $this->kindLines(substr($printed, $split)));
+	}
+
+	public function testAnEmptyStockPrintsNoKindsAndNoHint(): void {
+		// The quiet instance: nothing waits, nothing is held, and the block stays
+		// as short as it was before this change. Six kinds at nought would print
+		// six useless lines and three more of explanation.
+		$printed = $this->statusOf([
+			QueueMapper::KIND_CONTENT => 0,
+			QueueMapper::KIND_OCR => 0,
+		], [QueueMapper::KIND_CONTENT => 0]);
+
+		self::assertStringContainsString('scheduled            0', $printed);
+		self::assertStringContainsString('handed to the worker 0', $printed);
+		self::assertSame([], $this->kindLines($printed));
+		self::assertStringNotContainsString('kind of work is waiting', $printed);
+	}
+
+	public function testTheHintArrivesAsSoonAsAnythingIsHeld(): void {
+		// The edge of the condition, and the negative case of the test above: a
+		// stock that is empty but for one row somebody holds right now still
+		// needs the sentence that tells a large ocr figure from a stall.
+		$printed = $this->statusOf([], [QueueMapper::KIND_OCR => 1]);
+
+		self::assertStringContainsString('kind of work is waiting', $printed);
+		self::assertSame(['ocr 1'], $this->kindLines($printed));
+	}
+
+	public function testAKindTheCommandHasNeverHeardOfIsPrintedAnyway(): void {
+		// The command does not own the list of kinds and must not filter by one:
+		// a seventh kind added to QueueMapper::KINDS has to appear here without
+		// anybody editing this class, or the next kind added is invisible work.
+		$printed = $this->statusOf(['thumbnail' => 4], []);
+
+		self::assertSame(['thumbnail 4'], $this->kindLines($printed));
+	}
+
+	public function testAKindWhoseNameIsLongerThanTheColumnStillCarriesItsCount(): void {
+		// %-18s pads, it does not cut, but a name past the column would run into
+		// the number without the space the format puts there. Pinned because the
+		// reader of this block is a person counting rows, not a parser.
+		$printed = $this->statusOf(['a-kind-name-well-past-eighteen' => 2], []);
+
+		self::assertSame(['a-kind-name-well-past-eighteen 2'], $this->kindLines($printed));
 	}
 }
