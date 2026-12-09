@@ -41,6 +41,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
+from types import ModuleType
 from typing import cast
 
 import pypdfium2
@@ -425,6 +426,29 @@ def test_a_result_under_the_character_threshold_is_skipped_empty_text(monkeypatc
     assert outcome.state is State.SKIPPED
     assert outcome.reason is Reason.EMPTY_TEXT
     assert outcome.text == ""
+
+
+def test_a_scan_with_only_an_owner_password_reaches_the_engine_as_the_same_pixels(
+    corpus_generator: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The text pass sends an owner password only scan here as no_text_layer (see
+    # test_extract_documents.py), and this track opens it the same way, with the
+    # empty password of pdfium. Opening is not enough, though: if the image
+    # stream were not decrypted, the engine would be handed noise and the job
+    # would end as a quiet empty_text. So the page is compared with the very same
+    # scan without any encryption, 02-scan-no-text-layer.pdf, which the generator
+    # builds from the same pixels on the same page size.
+    protected = tmp_path / "nur-besitzer-scan.pdf"
+    protected.write_bytes(corpus_generator.build_encrypted_pdf("", permissions=-64, scanned=True))
+    engine = _install_engine(monkeypatch, _page("Ratsvorlage"))
+
+    plain = ocr.extract_pdf_ocr(str(CORPUS / "02-scan-no-text-layer.pdf"))
+    outcome = ocr.extract_pdf_ocr(str(protected))
+
+    assert plain.state is State.INDEXED
+    assert outcome.state is State.INDEXED
+    assert len(engine.calls) == 2
+    assert engine.calls[1]["input"] == engine.calls[0]["input"]
 
 
 def test_the_soft_deadline_ends_the_loop_and_keeps_the_pages_already_read(

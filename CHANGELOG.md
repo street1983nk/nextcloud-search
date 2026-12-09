@@ -6,6 +6,17 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Fixed
+
+- A PDF that carries only an owner password, a permission lock that every
+  viewer opens without asking, is indexed with its text instead of being
+  skipped as encrypted, with RC4 and with AES alike. A PDF that needs a user
+  password to open stays skipped as encrypted.
+- Such PDFs that an earlier version already recorded keep the verdict skipped
+  (encrypted) after the update, because nothing queues an unchanged file
+  again. `occ findling:index --restart` brings them into the index; it reads
+  every document of the instance again, so it takes as long as the first index.
+
 ## [1.7.1] - 2026-11-28
 
 ### Fixed

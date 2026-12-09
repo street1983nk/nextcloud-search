@@ -175,23 +175,52 @@ def build_scan_pdf() -> bytes:
     return build_pdf(objects)
 
 
-def build_encrypted_pdf() -> bytes:
+# The line the locked file carries, and the sentence it says about itself.
+LOCKED_LINE = "Locked away behind a user password."
+
+
+def build_encrypted_pdf(
+    user_password: str = USER_PASSWORD,
+    *,
+    permissions: int = -1,
+    line: str = LOCKED_LINE,
+    scanned: bool = False,
+) -> bytes:
     """A PDF that cannot be opened without the user password.
 
     Standard security handler, revision 2, 40 bit RC4. Old and weak, which is
     exactly what a decade of documents in a private Nextcloud looks like.
+
+    Called without arguments it is 07-password-protected.pdf, byte for byte. The
+    arguments exist for the tests of the text extractor, which build the other
+    kind of encrypted PDF from the same code: an empty user password, a
+    restrictive permission set and nothing but an owner password, which every
+    viewer opens without asking. ``scanned`` swaps the line for the grey image of
+    build_scan_pdf, so the same file can stand for a protected scan as well. None
+    of those variants is a corpus file.
     """
-    owner_entry = rc4(_md5(_padded(OWNER_PASSWORD))[:5], _padded(USER_PASSWORD))
-    permissions = -1
-    key = _md5(_padded(USER_PASSWORD) + owner_entry + struct.pack("<i", permissions) + DOC_ID)[:5]
+    owner_entry = rc4(_md5(_padded(OWNER_PASSWORD))[:5], _padded(user_password))
+    key = _md5(_padded(user_password) + owner_entry + struct.pack("<i", permissions) + DOC_ID)[:5]
     user_entry = rc4(key, PASSWORD_PAD)
 
     def object_key(number: int) -> bytes:
         return _md5(key + number.to_bytes(3, "little") + (0).to_bytes(2, "little"))[: min(len(key) + 5, 16)]
 
-    content = b"BT /F1 14 Tf 20 70 Td (Locked away behind a user password.) Tj ET\n"
-    objects = _page_objects("<< /Font << /F1 5 0 R >> >>", rc4(object_key(4), content), "[0 0 300 120]")
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    if scanned:
+        pixels = bytes((x * 28 + y * 3) % 256 for y in range(8) for x in range(8))
+        content = b"q 300 0 0 120 0 0 cm /Im1 Do Q\n"
+        resources = "<< /XObject << /Im1 5 0 R >> >>"
+        fifth = _stream_object(
+            "/Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray"
+            " /BitsPerComponent 8 /Filter /ASCIIHexDecode",
+            rc4(object_key(5), pixels.hex().encode("ascii") + b">"),
+        )
+    else:
+        content = b"BT /F1 14 Tf 20 70 Td (" + _pdf_string(line) + b") Tj ET\n"
+        resources = "<< /Font << /F1 5 0 R >> >>"
+        fifth = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    objects = _page_objects(resources, rc4(object_key(4), content), "[0 0 300 120]")
+    objects.append(fifth)
     # The strings of the encryption dictionary itself are never encrypted.
     objects.append(
         f"<< /Filter /Standard /V 1 /R 2 /O <{owner_entry.hex()}> /U <{user_entry.hex()}> /P {permissions} >>".encode(
@@ -1195,13 +1224,14 @@ def _winansi_content(lines: Sequence[str]) -> bytes:
 
     Same construction as build_german_pdf above and for the same reason: the
     bytes of the literal string and the encoding declared on the font agree by
-    construction instead of by the leniency of the parser.
+    construction instead of by the leniency of the parser. A backslash or a
+    parenthesis in a line is escaped, so a caller cannot break the literal.
     """
     content = bytearray()
     baseline = 120
     for line in lines:
         content += f"BT /F1 11 Tf 20 {baseline} Td (".encode("ascii")
-        content += line.encode("cp1252")
+        content += _pdf_string(line)
         content += b") Tj ET\n"
         baseline -= 22
     return bytes(content)
@@ -1526,7 +1556,20 @@ AES_OWNER_KEY_SALT = hashlib.sha256(b"findling-corpus-owner-key").digest()[:8]
 AES_STREAM_IV = hashlib.sha256(b"findling-corpus-aes-stream-iv").digest()[:16]
 
 
-def build_aes_encrypted_pdf() -> bytes:
+# The two lines of the AES file. The second one is a promise about the corpus
+# file and nothing else: a variant built with an empty user password is read.
+AES_LINES = (
+    "Hinter AES 256 und Revision 6",
+    "Dieser Satz wird nie im Index landen.",
+)
+
+
+def build_aes_encrypted_pdf(
+    user_password: str = USER_PASSWORD,
+    *,
+    permissions: int = -1,
+    lines: Sequence[str] = AES_LINES,
+) -> bytes:
     """A PDF encrypted the way a current office suite encrypts one.
 
     Standard security handler, version 5, revision 6, AES with 256 bits on both
@@ -1534,36 +1577,33 @@ def build_aes_encrypted_pdf() -> bytes:
     carries and testdata/CORPUS.md publishes, so a reviewer needs one password
     for both encrypted files.
 
+    Called without arguments it is 38-aes256-verschluesselt.pdf, byte for byte.
+    The arguments serve the tests of the text extractor exactly as those of
+    build_encrypted_pdf do: an empty user password and a restrictive permission
+    set make the owner password only variant, which is not a corpus file.
+
     Algorithms 8, 9 and 10 of ISO 32000-2 in order: /U and /UE from the user
     password, /O and /OE from the owner password over the finished /U, and
     /Perms as the permission bits encrypted with the file key so that a reader
     can tell a tampered permission set from an honest one.
     """
-    user_password = USER_PASSWORD.encode("utf-8")
-    owner_password = OWNER_PASSWORD.encode("utf-8")
+    user_secret = user_password.encode("utf-8")
+    owner_secret = OWNER_PASSWORD.encode("utf-8")
 
-    user_entry = _hash_revision_6(user_password, AES_USER_VALIDATION_SALT, b"")
+    user_entry = _hash_revision_6(user_secret, AES_USER_VALIDATION_SALT, b"")
     user_entry += AES_USER_VALIDATION_SALT + AES_USER_KEY_SALT
-    user_key = aes_cbc_encrypt(_hash_revision_6(user_password, AES_USER_KEY_SALT, b""), bytes(16), AES_FILE_KEY)
+    user_key = aes_cbc_encrypt(_hash_revision_6(user_secret, AES_USER_KEY_SALT, b""), bytes(16), AES_FILE_KEY)
 
-    owner_entry = _hash_revision_6(owner_password, AES_OWNER_VALIDATION_SALT, user_entry)
+    owner_entry = _hash_revision_6(owner_secret, AES_OWNER_VALIDATION_SALT, user_entry)
     owner_entry += AES_OWNER_VALIDATION_SALT + AES_OWNER_KEY_SALT
-    owner_key = aes_cbc_encrypt(
-        _hash_revision_6(owner_password, AES_OWNER_KEY_SALT, user_entry), bytes(16), AES_FILE_KEY
-    )
+    owner_key = aes_cbc_encrypt(_hash_revision_6(owner_secret, AES_OWNER_KEY_SALT, user_entry), bytes(16), AES_FILE_KEY)
 
-    permissions = -1
     # Algorithm 10: the permission bits, four filler bytes the specification
     # prescribes as 0xFF, the flag that the metadata is encrypted too, the magic
     # word adb, and four bytes a writer may choose.
     perms_block = struct.pack("<i", permissions) + b"\xff\xff\xff\xffTadb" + b"find"
 
-    content = _winansi_content(
-        (
-            "Hinter AES 256 und Revision 6",
-            "Dieser Satz wird nie im Index landen.",
-        )
-    )
+    content = _winansi_content(lines)
     padding = 16 - len(content) % 16
     padded = content + bytes([padding]) * padding
     encrypted_content = AES_STREAM_IV + aes_cbc_encrypt(AES_FILE_KEY, AES_STREAM_IV, padded)

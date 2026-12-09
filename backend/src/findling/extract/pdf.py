@@ -1,4 +1,4 @@
-"""PDF text, with the encryption question answered before pdfium opens anything.
+"""PDF text, with the encryption question asked of pypdf before pdfium opens anything.
 
 Two libraries, and the order between them is a decision rather than a habit.
 pypdf is pure Python and answers whether a file is encrypted without touching a
@@ -12,8 +12,24 @@ An AES encrypted document takes the second road through the same library, and it
 was measured on 2026-09-06: pypdf tries the empty password while the reader is
 being built, reaches for a crypt provider that this lock file does not carry and
 raises DependencyError, which descends from Exception rather than from
-PdfReadError. Both roads end in the same verdict here, and they have to, because
+PdfReadError. Both roads end in the same question here, and they have to, because
 the two are the same document to whoever reads the status page.
+
+That question is not "is it encrypted" but "does it open without a password",
+and pdfium is the one that answers it. A PDF can be encrypted with an owner
+password only: the user password is empty, every viewer opens the file without
+asking, and the encryption carries nothing but permission flags such as "do not
+copy" or "do not print". Those flags are a request to the viewer and not access
+control, the text is there for anybody who opens the file. Such a document used
+to end as skipped(encrypted) next to a file that really is locked, which is the
+wrong word on the status page and a document missing from the search for no
+reason. pypdf still asks first, so the order and the reasoning above stand; what
+changed is that its "encrypted" is now a reason to ask pdfium with the empty
+password rather than the verdict itself. A file that pdfium opens is read; a file
+it does not open keeps skipped(encrypted), whatever pdfium says the reason was,
+so the one thing that moved is that readable documents are read. pdfium opens
+these files without the cipher provider pypdf misses, because it carries RC4 and
+AES in its own C code.
 
 The second reason for this order is that pdfium is a C library. Everything it
 hands out is a C resource, so every page and every text page is closed in a
@@ -128,16 +144,30 @@ def extract_pdf(path: str) -> ExtractionOutcome:
         # Catching it here and only here is what keeps the clause narrow. The two
         # calls inside this block are the reader and the encryption question, and
         # the one dependency either of them can miss is the cipher, so the
-        # verdict is the same one the RC4 file gets one line further down.
-        return ExtractionOutcome.skipped(Reason.ENCRYPTED)
-
-    if protected:
-        return ExtractionOutcome.skipped(Reason.ENCRYPTED)
+        # answer is the same one the RC4 file gets from is_encrypted above.
+        protected = True
 
     cap = config.settings().max_pdf_pages
     try:
+        # No password is passed, which for pdfium means the empty one. That is
+        # exactly what a viewer tries before it asks, so a document that opens
+        # here is a document whose user password is empty: encrypted with an
+        # owner password for its permission flags, and readable by anybody who
+        # has the file. It goes on as an ordinary PDF from here, text layer, scan
+        # share and OCR queue included, and the OCR track opens it the same way.
         document = pypdfium2.PdfDocument(path)
     except pypdfium2.PdfiumError:
+        if protected:
+            # The empty password did not open it. For 07-password-protected.pdf
+            # and 38-aes256-verschluesselt.pdf pdfium says FPDF_ERR_PASSWORD, a
+            # user password the viewer would ask for, and the document is locked
+            # for real. The reason pdfium gives is deliberately not looked at:
+            # every encrypted file it cannot open keeps the verdict every
+            # encrypted file had before, so this change only ever moves a
+            # document from skipped(encrypted) into the index and never into a
+            # verdict of its own. Telling a locked file from a broken one that
+            # also happens to be encrypted would be a second change.
+            return ExtractionOutcome.skipped(Reason.ENCRYPTED)
         return ExtractionOutcome.failed(Reason.CORRUPT)
 
     try:

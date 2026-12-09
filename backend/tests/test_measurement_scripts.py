@@ -3205,8 +3205,15 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # gave 41604aec as well; the recipe and the pipeline over git archive of v1.7.1 gave 5495490c
 # with 83 files (positive control). The PHP pair does not move: every *.php file under php/ is
 # byte identical to v1.7.1 again after the cut back, and both ways gave bdef3ea9 with 148 files.
+#
+# Moved on 2026-12-09 by the fix for PDFs with an owner password only: extract/pdf.py asks pdfium
+# with the empty password when pypdf calls a file encrypted, indexes it when it opens and keeps
+# skipped(encrypted) when it does not. No file came or went, so PACKAGE_FILES_TODAY stays at 83.
+# The recipe over the working tree gave 9af19b73, and the independent pipeline of find, sort,
+# sed (CRLF to LF) and sha256sum over the same tree gave 9af19b73 as well; the recipe over
+# e393e565, the last commit before this change, gave 41604aec with 83 files (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "41604aec334c475bbf1c1abdaf124cdbce011ff4da5b19542897525937128184"
+PACKAGE_TREE_HASH_TODAY = "9af19b73398c14224c616db324c4f498302b66af44dce7060da6e6d7ab5449df"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
