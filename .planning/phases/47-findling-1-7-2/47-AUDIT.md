@@ -126,7 +126,7 @@ Fenster (B4, E-47-08) am Kopf c319ac70, seriell, ein Skript (`S/a11_docker_windo
 
 shellcheck: die geänderten Skripte sind seit dem Rückschnitt unverändert (`git diff --stat 32e135d5 HEAD -- scripts` leer), Lauf mit Positivkontrolle `S/rs-shellcheck-changed.txt` exit=0 und `S/rs-shellcheck-probe.txt` (SC2086 gemeldet) gilt.
 
-audited_head: c319ac70b6ec4a48f7a95d866cfe7c5346ea7ba4
+audited_head_47_11: c319ac70b6ec4a48f7a95d866cfe7c5346ea7ba4 (historisch, Audit 47-11)
 status_47_11: audit-done
 
 ## CI
@@ -167,3 +167,148 @@ Abweichung zur Abnahme: `git diff --stat c319ac70 18632d39 -- . ':!.planning'` i
 
 ci_head: 18632d39463b10dcf1627c0a38a8d52fb9da817b
 status_47_11: passed
+
+## Nachtrag 47-18
+
+Gegenstand: das Delta zwischen dem audited_head von 47-11 (`c319ac70`) und dem 1.7.2-Kopf
+`a0fce075`, also alles, was nach dem Audit des Rückschnitts hinzukam. Blickrichtungen wie in
+47-11: Security (ASVS L1), Bugs, Performance. Der Nachtrag ersetzt das Audit nicht, er hängt
+sich daran.
+
+### Delta, nach Herkunft geordnet
+
+`git diff --stat c319ac70..HEAD -- . ':!.planning'` nennt 50 Dateien, 7501 Zeilen mehr. Davon
+sind 5629 Zeilen Rohdaten des Dauerlaufs (`docs/measurements/2026-12-dauerlauf-teamfolders/`).
+Der Rest:
+
+| Herkunft | Dateien | Was |
+|---|---|---|
+| Plan 47-12 bis 47-15 | `scripts/ci/rc_version_proof.sh`, `scripts/ci/shared_storage_64.sh`, `scripts/ci/upgrade_64_from_1_7_1.sh`, `scripts/ops/soak_digest.py` (neu), `scripts/ops/teamfolder_soak.sh` (neu), `backend/tests/test_measurement_scripts.py`, `backend/tests/test_shared_storage_steps.py`, `.github/workflows/shared-storage-64.yml`, `.github/actions/setup-test-nc/action.yml`, Messbericht | Testbuild-Probe auf die Basis 1.7.1 umgestellt, CI-Aufbaufehler behoben (viewer-Checkout, Toggle nur beim Erststart, Diagnose-Log ohne Sampler-Zeilen), Soak-Werkzeuge, Messbericht |
+| PR #75 (Akjo4712), Issue #67 | `backend/src/findling/extract/pdf.py`, `backend/tests/test_extract_documents.py`, `backend/tests/test_ocr.py`, `scripts/dev/build_corpus.py`, `CHANGELOG.md` | PDF mit ausschließlich Eigentümerkennwort wird gelesen |
+| Quick 261207-1rk, Issue #61 | `backend/docker/harp_connect.sh`, `backend/tests/test_harp_connect_supervisor.py`, `docs/harp-tunnel.md` | Startweg wartet begrenzt auf die Client-Zertifikate |
+| PR #69 | `backend/pyproject.toml`, `backend/uv.lock` | filelock-Boden von 4.2.1 auf 4.3.0, gelöst 4.3.3 |
+| PR #71 bis #73 | `.github/workflows/python.yml`, `scorecard.yml`, `security.yml`, `php/tools/psalm/*`, `php/tools/php-cs-fixer/*` | Action- und Werkzeugstände |
+| Plan 47-16 und 47-17 | `php/appinfo/info.xml`, `backend/appinfo/info.xml`, `scripts/ci/update_in_process_proof.sh`, `.github/workflows/deploy-harp.yml`, die drei CHANGELOG-Dateien, `docs/formats.md`, `docs/admin-page.md` | Version 1.7.2, Release-Texte, zwei Doku-Lücken |
+
+### Security
+
+- **PDF mit Eigentümerkennwort (`extract/pdf.py`).** Die Aenderung bewegt ein Urteil in
+  genau eine Richtung: pypdfs "verschlüsselt" ist nicht mehr das Urteil, sondern der Anlass,
+  pdfium mit dem leeren Kennwort zu fragen. Oeffnet pdfium die Datei, wird sie gelesen;
+  öffnet es sie nicht, bleibt `skipped(encrypted)`, egal welchen Grund pdfium nennt. Damit
+  kann kein Dokument in ein neues Urteil fallen und keines aus dem Index verschwinden.
+  **Bewusst getragenes Restrisiko:** der Text eines solchen PDFs steht danach im Index,
+  obwohl die Rechtesperre "nicht kopieren" setzt. Das ist keine Zugriffskontrolle, sondern
+  eine Bitte an den Betrachter: wer die Datei öffnen darf, liest den Text ohnehin. Jeder
+  Treffer bleibt von Nextcloud rechtegeprüft, die Dateirechte entscheiden also weiter. In
+  `docs/formats.md` ist das mit 47-17 benannt.
+- **Startweg HaRP (`harp_connect.sh`).** `wait_for_certs` wartet höchstens
+  `FINDLING_HARP_CERT_WAIT_SECONDS` (Vorgabe 15) in Sekundenschritten auf
+  client.crt/client.key/ca.crt und läuft nur einmal vor dem ersten frpc-Start. Die Wirkung
+  geht in die sichere Richtung: ohne die Wartezeit konfigurierte der Erststart im Rennen von
+  #61 den *schwächeren* Weg über Dateien, die einen Moment später lesbar sind. Eine
+  ausdrückliche Klartext-Entscheidung (`FINDLING_HARP_PLAINTEXT=1`), ein fehlendes
+  Zertifikatsverzeichnis und `CERT_WAIT_SECONDS=0` behalten Vorrang, die Wartezeit entfällt
+  dann. Der Kommentar im Code nennt ausdrücklich, warum `restart_frpc` nicht wartet (fd 3,
+  TERM eines `docker stop`). shellcheck findet in der Datei nichts, und genau diese Datei
+  prüft `python.yml` in CI.
+- **filelock 4.3.3.** Der Boden ist gehoben statt wegargumentiert, obwohl die zweite
+  Advisory-Welle ein zweites lokales Konto mit Schreibrecht im Sperrverzeichnis braucht, das
+  ein ExApp-Container nicht vergibt. Begründung steht im `pyproject.toml` neben dem Override.
+- **Action- und Werkzeugstände.** Alle gehobenen Actions sind weiter auf einen Commit-Hash
+  gepinnt mit Versionskommentar (setup-uv v10.4.0, scorecard-action v2.6.0, codeql-action
+  v4.39.4); der neue `actions/checkout` für nextcloud/viewer setzt
+  `persist-credentials: false`. zizmor meldet "No findings" (242 ignored), actionlint keinen
+  Fund, beide mit gesehener Positivkontrolle.
+- **Messwerkzeuge.** `scripts/ops/` liegt nicht im Abbild (das Dockerfile kopiert aus
+  `scripts/` nur `dev/quantize_model.py` zur Bauzeit), die Skripte sind also lokales
+  Werkzeug. `teamfolder_soak.sh` schreibt nur Zähler, Codes und Storage-/Wurzel-IDs (B6),
+  die Datei-Id wird vor der Interpolation auf Ziffern geprüft
+  (`case "${fid}" in '' | *[!0-9]*) continue`). **Ein Hinweis, LOW, bewusst getragen:** das
+  ExApp-Geheimnis reist als `-H "AUTHORIZATION-APP-API: ${auth}"` im Aufrufvektor von curl
+  und ist damit für ein zweites lokales Konto in `ps` sichtbar. Betroffen ist nur der
+  Messrechner, nicht das Abbild und nicht CI; kein Befund für das Release.
+
+### Bugs
+
+- Die Migrationsliste seit v1.7.1 nennt genau `backend/src/findling/store/schema.sql`
+  (+34, Tabelle `reconcile_mounts`), keine PHP-Migration (E-47-12). Belegt in 47-16.
+- Die Store-Texte sind außer den sechs Doku-Links byte-gleich zu v1.7.1: der Diff
+  `v1.7.1..HEAD` über beide `info.xml` ohne die `blob/v1.7`-Zeilen zeigt nur die zwei
+  `<version>`-Zeilen und `<image-tag>`.
+- Die drei CHANGELOG-Dateien tragen je vier Punkte unter `## [1.7.2] - 2026-12-10`, kein
+  closes/fixes/resolves-Wort, keine Gedankenstriche;
+  `test_changelog_translations.py` und `test_update_in_process_proof.py` grün (11 Tests,
+  exit=0).
+- Der rc-Zweig ist nicht in main: `git merge-base --is-ancestor 7bf92413 HEAD` ist falsch,
+  `rc/1.7.2-rc.1` steht nur als eigener Zweig.
+- README DE/EN/FR ohne falsche oder veraltete Aussage (47-README-PRUEFUNG.md), getragen vom
+  Diff: Produktcode seit v1.7.1 in fünf Dateien, alle im Container, `php/` unberührt.
+
+### Performance
+
+Nichts im Delta berührt eine heiße Schleife. `extract/pdf.py` fragt pdfium genau einmal
+mehr, und nur bei einer Datei, die pypdf als verschlüsselt meldet. `wait_for_certs` kostet
+höchstens 15 Sekunden einmal pro Containerstart, und nur wenn die Zertifikate fehlen.
+filelock liegt in keinem Findling-Pfad (`findling` importiert es nirgends). Die Zahlen des
+24-h-Dauerlaufs bleiben damit gültig, Abschnitt 9 des Berichts trägt die drei
+nachgetragenen Ausnahmen.
+
+### Threat-Register 47 (T-47-26 bis T-47-39)
+
+| Threat ID | Beleg |
+|---|---|
+| T-47-26 Push oder Dispatch ohne Owner | Freigabezeilen in 47-FREIGABEN.md je Schritt; die Zeile `Freigabe Push 47-18` steht unmittelbar vor dem Push dieses Plans |
+| T-47-27 Kandidat ändert sich nach dem Audit | `audited_head` unten, `ci_head` nach Task 3; der Nachtrag selbst berührt nur `.planning` |
+| T-47-28 Testbuild-Artefakte | 47-12: signiertes Archiv "Verified OK", Image per Digest, SHA-256 in der Anleitung (47-TESTBUILD.md) |
+| T-47-29 rc-Zweig gelangt nach main | `git merge-base --is-ancestor 7bf92413 HEAD` falsch, geprüft an diesem Kopf |
+| T-47-30 Testbuild blockiert späteres Store-Update | rc-version-proof mit BASE_VERSION 1.7.1 und STORE_VERSION 1.7.2, Lauf in 47-12 |
+| T-47-31 Kommentar verrät Interna | Kommentar zu #64 ohne Pfade, Wortlaut owner-freigegeben (47-13) |
+| T-47-32 Kommentar ohne Owner | Freigabezeile 47-13, Wortgleichheit nach dem Posten per API verglichen |
+| T-47-33 Schwellen nachträglich angepasst | Bericht-Kopf vor dem Lauf committet (47-14), Owner-Bestätigung in 47-FREIGABEN.md |
+| T-47-34 Rohdaten enthalten Pfade oder Inhalte | Sampler schreiben nur Zähler; Prüfung der Rohdaten in 47-15 (ohne `__groupfolders`, ohne `/files/`, ohne IPs) |
+| T-47-35 Host läuft voll | Abbruchwache des Laufs, in diesem Fenster zusätzlich B4-Messung vor dem Start (6 614 780 KiB) |
+| T-47-36 Ergebnis gegen geänderte Schwellen bewertet | `soak_digest.py` liest die Schwellen aus dem Commit vor dem Lauf; Abschnitt 9 nennt jede spätere Bewegung mit Begründung |
+| T-47-37 Versionen laufen auseinander | `test_lockstep_versions.py` grün, drei Versionsstellen geprüft (47-16) |
+| T-47-38 ungeplante Migration im Hotfix | Migrationsliste, genau eine Datei (47-16) |
+| T-47-39 Release-Text oder Melder-Tor ohne Owner | fünf getrennte Freigabezeilen (Melder-Tor, Version, Storetext, Changelog, README) plus Entscheid Tag-Datum |
+
+### Docker-Gates 47-18
+
+Fenster (B4, E-47-08) am Kopf `a0fce075`, seriell, Protokolle im Scratchpad des Ausführers.
+Docker Desktop lief beim Start dieses Fensters bereits (`docker desktop start` meldete
+"already running"), `docker ps` war leer.
+
+- Frei vorher 6 614 780 KiB; Start 17:06:45 UTC; frei nach dem Start 6 582 676 KiB.
+- PHPUnit (`S/a18-phpunit.txt`, exit=0): `OK (1452 tests, 9091 assertions)`, PHP 8.3.35,
+  gleiche Zahl wie im Audit 47-11 (`php/` ist seit v1.7.1 nur in `info.xml` und unter
+  `php/tools/` berührt).
+- `php_gates_docker.sh all` (`S/a18-php-gates-all.txt`, exit=0): Psalm 6.21.2 gegen
+  nextcloud/ocp v33.0.9, v34.0.6 und v35.0.3, je 0 Taint-Funde bei je 3 Funden der
+  Positivkontrolle; php-cs-fixer (Shim v3.95.32) 0 Verstöße, Positivkontrolle gesehen;
+  Workflow-Gate grün.
+- `php_gates_docker.sh workflows` (`S/a18-php-gates-workflows.txt`, exit=0): zizmor
+  "No findings to report" (242 ignored), Positivkontrolle exit 14; actionlint ohne Fund,
+  Positivkontrolle exit 1 mit SC2086.
+- shellcheck 0.11.0 über die im Delta geänderten Skripte
+  (`S/a18-shellcheck-changed.txt`, exit=1): `backend/docker/harp_connect.sh`,
+  `scripts/ci/shared_storage_64.sh`, `scripts/ci/upgrade_64_from_1_7_1.sh`,
+  `scripts/ci/update_in_process_proof.sh` und `scripts/ops/teamfolder_soak.sh` **ohne Fund**.
+  Vier Funde nur in `scripts/ci/rc_version_proof.sh`, alle **Bestand** aus Plan 43-26 und
+  keiner in einer im Delta geänderten Zeile: zwei SC2016 (PHP-Code bewusst im Einzelzitat,
+  Muster von E-03), ein SC2086 (gewollte Wortteilung über eine Liste von App-Namen), ein
+  SC2034 (Zählervariable `i` einer `seq`-Schleife). Diese Datei steht nicht in der
+  shellcheck-Liste von `python.yml`, also ist CI davon unberührt; kein Fix im Hotfix
+  (Umfang eingefroren). Positivkontrolle `S/a18-shellcheck-probe.txt` exit=1 mit SC2086 und
+  SC2164.
+- Vor dem Stopp `docker ps -q` leer; Ende 17:19:39 UTC (`docker desktop stop`, exit 0); frei
+  danach 7 194 496 KiB.
+
+### Befunde 47-18
+
+Kein offener Befund. Zwei bewusst getragene Punkte, beide LOW und keiner im Release-Umfang:
+das Restrisiko des Eigentümerkennworts (oben begründet, in `docs/formats.md` benannt) und
+das ExApp-Geheimnis im curl-Aufrufvektor des lokalen Messskripts.
+
+audited_head: a0fce0753790d7b016dacc430fda0b598b556cae
+status_47_17: passed
