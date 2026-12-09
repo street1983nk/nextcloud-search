@@ -14,13 +14,13 @@ $ git diff --stat v1.7.1..HEAD -- backend/src/findling php/lib php/templates
  5 files changed, 650 insertions(+), 52 deletions(-)
 ```
 
-`php/` ist unberührt, also hat sich keine Oberfläche, kein Schalter, kein Hilfetext und keine Sprachliste geändert. 1.7.2 ist ein Hotfix am Abgleich (#64) plus der PDF-Fix von Akjo4712 (#67, PR #75). Messzahlen und Architektur sind seit 1.7.0 unverändert und wurden nicht neu gemessen.
+Unter `php/` ist kein Produktcode berührt: `php/lib`, `php/templates`, `php/src` und `php/l10n` sind seit v1.7.1 unverändert (`git diff --name-only v1.7.1..HEAD -- php/` nennt nur `appinfo/info.xml`, `composer.json`, `composer.lock` und die vier Dateien unter `php/tools/`; der composer-Teil ist ein phpunit-Bump 11.5.57 auf 11.5.58 unter `require-dev`, also Testwerkzeug). Damit hat sich keine Oberfläche, kein Schalter, kein Hilfetext und keine Sprachliste geändert. 1.7.2 ist ein Hotfix am Abgleich (#64) plus der PDF-Fix von Akjo4712 (#67, PR #75). Messzahlen und Architektur sind seit 1.7.0 unverändert und wurden nicht neu gemessen.
 
 | Datei | Zeile | Aussage | Beleg | Ergebnis |
 |---|---|---|---|---|
-| README.md | 26 bis 51 | Fähigkeitsliste, darunter Ausschlüsse, Leistungsprofile, Suchmodell, neun Oberflächensprachen, Suchsprachen | `php/` seit v1.7.1 unberührt; `ls php/l10n/*.json` = 9 Dateien, ohne de_DE und mit en als Quelle neun Sprachen | stimmt |
+| README.md | 26 bis 51 | Fähigkeitsliste, darunter Ausschlüsse, Leistungsprofile, Suchmodell, neun Oberflächensprachen, Suchsprachen | php-Produktcode seit v1.7.1 unberührt; `ls php/l10n/*.json` = 9 Dateien, ohne de_DE und mit en als Quelle neun Sprachen | stimmt |
 | README.md | 29 bis 32 | Texterkennung in zehn Sprachen, voreingestellt DE, EN, FR | OCR-Code (`backend/src/findling/extract/ocr.py`, `ocr_quality.py`, Sprachliste in `config.py`) seit v1.7.1 unberührt, der Diff oben nennt keine dieser Dateien | stimmt |
-| README.md | 38 | Ordner oder Muster wie *.photoslibrary ausschließen | Regelfelder unverändert (php unberührt) | stimmt |
+| README.md | 38 | Ordner oder Muster wie *.photoslibrary ausschließen | Regelfelder unverändert (`php/lib`, `php/templates`, `php/src` unberührt) | stimmt |
 | README.md | 43 bis 49 | drei Punkte "ab 1.7.0" (externe Speicher einzeln, freie Plätze, Traditionelles Chinesisch) | unverändert seit 1.7.0 | stimmt |
 | README.md | 65 bis 67 | Dateitypen: PDF (auch gescannt), Office, OpenDocument, Text, Mails, ZIP, Bilder per Texterkennung | Liste unverändert; der PDF-Fix erweitert keine Typliste, er nimmt nur ein falsches Urteil zurück (Eigentümerkennwort) | stimmt |
 | README.md | 73 | Nextcloud 33 bis 35 mit AppAPI | `nextcloud min-version="33" max-version="35"` in beiden info.xml | stimmt |

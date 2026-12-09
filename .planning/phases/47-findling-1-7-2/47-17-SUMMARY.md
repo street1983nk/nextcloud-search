@@ -50,7 +50,7 @@ Der CHANGELOG trägt 1.7.2 in drei Sprachen mit genau denselben vier Punkten, di
 
 ## Was der Faktencheck getragen hat
 
-Nicht Textgefühl, sondern der Diff: seit v1.7.1 hat sich der Produktcode an fünf Dateien bewegt, alle im Container (`extract/pdf.py`, `nc/files.py`, `store/repo.py`, `store/schema.sql`, `worker/reconcile.py`), und `php/` ist unberührt. Damit kann sich keine Aussage über Oberfläche, Schalter, Hilfetexte oder Sprachlisten geändert haben, und genau diese Aussagen füllen die Fähigkeitsliste der READMEs. Geprüft wurde zusätzlich Zeile für Zeile, Ergebnis in der Tabelle von 47-README-PRUEFUNG.md.
+Nicht Textgefühl, sondern der Diff: seit v1.7.1 hat sich der Produktcode an fünf Dateien bewegt, alle im Container (`extract/pdf.py`, `nc/files.py`, `store/repo.py`, `store/schema.sql`, `worker/reconcile.py`), und unter `php/` ist kein Produktcode berührt (`php/lib`, `php/templates`, `php/src`, `php/l10n` unverändert; geändert sind nur `appinfo/info.xml`, der phpunit-Bump in `composer.json`/`composer.lock` unter `require-dev` und die Werkzeugstände unter `php/tools/`). Damit kann sich keine Aussage über Oberfläche, Schalter, Hilfetexte oder Sprachlisten geändert haben, und genau diese Aussagen füllen die Fähigkeitsliste der READMEs. Geprüft wurde zusätzlich Zeile für Zeile, Ergebnis in der Tabelle von 47-README-PRUEFUNG.md.
 
 Die beiden Lücken waren keine Fehler, sondern Fehlstellen: `docs/formats.md` hatte keinen PDF-Abschnitt und nannte `skipped(encrypted)` nur für ZIP, DOC und XLS, und `docs/admin-page.md` erklärte den Nenner über Storages und Einbindungen, ohne zu sagen, dass mehrere Team Folders auf einem gemeinsamen Speicher darin als eine Zeile stehen.
 

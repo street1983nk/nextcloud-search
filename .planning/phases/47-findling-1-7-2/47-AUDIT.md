@@ -243,7 +243,8 @@ Der Rest:
 - Der rc-Zweig ist nicht in main: `git merge-base --is-ancestor 7bf92413 HEAD` ist falsch,
   `rc/1.7.2-rc.1` steht nur als eigener Zweig.
 - README DE/EN/FR ohne falsche oder veraltete Aussage (47-README-PRUEFUNG.md), getragen vom
-  Diff: Produktcode seit v1.7.1 in fünf Dateien, alle im Container, `php/` unberührt.
+  Diff: Produktcode seit v1.7.1 in fünf Dateien, alle im Container; unter `php/` kein
+  Produktcode (Einzelheiten unten bei den Docker-Gates).
 
 ### Performance
 
@@ -281,8 +282,11 @@ Docker Desktop lief beim Start dieses Fensters bereits (`docker desktop start` m
 
 - Frei vorher 6 614 780 KiB; Start 17:06:45 UTC; frei nach dem Start 6 582 676 KiB.
 - PHPUnit (`S/a18-phpunit.txt`, exit=0): `OK (1452 tests, 9091 assertions)`, PHP 8.3.35,
-  gleiche Zahl wie im Audit 47-11 (`php/` ist seit v1.7.1 nur in `info.xml` und unter
-  `php/tools/` berührt).
+  gleiche Zahl wie im Audit 47-11. Unter `php/` ist seit v1.7.1 kein Produktcode
+  berührt: geändert sind `appinfo/info.xml` (Version), `composer.json` und
+  `composer.lock` (phpunit 11.5.57 auf 11.5.58, `require-dev`) sowie die vier
+  Dateien unter `php/tools/` (psalm, php-cs-fixer). `php/lib`, `php/templates`,
+  `php/src` und `php/l10n` sind unverändert.
 - `php_gates_docker.sh all` (`S/a18-php-gates-all.txt`, exit=0): Psalm 6.21.2 gegen
   nextcloud/ocp v33.0.9, v34.0.6 und v35.0.3, je 0 Taint-Funde bei je 3 Funden der
   Positivkontrolle; php-cs-fixer (Shim v3.95.32) 0 Verstöße, Positivkontrolle gesehen;
