@@ -1,8 +1,8 @@
 ---
-status: awaiting_human_verify
+status: resolved
 trigger: "CI-Lauf 46928982399 shared-storage-64.yml: round1 ohne 'reconcile round walked' (exit 5) und upgrade-from-1-7-1 catch-up nicht in 900 s (exit 11)"
 created: 2026-12-02T18:30:00+01:00
-updated: 2026-12-02T18:55:00+01:00
+updated: 2026-12-10T12:30:00+01:00
 ---
 
 ## Current Focus
@@ -16,7 +16,7 @@ reasoning_checkpoint:
   fix_rationale: "grep -c liest das ganze Log, kein vorzeitiges Schließen; root kann jeden Pfad öffnen, Journale gehen an den Eigentümer zurück"
   blind_spots: "Rechte von /home/runner auf dem echten Runner nur über runner-images#6106 und den useradd-Standard belegt, nicht im Lauf selbst gemessen; ob nach round1 weitere Phasen (evaluate, realchange, upgrade sow/heal) in CI grün werden, zeigt erst der nächste Lauf"
 status: Fix angewandt, Gates grün, lokaler Lauf am Kopf EXPECT=fixed läuft (fixed-run-1.txt)
-next_action: Ergebnis fixed-run-1 auswerten, volles exapp.log sichern, Stack abbauen
+next_action: keine, Session resolved am 10.12.2026 (CI-Nachweis siehe Resolution)
 
 ## Symptoms
 
@@ -65,5 +65,5 @@ started: erster CI-Lauf des neuen Workflows
 
 root_cause: Zwei Fehler im Testaufbau, keiner im Produkt. (1) scripts/ci/shared_storage_64.sh one_round (alt Z. 484): `log_since | grep -q 'reconcile round walked'` unter `set -o pipefail`; grep -q schließt nach dem Treffer, tail schreibt die Sampler-Zeilen dahinter in die geschlossene Pipe, die Pipeline gilt als fehlgeschlagen, die Runde wird nie erkannt (CI exit 5). (2) scripts/ci/upgrade_64_from_1_7_1.sh ctl_statedb (alt Z. 157-169): `sudo -n -u "#1000" sqlite3` auf state.db unter /home/runner/work/_temp; uid 1000 kommt durch das private Home (0750) nicht durch, jeder Lesezugriff scheitert still (`2> /dev/null || true` im Warte-Loop); der catch-up von 1.7.1 war laut Container-Log fertig (CI exit 11).
 fix: e930acf6 grep -c statt grep -q in one_round, Diagnoseschritt beider Jobs zeigt das ganze Backend-Log ohne GET /diagnose; 440fc0f9 ctl_statedb liest und schreibt als root, Journal-Restdateien per chown --reference an den Eigentümer.
-verification: Schritt-Tests rot vor Fix (a11-dbg-pytest-red.txt exit=1), grün danach (a11-dbg-pytest-green.txt exit=0; betroffene Testdateien 181 passed, 7 skipped); Linux-Nachbau ubuntu:24.04 vor und nach Fix; lokaler Lauf am Kopf EXPECT=fixed, alle sechs Phasen grün (a11dbg-docker/fixed-run-1.txt exit=0); Gates grün. Offen: CI-Lauf (Push und Dispatch nur durch den Owner).
+verification: Schritt-Tests rot vor Fix (a11-dbg-pytest-red.txt exit=1), grün danach (a11-dbg-pytest-green.txt exit=0; betroffene Testdateien 181 passed, 7 skipped); Linux-Nachbau ubuntu:24.04 vor und nach Fix; lokaler Lauf am Kopf EXPECT=fixed, alle sechs Phasen grün (a11dbg-docker/fixed-run-1.txt exit=0); Gates grün. CI-Nachweis erbracht: Lauf 46964435525 (Push mit dem Fix, 02.12.) grün, Dispatch 47014896710 (03.12.) grün, Dispatch 48368177688 (09.12.) grün; damit auch der 1.7.2-Zyklus (47-15 Dauerlauf, 47-18 CI am Release-Kopf) auf dem gefixten Aufbau.
 files_changed: [scripts/ci/shared_storage_64.sh, scripts/ci/upgrade_64_from_1_7_1.sh, .github/workflows/shared-storage-64.yml, backend/tests/test_shared_storage_steps.py]
