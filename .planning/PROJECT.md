@@ -8,9 +8,9 @@ Findling ist eine Nextcloud-ExApp, die die kaputte Suche repariert: ein Containe
 
 Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inklusive gescannter PDFs), ohne dass der Admin irgendetwas konfigurieren muss.
 
-## Current State (nach v1.8, 2026-11-28)
+## Current State (nach v1.9, 2026-12-10)
 
-**Shipped:** Findling 1.7.2 im Nextcloud App Store (beide Apps, 10.12.2026, store-submit 48521926930, 2x HTTP 201, Tag v1.7.2 auf 4010cbe0, Store-API 10.12. 10:39 UTC beide Apps 1.7.2). Hotfix ohne neue Funktion: mehrere Team Folders auf einem Storage werden einzeln abgeglichen und bleiben auffindbar (#64), eine betroffene Instanz heilt sich nach dem Update selbst; dazu der PDF-Fix aus PR #75. Belegkette in docs/store-listing.md unter „# Release 1.7.2 (10.12.2026)“.
+**Shipped:** Findling 1.7.2 im Nextcloud App Store (beide Apps, 10.12.2026, store-submit 48521926930, 2x HTTP 201, Tag v1.7.2 auf 4010cbe0, Store-API 10.12. 10:39 UTC beide Apps 1.7.2). Hotfix ohne neue Funktion: mehrere Team Folders auf einem Storage werden einzeln abgeglichen und bleiben auffindbar (#64), eine betroffene Instanz heilt sich nach dem Update selbst; dazu der PDF-Fix aus PR #75. Belegkette in docs/store-listing.md unter „# Release 1.7.2 (10.12.2026)“. Milestone v1.9 am 10.12.2026 geschlossen und archiviert (.planning/milestones/v1.9-*). Nächster Schritt: /gsd:new-milestone (Owner); Kandidat Findling 1.8.0 mit PR #60 (body_zh, Schema 3 auf 4, mergefähig).
 
 **Davor:** Findling 1.7.1 im Nextcloud App Store (beide Apps, 28.11.2026, store-submit 46089033695, 2x HTTP 201, Tag v1.7.1 auf a3c94c16, Store-API 28.11. 01:22 UTC beide Apps 1.7.1). Patch-Release ohne neue Funktion: Hilfesatz der Ordnerliste mit dem Beispiel des Feldes in jeder Sprache, Enter in beiden Regel-Feldern, Fehlerliste unter 360 px, Pfad statt leerer Zeile bei leerem Ausschnitt (#63), CI-Härtung Wörterbuch-Download und Store upgrade 2b. Phase 46, 12 Pläne, alle 6 Anforderungen erfüllt; 46-SECURITY.md (29 IDs, threats_open 0). Milestone v1.8 am 28.11.2026 geschlossen und archiviert (.planning/milestones/v1.8-*). Nächster Schritt: /gsd:new-milestone (Owner); Kandidat Findling 1.8.0 mit PR #60 (body_zh, Schema 3 auf 4) und I-45-27-02 OCR-Reserve.
 
@@ -18,30 +18,21 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 
 **Shipped:** Findling 1.7.0 im Nextcloud App Store (beide Apps, eingereicht 26.11.2026, store-submit 45898491529, 2x HTTP 201, Tag v1.7.0 auf 22f98ef2, Store-API 27.11. beide Apps 1.7.0). Milestone v1.7 am 27.11.2026 geschlossen und archiviert (.planning/milestones/v1.7-*): Phasen 44 und 45, 37 Pläne, alle 15 Anforderungen erfüllt. Antworten in #45, #53, #59, #25 und PRs #56, #57, #60 gepostet 27.11. Kein v1.7-MILESTONE-AUDIT; Nachweise: 44-SECURITY.md, 45-SECURITY.md (91 IDs, threats_open 0), 45-AUDIT.md, 45-ABNAHME.md, 45-VOLLTEST.md, docs/store-listing.md. Nächster Schritt: /gsd:new-milestone (Owner-Entscheid offen).
 
-## Current Milestone: v1.9 Findling 1.7.2 (inhaltlich fertig 10.12.2026)
+## Vorheriger Milestone: v1.9 Findling 1.7.2 (geliefert 10.12.2026)
 
-**Goal:** Mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife (Issue #64 von hverlin); nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase in den Store.
+Hotfix Issue #64 (Team Folders auf einem Storage, Abgleich je Mount-Wurzel, Selbstheilung nach dem Update), Phase 47, 23 Pläne; Archiv: .planning/milestones/v1.9-*.
 
-**Target features:**
-- Prüfung auf gelöschte Dateien im Abgleich (gone_in_range) beachtet die Wurzel des Mounts (root_id), nicht nur den Storage
-- Abgleich-Lesezeichen je (storage_id, root_id) mit Migration; der hängende Eintrag eines geteilten Storage (finished_at NULL) wird aufgelöst
-- Selbstheilung nach dem Update: zu Unrecht gelöschte Zeilen kommen ohne Handgriff zurück, hochgezählte attempts führen nicht zu given_up
-- Gegenprobe aller Stellen, die nur nach storage_id schlüsseln, auch im PHP-StorageCrawlJob
-- Testaufbau mit 10 Team Folders auf einem Storage; Wächter: unchanged > 0 im Ruhezustand, kein Tombstone ohne echtes Löschen
-- 24-h-Dauerlauf mit Team Folders inkl. RSS, Durchsatz und Abrufvolumen; Testbuild für den Melder vor dem Store
-
-**Key context:** Hotfix aus Melderanalyse (#64), Ursache am Code bestätigt (29.11.). Schema-Migration nötig (Lesezeichen), Upgrade ab 1.7.1. Keine Domain-Recherche. Phase 47, Release-Ablauf wie 46 (Volltest DE/EN/FR, README-Faktencheck, secure-phase, je eigene Owner-Freigabe vor Push, Tag, Store und Issue-Kommentar). Docker nur seriell und mit mindestens 4 GiB frei. 1.8.0 mit PR #60 folgt danach.
-
-## Vorheriger Milestone: v1.8 Findling 1.7.1 (geliefert 28.11.2026)
+## Früherer Milestone: v1.8 Findling 1.7.1 (geliefert 28.11.2026)
 
 Fünf kleine Befunde aus Phase 45 (I-45-10-04, I-45-10-06, I-45-10-08, I-45-10-07, I-45-12-01) plus #63, Phase 46.
 
-## Next Milestone Goals (Kandidaten nach v1.8, Owner entscheidet)
+## Next Milestone Goals (Kandidaten nach v1.9, Owner entscheidet)
 
-1. **Findling 1.7.1 (jetzt Milestone v1.8):** I-45-10-04 ("Beispiel: Backups" statt "Sicherungen"), I-45-10-06 (Enter fügt keinen Eintrag hinzu), I-45-10-07 (Wörterbuch-Download in CI ohne Zeitlimit), I-45-10-08 (Wortumbruch bei 320 px), I-45-12-01 (HaRP Schritt 2b wartet nicht auf die leere Queue).
-2. **body_zh (#53, PR #60 von foolfitz):** Merge nach Rebase und Prüfung, Schema 3 auf 4 ohne erzwungenen Neuaufbau; danach OCR chi_tra und Messbericht.
-3. **Rückmeldungen:** #45, #59, #25 schließen nach Bestätigung der Melder (nur mit Owner-Freigabe).
-4. **Weiter offen:** Dedup Weg B (D-39-02).
+1. **Findling 1.8.0 mit body_zh (#53):** PR #60 von foolfitz ist auf 4010cbe0 rebased und mergefähig, Owner hat den Merge als 1.8.0 zugesagt (Schema 3 auf 4); danach OCR chi_tra und Messbericht. Issue #74-Befund liegt als BL-F05 im Backlog (rewrite.py, erst nach dem Merge von #60 anfassen).
+2. **Offene PRs und Zweige:** PR #76 (Arbeitsbestand je Art, Fix zu #61) mergen; PR #70 (Dependabot, 8 Python-Pakete) erst nach 1.7.2 mergen, weil es die Abhängigkeiten des Messberichts erneut bricht; Branch fix/261207-harp-cert-race (OCR-Fix zu #61) pushen oder verwerfen.
+3. **Rückmeldungen:** #59 (Kern in 1.7.0 behoben, Rückfrage beim Melder sinnvoll), #61 (offen bis der Stillstand vom 22.11. erklärt ist), #25 (Nenner der Abdeckung, E-47-12).
+4. **Nachbesserungen ohne Eile:** deploy-harp trennt einen HEAD-Fehler an die Registry nicht von "Tag existiert nicht"; shared_storage_64.sh zählt Aufrufe statt Job-Ausführungen beim Wartebudget.
+5. **Weiter offen:** Dedup Weg B (D-39-02).
 
 ## Früherer Stand (nach v1.6, 2026-11-21)
 
@@ -132,12 +123,17 @@ Damalige Ziele v1.7:
 - ✓ Kurze Store-Texte beider Apps, Pflichtinhalte in README/Doku (STORE-03..04), v1.7
 - ✓ Release 1.7.0 nach Launch-Härtung und Volltest DE/EN/FR (REL-07), v1.7
 
+- ✓ Abgleich je Mount-Wurzel: Wurzelfilter in gone_in_range, Lesezeichen je (storage_id, root_id) über reconcile_mounts, Selbstheilung nach dem Update (#64, IDX-12..15), v1.9
+- ✓ Testaufbau 10 Team Folders auf einem Storage, rot an 1.7.1 und grün am Kandidaten, CI-Strecke shared-storage-64 (PRUEF-07), v1.9
+- ✓ 24-h-Dauerlauf Team Folders auf einem Storage mit vorab festgelegten Schwellen, Messbericht mit Gültigkeitsregel (MESS-11), v1.9
+- ✓ Release 1.7.2 nach Melder-Tor, Volltest DE/EN/FR und secure-phase vor dem Tag, 52 Threat-IDs belegt (REL-09), v1.9
+
 ### Active
 
-Milestone v1.9 Findling 1.7.2 (.planning/REQUIREMENTS.md): Hotfix #64, Phase 47.
+Kein aktiver Milestone (v1.9 geschlossen 10.12.2026); der nächste startet mit /gsd:new-milestone.
 
 Kandidaten danach:
-- Findling 1.8.0: body_zh (#53, PR #60 von foolfitz), danach OCR chi_tra und Messbericht
+- Findling 1.8.0: body_zh (#53, PR #60 von foolfitz, rebased und mergefähig, Merge vom Owner zugesagt), danach OCR chi_tra und Messbericht
 - Dedup Weg B (vertagt aus v1.6, D-39-02); Merkliste aus deferred-items.md der Phase 40 sichten
 
 Vorlaeufig spaeter: granite-Wechsel (nur mit Bedingung, Verdikt 35-11), kleiner Reranker, CLIP-Bildsuche (SigLIP2, Lizenz je Modell), whisper.cpp-Transkription als Opt-in.
@@ -157,6 +153,7 @@ Weiter in der Wiedervorlage: Sortierung nach Name/Groesse (Schema-Sprung), Mimet
 
 ## Context
 
+- Stand 10.12.2026: zehn Milestones geliefert, v1.9 mit Findling 1.7.2 (Hotfix #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel); neue CI-Strecke shared-storage-64 (10 Team Folders auf einem Storage) plus Upgrade-Strecke ab 1.7.1 mit gesätem #64-Zustand; Messbericht docs/measurements/2026-12-dauerlauf-teamfolders/.
 - Stand 27.11.2026: acht Milestones geliefert, v1.7 mit Findling 1.7.0 (26.11. eingereicht, PHP-Sicherheits-Gates, #45, #59, #25, zh_TW); foolfitz liefert body_zh als PR #60. Stand 21.11.2026: sieben Milestones geliefert, v1.6 mit sechs Store-Releases 1.6.0 bis 1.6.5 (29.10. bis 16.11.); Community-Beiträge von foolfitz (zh_TW, Locale-Fix) als Fork-PRs offen; PHPUnit läuft lokal über scripts/dev/phpunit_docker.sh (Phase 42).
 - Stand 28.10.2026: sechs Milestones geliefert (v1.0 am 07.09., v1.1 am 11.09., v1.2 am 21.09., v1.3 am 27.09., v1.4 am 06.10., v1.5 am 21.10. eingereicht / 28.10. geschlossen), Backend Python 3.13/Tantivy (onnxruntime/tokenizers direkt), Companion PHP, ~6.400 Python-Tests + PHP-Suite (846 Tests), 8 CI-Workflows inkl. Fremdinstallations- und Upgrade-Strecke (deploy-harp), Messberichte unter docs/measurements/.
 - ZenDiS hat den Schwester-Connector installiert und praesentiert ihn auf der Smart Country Convention; ISV-Call mit Nextcloud (Fabrice Mous) am 14.09.2026, Findling + Backend + Connector tragen das Enterprise-Flag im Store.
@@ -198,6 +195,10 @@ Weiter in der Wiedervorlage: Sortierung nach Name/Groesse (Schema-Sprung), Mimet
 | Modell-Entladung hinter TTL-Schalter, ab Werk AUS | Zero-Config-Versprechen, A/B-Beleg brauchte beide Zustände | ✓ Good, 377,5 MB Rückkehr belegt, erste Suche danach lexikalisch statt langsam |
 | Sortierung als rein lexikalischer Modus (Score 0.0, RRF aus) | tantivy liefert unter order_by_field den Feldwert statt des Scores | ✓ Good, kein Pseudo-Ranking ausgeliefert |
 | 6 OCR-Sprachen (Owner-Entscheid "Mitfahren") | Sprachpakete sind arch-neutral und billig, Positivliste deckelt | ✓ Good, sechs eigene Bau-Prüfungen, Standard bleibt deu+eng+fra |
+| Rückschnitt auf den Kern (E-47-12/14): ScanStats je Mount und Zyklusmarken raus, Nenner der Abdeckung als Issue #25 | Hotfix schmal halten, Zyklusverhalten exakt wie 1.7.1 | ✓ Good, 1.7.2 ohne PHP-Migration in gut einer Woche im Store |
+| Neue Tabelle reconcile_mounts ohne SCHEMA_VERSION-Sprung und ohne Reindex (v1.9) | Downgrade auf 1.7.1 bleibt möglich, alte Tabelle bleibt | ✓ Good, Update-Probe ab 1.7.1 in CI grün |
+| Melder-Tor: Testbuild 1.7.2-rc.1 beim Melder von #64 vor dem Store | Hotfix ohne Bestätigung riskiert einen zweiten Fehlschuss | ✓ Good, Tor gehalten; Owner gab am 09.12. ausdrücklich frei statt stiller Umgehung |
+| Messbericht mit harter Gültigkeitsregel (Änderung an kritischen Pfaden oder Abhängigkeiten erfordert neuen Lauf) | Wegargumentieren verhindern | ✓ Good, stoppte 47-16 beim filelock-Bump; der Entscheid lag beim Owner statt beim Ausführer |
 | stable35-Entscheid als eigener fristgebundener Plan in der ERSTEN Phase | Frist 16.09. lag zwei Tage nach Milestone-Start | ✓ Good, am Stichtag vollzogen, Beweislauf 4/4 grün |
 | Re-Analyse-Umbau statt Vollreindex beim Sprachwechsel (Owner-Tor 17, alle acht Entscheide Option a) | Vollreindex kostet 19 h 20 min auf Zielhardware, Re-Analyse nutzt gespeicherte Felder | ✓ Good, Umbau in CI in beide Richtungen bewiesen, Bestandsinstallationen unberuehrt |
 | Schema traegt IMMER sechs Koerperfelder, Befuellung nach FINDLING_LANGUAGES | Leere Felder kosten gemessen nichts, ein Schema statt Varianten | ✓ Good, keine Schema-Verzweigung, Sprachmenge als sechster Merker |
@@ -344,4 +345,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-10, Milestone v1.9 Findling 1.7.2 inhaltlich fertig, 1.7.2 im Store; offen ist der formale Abschluss mit /gsd:complete-milestone v1.9*
+*Last updated: 2026-12-10 after v1.9 milestone (geschlossen und archiviert, 1.7.2 im Store)*

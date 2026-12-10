@@ -11,7 +11,7 @@
 - [x] **v1.6 Store-Sichtbarkeit und Betriebs-Feinschliff** -- Shipped 2026-11-16 (Phasen 37 bis 43; 1.6.0 eingereicht 29.10., danach 1.6.1 bis 1.6.5, zuletzt 1.6.5 am 16.11.2026, Archiv: .planning/milestones/v1.6-ROADMAP.md)
 - [x] **v1.7 Findling 1.7.0** -- Shipped 2026-11-26 (Phasen 44 bis 45; 1.7.0 eingereicht 26.11., im Store 27.11. bestätigt, Archiv: .planning/milestones/v1.7-ROADMAP.md)
 - [x] **v1.8 Findling 1.7.1** -- Shipped 2026-11-28 (Phase 46; Tag v1.7.1 auf a3c94c16, store-submit 46089033695 zweimal HTTP 201, Store-API 28.11. 01:22 UTC beide Apps 1.7.1, Archiv: .planning/milestones/v1.8-ROADMAP.md)
-- [x] **v1.9 Findling 1.7.2** -- Inhaltlich fertig (10.12.2026) (Phase 47; Hotfix Issue #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel)
+- [x] **v1.9 Findling 1.7.2** -- Shipped 2026-12-10 (Phase 47; Hotfix Issue #64, Tag v1.7.2 auf 4010cbe0, store-submit 48521926930 zweimal HTTP 201, Store-API 10.12. 10:39 UTC beide Apps 1.7.2)
 
 ## Phases
 
@@ -133,107 +133,16 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 
 </details>
 
-### v1.9 Findling 1.7.2 (Phase 47) -- Inhaltlich fertig (10.12.2026)
+<details>
+<summary>v1.9 Findling 1.7.2 (Phase 47) -- SHIPPED 2026-12-10</summary>
 
-- [x] **Phase 47: Findling 1.7.2** - Hotfix #64: mehrere Team Folders auf einem Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife; Release nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase **Abgeschlossen 10.12.2026, 1.7.2 im Store.**
+- [x] Phase 47: Findling 1.7.2 (23/23 Pläne) -- completed 2026-12-10, Tag v1.7.2 auf 4010cbe0, Store-Einreichung 48521926930 (2x HTTP 201), Store-API beide Apps 1.7.2, 47-SECURITY.md threats_open 0 (52 IDs)
 
-## Phase Details
+Kein v1.9-MILESTONE-AUDIT; Nachweise: 47-SECURITY.md, 47-AUDIT.md, 47-ABNAHME.md, 47-VOLLTEST.md, Store-Belege docs/store-listing.md. Phasenordner 47 bleibt unter .planning/phases/.
 
-### Phase 47: Findling 1.7.2 (abgeschlossen 10.12.2026)
+Details im Archiv: .planning/milestones/v1.9-ROADMAP.md
 
-**Goal**: Findling 1.7.2 (findling und findling_backend in gleicher Version) steht im Store: mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, der Abgleich eines Mounts hält keine Datei eines anderen Mounts für gelöscht, eine von #64 betroffene Instanz heilt sich nach dem Update ohne Handgriff, und das Release ist nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR, secure-phase und je eigener Owner-Freigabe draußen.
-**Depends on**: Phase 46 (Findling 1.7.1 im Store)
-**Requirements**: IDX-12, IDX-13, IDX-14, IDX-15, PRUEF-07, MESS-11, REL-09
-**Success Criteria** (what must be TRUE):
-
-  1. Ein reproduzierbarer Testaufbau mit 10 Team Folders auf einem Storage (lokal und in CI) zeigt den Fehler von #64: derselbe Test ist am Stand 1.7.1 nachweislich rot und am Kandidaten grün. Der Abgleich eines Mounts erzeugt keinen Lösch-Auftrag für Dateien eines anderen Team Folders, auch nicht auf der letzten Seite eines Durchgangs, und echtes Löschen und Wiederherstellen in einem Team Folder wirkt weiter korrekt (Tombstone beim Löschen, wieder suchbar nach dem Wiederherstellen).
-  2. Im Ruhezustand nach dem Erstindexieren meldet jeder weitere Abgleich jedes Mounts unchanged > 0 und indexed = 0 und legt keinen Tombstone ohne echtes Löschen an; jeder Mount eines geteilten Storage setzt an seinem eigenen Lesezeichen je (storage_id, root_id) fort, und ein Eintrag mit finished_at NULL blockiert den Abgleich nicht. Jede Stelle in Backend und PHP-Companion (inklusive StorageCrawlJob), die Dateien, Lesezeichen, Zähler oder Ausschlüsse nur nach storage_id schlüsselt, steht in einer Prüfliste: behoben mit Test, mit Begründung als unkritisch oder, nur für den Nenner der Abdeckung (Prüfliste #13, E-47-12), bewusst offen mit Issue.
-  3. Die Upgrade-Strecke ab 1.7.1 in CI läuft durch die Migration der Lesezeichen ohne Datenverlust: eine mit dem Zustand von #64 gesäte Instanz (zu Unrecht gelöschte Zeilen, hochgezählte attempts, hängendes Lesezeichen) ist nach dem Update ohne Handgriff wieder vollständig suchbar, lebende Zeilen mit passendem Etag werden nicht neu extrahiert, schon gelöschte höchstens einmal (obere Grenze = Zahl der gesäten Fehl-Löschungen), keine Datei endet als given_up, und das Zurückholen läuft gedrosselt wie ein normaler Abgleich (Drosselung per Python-Test belegt, E-47-12).
-  4. Ein 24-h-Dauerlauf auf einer Nextcloud mit mehreren Team Folders (Groupfolders) auf einem Storage belegt mit vorab im Messbericht festgelegten Schwellen: keine Schleife (indexed und Tombstones nur bei echten Änderungen, unchanged > 0 je Abgleich), Abrufvolumen von Nextcloud und Schreibrate im Ruhezustand nahe null, RSS des Backends ohne Wachstum über den Lauf; Messbericht unter docs/measurements/.
-  5. Beide Apps tragen 1.7.2 und stehen im Store erst nach Testbuild beim Melder von #64 (Rückmeldung abgewartet oder vom Owner ausdrücklich freigegeben), Volltest DE/EN/FR ohne offenen Befund, Umlaut-Audit, README-Faktencheck aller Sprachen, CHANGELOG EN/DE/FR und secure-phase vor dem Tag mit threats_open 0; Push, Signatur, Tag, Store und jeder Kommentar sind je einzeln vom Owner freigegeben, der Tag sitzt auf dem CI-geprüften Kopf, und die Store-API nennt 1.7.2 für beide Apps.
-
-**Plans**: 23 Pläne in 19 Wellen
-
-Plans:
-**Wave 1**
-
-- [x] 47-01-PLAN.md: Freigabeprotokoll, Bindende Vorgaben 47, roter Python-Test #64 mit Rot-Nachweis an v1.7.1
-
-**Wave 2** *(blocked on Wave 1 completion)*
-
-- [x] 47-02-PLAN.md: Speicher: Tabelle reconcile_mounts, Wurzelfilter in gone_in_range, Downgrade-Probe (TDD)
-- [x] 47-03-PLAN.md: PHP: Zähler der Abdeckung je Mount, Migration Version001702 (E-47-04, TDD); zurückgenommen (E-47-12)
-- [x] 47-04-PLAN.md: Testaufbau 10 Team Folders auf einem Storage: Root-Jail-Skript, Treiber, Workflow, Gate
-
-**Wave 3** *(blocked on Wave 2 completion)*
-
-- [x] 47-05-PLAN.md: Lokale Erprobung (A1) und Rot-Nachweis an 1.7.1
-- [x] 47-06-PLAN.md: Abgleich: Lesezeichen je Mount, unchanged-Zähler, Mount-Logzeile (TDD)
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 47-07-PLAN.md: Abgleich: Wurzelfilter, Gegenprobe doc-keys, discarded-Regel (TDD)
-
-**Wave 5** *(blocked on Wave 4 completion)*
-
-- [x] 47-08-PLAN.md: Selbstheilung mit oberer Grenze, Zweitangebot repeatedly_stuck mit Merker (TDD)
-
-**Wave 6** *(blocked on Wave 5 completion)*
-
-- [x] 47-09-PLAN.md: Prüfliste IDX-15, Gate gegen ungeprüfte storage_id-Stellen, docs/reconcile.md
-- [x] 47-10-PLAN.md: CI-Upgrade ab 1.7.1 mit dem Zustand von #64
-
-**Wave 7** *(blocked on Wave 6 completion)*
-
-- [x] 47-11-PLAN.md: Audit, Push, CI rot an v1.7.1 und grün am Kandidaten
-
-**Wave 8** *(blocked on Wave 7 completion)*
-
-- [x] 47-12-PLAN.md: Testbuild 1.7.2-rc.1 mit rc-version-proof
-
-**Wave 9** *(blocked on Wave 8 completion)*
-
-- [x] 47-13-PLAN.md: Kommentar mit Testbuild in #64 (E-47-06, E-47-07)
-
-**Wave 10** *(blocked on Wave 9 completion)*
-
-- [x] 47-14-PLAN.md: Lokal grün am Kandidaten, Messwerkzeug, Schwellen vor dem Lauf
-
-**Wave 11** *(blocked on Wave 10 completion)*
-
-- [x] 47-15-PLAN.md: Positivkontrolle 1.7.1 und 24-h-Dauerlauf lokal, Messbericht
-
-**Wave 12** *(blocked on Wave 11 completion)*
-
-- [ ] 47-16-PLAN.md: Melder-Tor, Bump 1.7.2 mit Links, Tests, Update-Probe ab 1.7.1, Migrationsliste
-
-**Wave 13** *(blocked on Wave 12 completion)*
-
-- [ ] 47-17-PLAN.md: CHANGELOG EN/DE/FR mit #64, README-Faktencheck, Freigaben je Text
-
-**Wave 14** *(blocked on Wave 13 completion)*
-
-- [ ] 47-18-PLAN.md: Nachtrag-Audit, Push, CI am 1.7.2-Kopf inkl. Migration ab 1.7.1
-
-**Wave 15** *(blocked on Wave 14 completion)*
-
-- [x] 47-19-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
-
-**Wave 16** *(blocked on Wave 15 completion)*
-
-- [x] 47-20-PLAN.md: Tag-Kopf und Signatur-Probe
-
-**Wave 17** *(blocked on Wave 16 completion)*
-
-- [x] 47-21-PLAN.md: secure-phase vor dem Tag
-
-**Wave 18** *(blocked on Wave 17 completion)*
-
-- [x] 47-22-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
-
-**Wave 19** *(blocked on Wave 18 completion)*
-
-- [x] 47-23-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
+</details>
 
 ## Progress
 
@@ -248,7 +157,7 @@ Plans:
 | 37-43 (Archiv) | v1.6 | 63/63 | Complete | 2026-11-16 |
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
-| 47. Findling 1.7.2 | v1.9 | 11/23 | In Progress|  |
+| 47 (Archiv) | v1.9 | 23/23 | Complete | 2026-12-10 |
 
 ## Nach v1.3 (Wiedervorlage)
 
@@ -267,4 +176,4 @@ Offene Punkte, die bewusst NICHT in v1.3 lagen (Kandidaten fuer v1.4 und spaeter
 Aktiver Blocker unabhaengig vom Milestone: Kill-Kriterium Nextcloud Conference (kuendigt Nextcloud eine Elasticsearch-freie Volltextsuche mit OCR an, wird das Projekt neu bewertet; geprueft 21.09.2026, nicht ausgeloest).
 
 ---
-*Created: 2026-09-08. v1.1 archiviert: 2026-09-11. v1.2 archiviert: 2026-09-21. v1.3 archiviert: 2026-09-27. v1.4-Roadmap: 2026-09-27. v1.5-Roadmap: 2026-10-10. v1.5 archiviert: 2026-10-28. v1.6-Roadmap: 2026-10-28. v1.6 bereit für complete-milestone: 2026-11-21. v1.6 archiviert: 2026-11-21. v1.7-Roadmap: 2026-11-21. v1.7 bereit für complete-milestone: 2026-11-27. v1.7 archiviert: 2026-11-27. v1.8-Roadmap: 2026-11-27. v1.9-Roadmap: 2026-12-02.*
+*Created: 2026-09-08. v1.1 archiviert: 2026-09-11. v1.2 archiviert: 2026-09-21. v1.3 archiviert: 2026-09-27. v1.4-Roadmap: 2026-09-27. v1.5-Roadmap: 2026-10-10. v1.5 archiviert: 2026-10-28. v1.6-Roadmap: 2026-10-28. v1.6 bereit für complete-milestone: 2026-11-21. v1.6 archiviert: 2026-11-21. v1.7-Roadmap: 2026-11-21. v1.7 bereit für complete-milestone: 2026-11-27. v1.7 archiviert: 2026-11-27. v1.8-Roadmap: 2026-11-27. v1.9-Roadmap: 2026-12-02. v1.9 archiviert: 2026-12-10.*

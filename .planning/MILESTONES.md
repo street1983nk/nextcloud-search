@@ -1,5 +1,30 @@
 # Project Milestones: Findling (Nextcloud Zero-Config-Suche)
 
+## v1.9 Findling 1.7.2 (Shipped: 2026-12-10)
+
+**Delivered:** Findling 1.7.2 im Nextcloud App Store (beide Apps; Tag v1.7.2 auf 4010cbe0, Release immutable mit neun Assets und zweimal Verified OK, store-submit 48521926930 mit 2x HTTP 201, Store-API beide Apps 1.7.2 am 10.12. 10:39 UTC, Fremdinstallation deploy-harp 48527230985 4/4 grün): Hotfix zu Issue #64 (hverlin): mehrere Team Folders auf demselben Nextcloud-Storage werden einzeln abgeglichen und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife; eine betroffene Instanz heilt sich nach dem Update ohne Handgriff; dazu der PDF-Fix aus PR #75 (Akjo4712). Keine neue Funktion, keine PHP-Migration; neue Tabelle reconcile_mounts (IF NOT EXISTS, ohne SCHEMA_VERSION-Sprung, Downgrade auf 1.7.1 bleibt möglich).
+
+**Phases completed:** 47 (1 Phase, 23 Pläne; 47-03/47-03b zurückgenommen per E-47-12)
+
+**Timeline:** 29.11. bis 10.12.2026 (163 Commits seit v1.7.1, 224 Dateien, +24.638 / -552 Zeilen)
+
+**Key accomplishments:**
+
+- Abgleich je Mount-Wurzel: gone_in_range filtert nach storage_id UND root_id, Lesezeichen je (storage_id, root_id) über die neue Tabelle reconcile_mounts, ein hängender Eintrag (finished_at NULL) blockiert nicht mehr (IDX-12, IDX-13)
+- Selbstheilung nach dem Update: zu Unrecht gelöschte Zeilen kommen genau einmal gedrosselt zurück (obere Grenze = gesäte Fehl-Löschungen), lebende Zeilen mit passendem Etag werden nie neu extrahiert, attempts führen nicht zu given_up, Zweitangebot repeatedly_stuck mit Merker (IDX-14, E-47-01/03/13)
+- Prüfliste aller storage_id-Stellen in Backend und PHP-Companion mit Gate gegen ungeprüfte Stellen; einzige bewusst offene Stelle ist der Nenner der Abdeckung, geführt als Issue #25 (IDX-15, E-47-12)
+- Reproduzierbarer Testaufbau mit 10 Team Folders auf einem Storage, lokal und als CI-Strecke shared-storage-64: rot an 1.7.1, grün am Kandidaten; Wächter unchanged > 0 und kein Tombstone ohne echtes Löschen (PRUEF-07)
+- 24-h-Dauerlauf mit Positivkontrolle an 1.7.1 (kurzer Lauf zeigt die Schleife) und vorab festgelegten Schwellen; Messbericht docs/measurements/2026-12-dauerlauf-teamfolders/ mit harter Gültigkeitsregel (MESS-11)
+- Release erst nach Melder-Tor (Testbuild 1.7.2-rc.1 im Issue, Owner-Freigabe), Volltest DE/EN/FR, Umlaut-Audit, README-Faktencheck, secure-phase vor dem Tag (46 IDs) plus Release-Threats danach (6 IDs, zusammen 52, threats_open 0), Tag auf dem CI-geprüften Kopf (REL-09); Abschlusskommentar an hverlin, Issues #64, #63, #45 geschlossen
+
+**Nachweise:** kein v1.9-MILESTONE-AUDIT; Nachweise: 47-SECURITY.md, 47-AUDIT.md, 47-ABNAHME.md, 47-VOLLTEST.md, docs/store-listing.md "# Release 1.7.2 (10.12.2026)".
+
+**Vorbehalte:** Phase 47 ohne VERIFICATION-Datei (Abnahme über SECURITY, AUDIT, ABNAHME und VOLLTEST); vier Belegdokumente führten den PDF-Fix fälschlich als "Issue #67" (berichtigt 10.12., PR #75 schließt kein Issue); #59 offen bis zur Bestätigung des Melders, #61 offen (OCR-Fix liegt auf dem nicht gepushten Branch fix/261207-harp-cert-race); PR #60 (body_zh) rebased und mergefähig, Merge als 1.8.0 beim Owner; PR #76 und PR #70 (nach 1.7.2) warten auf Merge; Nachbesserungen ohne Eile: deploy-harp trennt HEAD-Fehler nicht von "Tag existiert nicht", shared_storage_64.sh zählt Aufrufe statt Job-Ausführungen beim Wartebudget; Dedup Weg B weiter offen.
+
+Known deferred items at close: 14 (see STATE.md Deferred Items; gegenüber v1.8 kam der Quick-Task 261207-1rk hinzu, die Debug-Session ss64-ci-round-and-catchup wurde am 10.12. mit CI-Nachweis auf resolved gestempelt)
+
+---
+
 ## v1.8 Findling 1.7.1 (Shipped: 2026-11-28)
 
 **Delivered:** Findling 1.7.1 im Nextcloud App Store (beide Apps; Tag v1.7.1 auf a3c94c16, Release 46086508768 immutable mit zweimal Verified OK, store-submit 46089033695 mit 2x HTTP 201, Store-API beide Apps 1.7.1 am 28.11. 01:22 UTC): Patch-Release mit den fünf LOW/INFO-Punkten aus Phase 45 und #63, ohne neue Funktion und ohne Migration.
