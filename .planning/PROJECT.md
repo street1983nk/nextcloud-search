@@ -10,13 +10,15 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 
 ## Current State (nach v1.8, 2026-11-28)
 
-**Shipped:** Findling 1.7.1 im Nextcloud App Store (beide Apps, 28.11.2026, store-submit 46089033695, 2x HTTP 201, Tag v1.7.1 auf a3c94c16, Store-API 28.11. 01:22 UTC beide Apps 1.7.1). Patch-Release ohne neue Funktion: Hilfesatz der Ordnerliste mit dem Beispiel des Feldes in jeder Sprache, Enter in beiden Regel-Feldern, Fehlerliste unter 360 px, Pfad statt leerer Zeile bei leerem Ausschnitt (#63), CI-Härtung Wörterbuch-Download und Store upgrade 2b. Phase 46, 12 Pläne, alle 6 Anforderungen erfüllt; 46-SECURITY.md (29 IDs, threats_open 0). Milestone v1.8 am 28.11.2026 geschlossen und archiviert (.planning/milestones/v1.8-*). Nächster Schritt: /gsd:new-milestone (Owner); Kandidat Findling 1.8.0 mit PR #60 (body_zh, Schema 3 auf 4) und I-45-27-02 OCR-Reserve.
+**Shipped:** Findling 1.7.2 im Nextcloud App Store (beide Apps, 10.12.2026, store-submit 48521926930, 2x HTTP 201, Tag v1.7.2 auf 4010cbe0, Store-API 10.12. 10:39 UTC beide Apps 1.7.2). Hotfix ohne neue Funktion: mehrere Team Folders auf einem Storage werden einzeln abgeglichen und bleiben auffindbar (#64), eine betroffene Instanz heilt sich nach dem Update selbst; dazu der PDF-Fix aus PR #75. Belegkette in docs/store-listing.md unter „# Release 1.7.2 (10.12.2026)“.
+
+**Davor:** Findling 1.7.1 im Nextcloud App Store (beide Apps, 28.11.2026, store-submit 46089033695, 2x HTTP 201, Tag v1.7.1 auf a3c94c16, Store-API 28.11. 01:22 UTC beide Apps 1.7.1). Patch-Release ohne neue Funktion: Hilfesatz der Ordnerliste mit dem Beispiel des Feldes in jeder Sprache, Enter in beiden Regel-Feldern, Fehlerliste unter 360 px, Pfad statt leerer Zeile bei leerem Ausschnitt (#63), CI-Härtung Wörterbuch-Download und Store upgrade 2b. Phase 46, 12 Pläne, alle 6 Anforderungen erfüllt; 46-SECURITY.md (29 IDs, threats_open 0). Milestone v1.8 am 28.11.2026 geschlossen und archiviert (.planning/milestones/v1.8-*). Nächster Schritt: /gsd:new-milestone (Owner); Kandidat Findling 1.8.0 mit PR #60 (body_zh, Schema 3 auf 4) und I-45-27-02 OCR-Reserve.
 
 ## Vorheriger Stand (nach v1.7, 2026-11-27)
 
 **Shipped:** Findling 1.7.0 im Nextcloud App Store (beide Apps, eingereicht 26.11.2026, store-submit 45898491529, 2x HTTP 201, Tag v1.7.0 auf 22f98ef2, Store-API 27.11. beide Apps 1.7.0). Milestone v1.7 am 27.11.2026 geschlossen und archiviert (.planning/milestones/v1.7-*): Phasen 44 und 45, 37 Pläne, alle 15 Anforderungen erfüllt. Antworten in #45, #53, #59, #25 und PRs #56, #57, #60 gepostet 27.11. Kein v1.7-MILESTONE-AUDIT; Nachweise: 44-SECURITY.md, 45-SECURITY.md (91 IDs, threats_open 0), 45-AUDIT.md, 45-ABNAHME.md, 45-VOLLTEST.md, docs/store-listing.md. Nächster Schritt: /gsd:new-milestone (Owner-Entscheid offen).
 
-## Current Milestone: v1.9 Findling 1.7.2
+## Current Milestone: v1.9 Findling 1.7.2 (inhaltlich fertig 10.12.2026)
 
 **Goal:** Mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife (Issue #64 von hverlin); nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase in den Store.
 
@@ -342,4 +344,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-02, Milestone v1.9 Findling 1.7.2 (Hotfix #64) gestartet*
+*Last updated: 2026-12-10, Milestone v1.9 Findling 1.7.2 inhaltlich fertig, 1.7.2 im Store; offen ist der formale Abschluss mit /gsd:complete-milestone v1.9*

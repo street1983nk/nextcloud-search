@@ -107,3 +107,22 @@ Diese sechs IDs betreffen Schritte, die zum Zeitpunkt dieser Prüfung noch nicht
 
 - 2026-12-10, Plan 47-21: alle 46 IDs am Tag-Kopf nachgeprüft, 46 grün, `threats_open: 0`. Vier Proben des ersten Durchgangs waren an ihrer eigenen Formulierung rot und wurden berichtigt; keine davon deckte einen Mangel auf. Die Einzelbelege stehen in 47-AUDIT.md `## Threats vor dem Tag`.
 - Offene Befunde der Phase an Findling selbst: keine. B-47-19-01 ist geklärt und per Owner-Entscheid auf 1.8.0 gelegt, B-47-19-02 stammt aus Nextclouds text-App.
+
+## Nachtrag Release-Threats
+
+Stand 2026-12-10, Plan 47-23. Die sechs IDs, die beim Stand von 47-21 noch nicht prüfbar waren, sind jetzt geschlossen. Jede Probe wurde eigens gefahren, nicht aus der Belegkette von 47-22 abgeschrieben.
+
+| Threat | Probe nach dem Release | Ergebnis |
+|---|---|---|
+| T-47-47 | `git rev-list -n 1 v1.7.2` gegen die Zeile `Tag-Kopf:` in 47-ABNAHME.md | beide `4010cbe07743ade7c91631e120915922c64eaf63`, gleich |
+| T-47-48 | `gh release view v1.7.2 --json isImmutable,assets` | `immutable=true`; `findling.tar.gz` 812 400 B und `findling_backend.tar.gz` 53 892 B, beide unter 20 971 520; zu jedem Archiv liegt eine `.sig` von 684 B im Release |
+| T-47-49 | Manifest des Images frisch abgefragt | `linux/amd64` sha256:51c75df7..., `linux/arm64` sha256:1934ce9d...; beide Architekturen vorhanden, Digests gleich denen der Belegkette |
+| T-47-50 | eine Store-Abfrage um 11:35:34Z (B9) | `api/v1/apps.json` nennt für `findling` 1.7.2, `api/v1/appapi_apps.json` für `findling_backend` 1.7.2 |
+| T-47-51 | Kommentarliste von #64 gegen die Freigabezeilen | drei eigene Kommentare: 2026-12-03 10:03 zur Zeile `Freigabe Kommentar 64 47-13` (Zeitstempel deckungsgleich), 2026-12-10 10:34 zur Zeile `Freigabe Kommentar #64 47-22`. Der dritte vom 2026-11-29 19:46 liegt vor dem Beginn dieses Protokolls (erster Commit 2026-12-02, `9696267a`), also außerhalb des Geltungsbereichs der Vorgaben |
+| T-47-52 | Abschlusskommentar und Ablauf des Testbuild-Artefakts | Der Kommentar vom 10.12. nennt den Testbuild ausdrücklich als überholt und verweist auf den Store. Das Artefakt `store-release` des Testbuilds (id 15688038462, Lauf 47039962926) läuft am 2027-01-02 ab, `expired=false`; das Ablaufdatum steht seit 47-13 in 47-TESTBUILD.md |
+
+Ergebnis: sechs von sechs geschlossen. `threats_open` bleibt 0.
+
+Damit sind alle 52 Threat-IDs der Phase belegt: T-47-01 bis T-47-46 am Tag-Kopf in 47-21, T-47-47 bis T-47-52 nach dem Release hier. Akzeptiert bleibt allein T-47-11.
+
+status_47_23: passed

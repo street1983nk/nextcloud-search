@@ -11,7 +11,7 @@
 - [x] **v1.6 Store-Sichtbarkeit und Betriebs-Feinschliff** -- Shipped 2026-11-16 (Phasen 37 bis 43; 1.6.0 eingereicht 29.10., danach 1.6.1 bis 1.6.5, zuletzt 1.6.5 am 16.11.2026, Archiv: .planning/milestones/v1.6-ROADMAP.md)
 - [x] **v1.7 Findling 1.7.0** -- Shipped 2026-11-26 (Phasen 44 bis 45; 1.7.0 eingereicht 26.11., im Store 27.11. bestätigt, Archiv: .planning/milestones/v1.7-ROADMAP.md)
 - [x] **v1.8 Findling 1.7.1** -- Shipped 2026-11-28 (Phase 46; Tag v1.7.1 auf a3c94c16, store-submit 46089033695 zweimal HTTP 201, Store-API 28.11. 01:22 UTC beide Apps 1.7.1, Archiv: .planning/milestones/v1.8-ROADMAP.md)
-- [ ] **v1.9 Findling 1.7.2** -- In Arbeit (Phase 47; Hotfix Issue #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel)
+- [x] **v1.9 Findling 1.7.2** -- Inhaltlich fertig (10.12.2026) (Phase 47; Hotfix Issue #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel)
 
 ## Phases
 
@@ -133,13 +133,13 @@ Details im Archiv: .planning/milestones/v1.8-ROADMAP.md
 
 </details>
 
-### v1.9 Findling 1.7.2 (Phase 47) -- In Arbeit
+### v1.9 Findling 1.7.2 (Phase 47) -- Inhaltlich fertig (10.12.2026)
 
-- [ ] **Phase 47: Findling 1.7.2** - Hotfix #64: mehrere Team Folders auf einem Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife; Release nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase
+- [x] **Phase 47: Findling 1.7.2** - Hotfix #64: mehrere Team Folders auf einem Storage werden einmal indexiert und bleiben auffindbar, ohne Lösch-und-Neuindexier-Schleife; Release nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR und secure-phase **Abgeschlossen 10.12.2026, 1.7.2 im Store.**
 
 ## Phase Details
 
-### Phase 47: Findling 1.7.2
+### Phase 47: Findling 1.7.2 (abgeschlossen 10.12.2026)
 
 **Goal**: Findling 1.7.2 (findling und findling_backend in gleicher Version) steht im Store: mehrere Team Folders auf demselben Nextcloud-Storage werden einmal indexiert und bleiben auffindbar, der Abgleich eines Mounts hält keine Datei eines anderen Mounts für gelöscht, eine von #64 betroffene Instanz heilt sich nach dem Update ohne Handgriff, und das Release ist nach Testbuild beim Melder, 24-h-Dauerlauf, Volltest DE/EN/FR, secure-phase und je eigener Owner-Freigabe draußen.
 **Depends on**: Phase 46 (Findling 1.7.1 im Store)
@@ -233,7 +233,7 @@ Plans:
 
 **Wave 19** *(blocked on Wave 18 completion)*
 
-- [ ] 47-23-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
+- [x] 47-23-PLAN.md: Abschlusskommentar, Nachtrag Release-Threats, Phasenabschluss
 
 ## Progress
 

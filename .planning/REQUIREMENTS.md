@@ -43,14 +43,21 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | IDX-12 | Phase 47 | Complete |
-| IDX-13 | Phase 47 | Pending |
-| IDX-14 | Phase 47 | Pending |
-| IDX-15 | Phase 47 | Pending |
-| PRUEF-07 | Phase 47 | Pending |
+| IDX-13 | Phase 47 | Complete |
+| IDX-14 | Phase 47 | Complete |
+| IDX-15 | Phase 47 | Complete |
+| PRUEF-07 | Phase 47 | Complete |
 | MESS-11 | Phase 47 | Complete |
-| REL-09 | Phase 47 | Pending |
+| REL-09 | Phase 47 | Complete |
 
+
+**Belege Phase 47 (Stand 2026-12-10, Findling 1.7.2 im Store):**
+
+- IDX-12 bis IDX-15: Abgleich je (storage_id, root_id), Selbstheilung und Drosselung; belegt in CI (shared-storage-64 Lauf 48368177688, coverage-e2e 48425783335) und im Bedienweg (47-VOLLTEST.md).
+- PRUEF-07: Prüfliste der storage_id-Stellen, 47-AUDIT.md; der eine bewusst offene Punkt ist der Nenner der Abdeckung (E-47-12, Issue #25).
+- MESS-11: 24-Stunden-Dauerlauf mit Team Folders auf einem Storage, docs/measurements/2026-12-dauerlauf-teamfolders/.
+- REL-09: Tag v1.7.2 auf dem CI-geprüften Kopf, Release immutable, beide Hälften im Store; Belegkette in docs/store-listing.md unter „# Release 1.7.2 (10.12.2026)“.
 **Coverage:** 7/7 Anforderungen der Phase 47 zugeordnet, keine ohne Phase, keine doppelt
 
 ---
-*Last updated: 2026-12-02, Milestone v1.9 definiert, Traceability nach Roadmap (Phase 47)*
+*Last updated: 2026-12-10, Phase 47 abgeschlossen, alle sieben Anforderungen Complete, Findling 1.7.2 im Store*
