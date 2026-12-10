@@ -229,7 +229,7 @@ Plans:
 
 **Wave 18** *(blocked on Wave 17 completion)*
 
-- [ ] 47-22-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
+- [x] 47-22-PLAN.md: Tag, Release, Store-Einreichung, Store-API-Beleg
 
 **Wave 19** *(blocked on Wave 18 completion)*
 

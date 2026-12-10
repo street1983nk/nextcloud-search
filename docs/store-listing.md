@@ -3567,6 +3567,81 @@ der Anforderungszeile (Wortlaut aus den READMEs) und die Zeile
 "Dokumentation" mit dem README-Link. Der Datenschutz-Satz steht als eigene
 Zeile statt als Listenpunkt, Wortlaut unverändert.
 
+# Release 1.7.2 (10.12.2026)
+
+Hotfix ohne neue Funktion: mehrere Team Folders auf demselben Storage werden
+einzeln abgeglichen und bleiben auffindbar, der Abgleich eines Ordners nimmt
+die Dateien eines anderen nicht mehr aus dem Index (#64); eine Instanz, die in
+die Schleife geraten war, heilt sich nach dem Update selbst. Dazu der PDF-Fix
+aus PR #75 von Akjo4712: ein PDF mit ausschließlich Eigentümerkennwort wird
+gelesen statt als verschlüsselt übersprungen. Store-Texte unverändert bis auf
+die Links blob/v1.7.2. Owner-Worte vom 10.12.2026 in der Claude-Code-Sitzung,
+je eigene Freigabezeile in
+`.planning/phases/47-findling-1-7-2/47-FREIGABEN.md`: Tag "Ja, Claude führt
+aus", Store "Hauptsache wir releasen", Release-Notiz zuerst "ist nicht nötig"
+und dann "Go für Release Notiz", Fremdinstallation "Ja", Rerun des roten Jobs
+"Ja", Kommentar an den Melder "Ja". Tag-Push, Einreichung, Release-Notiz,
+Dispatch und Kommentar hat Claude im Auftrag des Owners ausgeführt.
+
+Belegkette:
+
+1. `git rev-list -n 1 v1.7.2` = `4010cbe07743ade7c91631e120915922c64eaf63`
+   (Tag-Kopf aus 47-ABNAHME.md, an dem elf Workflows grün waren und
+   47-SECURITY.md threats_open 0 meldet), `git cat-file -t v1.7.2` = tag
+   (annotiert, Objekt 34b32aee5777327538c86b46cc9f3e9eb6594d58), Nachricht
+   "Findling 1.7.2", gepusht 2026-12-10 gegen 09:36 UTC.
+2. Tag-Läufe auf 4010cbe0: Release archives for the app store 48516204731,
+   PHP and store metadata gates 48516204676, Python gates 48516204797,
+   Integration 48516204703, Resilience 48516204902, Multi-arch image
+   48516204740, HaRP deploy 48516204727, Workflow security lint 48516205474,
+   alle success.
+3. Aus dem Log des Release-Laufs 48516204731: zweimal `Verified OK`
+   (09:37:07Z); findling.tar.gz 812400 Bytes, findling_backend.tar.gz 53892
+   Bytes, beide unter dem Store-Limit 20971520; die Companion trägt ihre
+   `appinfo/signature.json`, die Container-Hälfte richtigerweise keine.
+4. `gh release view v1.7.2`: `isImmutable` true, kein Draft, neun Assets.
+   SHA-256 findling.tar.gz
+   8143ba8623545cf2af096d2964aba918ae2c6e99d745b6cff76b09a923d75396,
+   findling_backend.tar.gz
+   b6ea17e95596bfa74ab53c664c873842129526c8bf0dbcbfb5a48bc1aaed710a
+   (beide Archive aus dem Release geladen und lokal geprüft).
+   Release-Notiz (englische Faktenliste plus "Full Changelog") per
+   `gh release edit`, Assets unverändert.
+5. Image ghcr.io/street1983nk/findling_backend:1.7.2, Index-Digest
+   sha256:b6c14588078ecc195902d360ea560bc7f6f62824139a46d01f8f9b3dda88c4e8,
+   linux/amd64
+   sha256:51c75df7bc69db2eacb03972c1a41e3fc9d1c7032e3f1e6c370128b86e5acd5a,
+   linux/arm64
+   sha256:1934ce9d8df8b99523b7f2acb5ba582dd994858406bef5888d3355183f2255a5,
+   gebaut im Lauf 48516204740.
+6. blob/v1.7.2-Links: README.md, README.en.md, README.fr.md und
+   docs/migrate-from-fulltextsearch.md/.en.md/.fr.md liefern je 200.
+7. Fremdinstallation: deploy-harp 48527230985 mit release_tag=v1.7.2
+   success, "Store install 1 from the release", "Store install 1 content
+   proof", "Store install 3" bis "Store install 7" je viermal grün auf
+   stable33, stable34, stable34 arm und stable35; das Bauen der Archive
+   übersprungen. Der erste Versuch des Jobs stable33 brach in "Store install
+   4, pull the image without any credentials" ab, Ursache eine
+   DNS-Zeitüberschreitung auf dem Runner (`lookup ghcr.io on 127.0.0.53:53:
+   i/o timeout`), nicht ein fehlendes Image; die drei Geschwisterjobs zogen
+   dasselbe Image im selben Lauf ohne Zugangsdaten. Der freigegebene Rerun
+   nur dieses Jobs war grün.
+8. store-submit.yml 48521926930 success, Antwortcodes aus dem Log:
+   - release findling v1.7.2: HTTP 201, 10:09:06Z
+   - release findling_backend v1.7.2: HTTP 201, 10:09:07Z
+9. Gegenprobe Store-API (B9):
+   - 10:16Z: `api/v1/platform/34.0.0/apps.json` nennt noch 1.7.1 und liefert
+     eine byte-gleiche Antwort wie eine Minute zuvor, also aus einem Cache;
+     mit `Cache-Control: no-cache` und Zufallsparameter nennt dieselbe Liste
+     1.7.2. ExApps führt diese Liste grundsätzlich nicht, auch `app_api`,
+     `context_chat_backend` und `flow` fehlen dort.
+   - 10:39:50Z: `api/v1/appapi_apps.json` führt für id `findling_backend`
+     1.7.2.
+   - 10:39:51Z: `api/v1/apps.json` mit `-L` führt für id `findling` 1.7.2.
+
+Store-API findling: 1.7.2 (2026-12-10 10:39:51 UTC)
+Store-API findling_backend: 1.7.2 (2026-12-10 10:39:50 UTC)
+
 # Release 1.7.1 (28.11.2026)
 
 Patch-Release ohne neue Funktion: Hilfesatz der ausgeschlossenen Ordner mit

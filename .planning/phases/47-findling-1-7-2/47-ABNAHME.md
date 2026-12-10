@@ -202,14 +202,18 @@ Signatur im Eintrag vorhanden: true
 
 Die erste Abfrage nannte noch 1.7.1 und lieferte eine byte-gleiche Antwort wie eine Minute zuvor; die Liste kommt aus einem Cache. Mit `Cache-Control: no-cache` und einem Zufallsparameter nennt dieselbe Liste 1.7.2 (19 771 063 statt 19 765 089 Byte). Also kein Mangel der Einreichung, sondern Zwischenspeicherung an der Auslieferung.
 
-`findling_backend` steht nicht in dieser Liste, und das ist richtig so: `platform/<version>/apps.json` führt ExApps grundsätzlich nicht. Gegenprobe in derselben Antwort mit 735 Apps: `app_api`, `context_chat_backend` und `flow` fehlen dort ebenso. Einen eigenen ExApp-Endpunkt gibt es nicht, `api/v1/ex_apps.json`, `api/v1/platform/34.0.0/ex_apps.json` und `api/v1/apps/findling_backend/releases` antworten alle mit 404.
+`findling_backend` steht nicht in dieser Liste, denn `platform/<version>/apps.json` führt ExApps nicht: in derselben Antwort mit 735 Apps fehlen auch `app_api`, `context_chat_backend` und `flow`.
 
-Beleg für beide Hälften ist deshalb die Store-Seite:
+**Berichtigung.** Ich hatte daraus zunächst geschlossen, es gebe keinen ExApp-Endpunkt, nachdem `api/v1/ex_apps.json`, `api/v1/platform/34.0.0/ex_apps.json` und `api/v1/apps/findling_backend/releases` mit 404 antworteten. Das war falsch und vermeidbar: der richtige Endpunkt heißt `api/v1/appapi_apps.json` und stand längst in der Belegkette von 1.7.1 in `docs/store-listing.md`. Richtig ist, vor eigenen Proben in die Belege der Vorgängerversion zu sehen.
+
+Saubere Abfrage beider Hälften, 2026-12-10:
 
 ```
-https://apps.nextcloud.com/apps/findling           zeigt 1.7.2
-https://apps.nextcloud.com/apps/findling_backend   zeigt 1.7.2
+10:39:50Z  api/v1/appapi_apps.json   (HTTP 200, 1 764 840 Byte)  findling_backend: 1.7.2
+10:39:51Z  api/v1/apps.json mit -L   (HTTP 200, 15 859 479 Byte) findling: 1.7.2
 ```
+
+Dazu die Store-Seiten, die je 1.7.2 zeigen.
 
 Dazu die beiden Zeilen `HTTP 201` des Einreichungslaufs. Der Owner hat 1.7.2 am 2026-12-10 im Store gesehen.
 
