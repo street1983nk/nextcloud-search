@@ -217,15 +217,15 @@ Plans:
 
 **Wave 15** *(blocked on Wave 14 completion)*
 
-- [ ] 47-19-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
+- [x] 47-19-PLAN.md: Volltest DE/EN/FR, Playwright 1280/375/320 hell/dunkel, Umlaut-Audit, Abnahme
 
 **Wave 16** *(blocked on Wave 15 completion)*
 
-- [ ] 47-20-PLAN.md: Tag-Kopf und Signatur-Probe
+- [x] 47-20-PLAN.md: Tag-Kopf und Signatur-Probe
 
 **Wave 17** *(blocked on Wave 16 completion)*
 
-- [ ] 47-21-PLAN.md: secure-phase vor dem Tag
+- [x] 47-21-PLAN.md: secure-phase vor dem Tag
 
 **Wave 18** *(blocked on Wave 17 completion)*
 
