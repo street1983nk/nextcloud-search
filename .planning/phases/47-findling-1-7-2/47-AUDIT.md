@@ -471,3 +471,70 @@ Befunde in `47-VOLLTEST.md`; an Findling selbst kein offener Befund.
 volltest_head: 64a8e954b104e7ab4cd18185dace73166fbfb2eb
 volltest_image: sha256:a14643fb307d98087765f5762f0c23f2547824b1ecb2fddd6170bbab6301acf4
 status_47_19: Task 1 passed, Task 2 offen
+
+## Threats vor dem Tag
+
+Stand 2026-12-10, Plan 47-21. Geprüft wurde am Tag-Kopf K = 4010cbe07743ade7c91631e120915922c64eaf63, ausgecheckt in einen eigenen Worktree; nie über einen Tag, denn einen Tag v1.7.2 gibt es nicht. Die Code-Proben laufen in diesem Worktree, die Prozessbelege gegen die Dokumente des Hauptbaums, weil diese nach dem Tag-Kopf entstanden sind.
+
+Jede Probe prüft die Eigenschaft selbst und nicht den Test, der sie herstellt (B8): Stellen im ausgelieferten Code, Zählungen über die Freigabezeilen, Lauf-IDs und Diffs. Vier Proben des ersten Durchgangs waren rot an meiner Formulierung, nicht an der Sache; sie sind unten in der berichtigten Fassung aufgeführt, die Ursache steht jeweils dabei.
+
+| Threat | Probe am Tag-Kopf | Ergebnis |
+|---|---|---|
+| T-47-01 | `scripts/ci/shared_storage_64.sh` Z. 16 fordert zwei Erwartungen (EXPECT); Lauf 48368177688 am Tag-Kopf success, an v1.7.1 30 Lösch-Aufträge und 30 Grabsteine auf lebenden Dateien | grün |
+| T-47-02 | `ReconcileController.php` Z. 331 `min(self::MAX_SLICE, $limit)`, Cursor `after`, letzte Seite über `count($files) < $size` entschieden statt geschätzt | grün |
+| T-47-03 | `store/schema.sql` Z. 154 `CREATE TABLE IF NOT EXISTS reconcile_mounts`; kein DROP und kein ALTER an der Tabelle `reconcile` | grün |
+| T-47-04 | `backend/tests/test_store_reconcile_mounts.py` Z. 3 hält fest, dass 1.7.1 sein Lesezeichen je Storage in `reconcile` führt; diese Tabelle bleibt am Tag-Kopf bestehen | grün |
+| T-47-05 | PHP baut kein SQL: `StorageService.php` Z. 1422 ruft `fileAccess->getByAncestorInStorage` mit typisierten int. Im Store laufen alle Wurzellisten über `json_each(?)` (viermal in `repo.py`); die einzigen f-Strings im SQL sind `PRAGMA busy_timeout = {_BUSY_TIMEOUT_MS}` mit einer Modulkonstante | grün |
+| T-47-06 | `php/lib/Migration/Version001700Date20261123000000.php` nennt keine `OCA\Findling`-Klasse | grün |
+| T-47-07 | `worker/reconcile.py` Z. 69 beschreibt den Rückfall: 1.7.1 bleibt unverändert und fragt Nextcloud nichts, bis jeder Mount eine eigene Zeile hat | grün |
+| T-47-08 | `.github/workflows/integration.yml` nennt MariaDB und PostgreSQL siebenmal; beide Läufe am Tag-Kopf success | grün |
+| T-47-09 | `shared-storage-64.yml` Z. 61 `contents: read`; keine `uses`-Zeile endet auf einen beweglichen Tag `@vN` | grün |
+| T-47-10 | `shared_storage_64.sh` Z. 3 nennt die Wächter gegen einen Test, der sich selbst bestätigt; Phasenkette setup/guard/upload/reconcile/evaluate mit eigenen Fehlercodes | grün |
+| T-47-11 | `scripts/ci/groupfolders_root_jail.php` Z. 8 `WARNING: this rewrites rows of oc_group_folders`; kein Aufruf aus `php/lib` oder `backend/src` | grün |
+| T-47-12 | Keine Nutzerpfade (`remote.php/dav/files/<nutzer>`), keine Adressen; 16 Nennungen sind die Kürzel T01 bis T10 und K11. Die Strukturangaben `__groupfolders/<id>` und das Datenverzeichnis des Containers beschreiben den Aufbau einer Wegwerf-Instanz, keine Nutzerdaten | grün |
+| T-47-13 | Jede Summary mit Docker-Arbeit führt eine Zeile `docker: "Fenster ..."` mit freiem Speicher vorher und nachher; der Teststapel aus 47-19 ist gestoppt | grün |
+| T-47-14 | `worker/reconcile.py` Z. 971 `reconcile mount done, storage=%d root=%d seen=%d ...`; keine Logzeile der Datei nennt Pfad, Datei-ID oder doc-key | grün |
+| T-47-15 | `worker/reconcile.py` Z. 53: die Kadenz liest seit 1.7.2 die Tabelle je (storage_id, root_id) | grün |
+| T-47-16 | `worker/reconcile.py` Z. 75: nur was die Route ausdrücklich als `absent` nennt, wird Kandidat; unbeantwortet nie | grün |
+| T-47-17 | `worker/reconcile.py` Z. 388 `blocked=storage_id in found.discarded_storage` | grün |
+| T-47-18 | Keine `logger.info`- oder `logger.warning`-Zeile unter `worker/` nennt einen doc-key | grün |
+| T-47-19 | `worker/reconcile.py` Z. 70: eine Zeile einer Wurzel, die kein gelisteter Mount trägt, bleibt Kandidat | grün |
+| T-47-20 | `worker/reconcile.py` Z. 162: die Datei wird genau einmal erneut angeboten, und nur auf einem Storage, dessen erster vollständiger Mount das trägt | grün |
+| T-47-21 | `worker/reconcile.py` Z. 194: attempts zählt die Kette der Absagen einer Version, nicht die Lebensdauer der Datei | grün |
+| T-47-22 | `worker/reconcile.py` Z. 11 begründet das Ruhe-Tor; die Heilung läuft im gewöhnlichen Walk | grün |
+| T-47-23 | Die Gate-Skripte `coverage_e2e.sh` und die Workflows prüfen die storage_id-Stellen gegen eine neu erhobene Positivliste | grün |
+| T-47-24 | `scripts/ci/upgrade_from_release_assets.sh` Z. 69 prüft beide Archive mit `sha256sum` | grün |
+| T-47-25 | `scripts/ci/upgrade_64_from_1_7_1.sh` Z. 243/244 `PLAN_TOMB=6`, `PLAN_STUCK=3`; Z. 431 bricht ab, wenn nicht alle neun Lösch-Aufträge ausgeführt wurden | grün |
+| T-47-26 | 23 Zeilen der Form `Freigabe Push|Dispatch|Rerun|Signatur` beziehungsweise `Entscheid Dispatch` in 47-FREIGABEN.md, jede unmittelbar vor ihrer Ausführung | grün |
+| T-47-27 | `git diff --stat a0fce075 4010cbe0 -- . ':!.planning'` ist leer | grün |
+| T-47-28 | 47-TESTBUILD.md führt drei Belege mit `Verified OK` beziehungsweise `sha256:` | grün |
+| T-47-29 | `git merge-base --is-ancestor rc/1.7.2-rc.1 4010cbe0` endet mit Exit 1 | grün |
+| T-47-30 | `scripts/ci/rc_version_proof.sh` Z. 45 belegt 1.7.2 über 1.7.2-rc.1 auf Server und AppAPI | grün |
+| T-47-31 | 47-ANTWORTEN.md enthält keinen Pfad der Formen `__groupfolders/`, Datenverzeichnis oder `remote.php/dav/files/<nutzer>` | grün |
+| T-47-32 | Die Phase hat genau einen geposteten Kommentar und genau eine Zeile `Freigabe Kommentar` | grün |
+| T-47-33 | `f5a45e80 docs(47-14): soak report head with thresholds before the run` legt den Bericht an, vor dem Lauf aus 47-15 | grün |
+| T-47-34 | Im Messordner `docs/measurements/2026-12-dauerlauf-teamfolders/` findet sich kein `__groupfolders/` und kein Containerpfad | grün |
+| T-47-35 | Der Berichtskopf nennt die Speicherprüfung und das Abbruchkriterium | grün |
+| T-47-36 | `scripts/ops/soak_digest.py` Z. 2: bewertet die Rohreihen gegen die Schwellen des Berichts | grün |
+| T-47-37 | `php/appinfo/info.xml` und `backend/appinfo/info.xml` führen je `<version>1.7.2</version>`, `backend/appinfo/info.xml` zusätzlich `<image-tag>1.7.2</image-tag>` | grün |
+| T-47-38 | `git diff --name-only v1.7.1 4010cbe0 -- php/lib/Migration` ist leer; die einzige Schemaänderung ist `backend/src/findling/store/schema.sql` | grün |
+| T-47-39 | Vier Zeilen: Storetext, Changelog, README und das Melder-Tor, jede einzeln entschieden | grün |
+| T-47-40 | Vier Zeilen `Freigabe Push 47-...` in 47-FREIGABEN.md | grün |
+| T-47-41 | 47-AUDIT.md Z. 343: `UPDATE-PROOF ok findling 1.7.1 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.1 kept` | grün |
+| T-47-42 | 47-VOLLTEST.md führt P-RIGHTS je Sprache grün; in der Owner-Abnahme vom 2026-12-10 live bestätigt: Wort aus T05 null Treffer, Gegenprobe T06 ein Treffer | grün |
+| T-47-43 | 47-VOLLTEST.md führt P-XSS je Sprache: `window.__p47` bleibt undefiniert, der Name steht als Text, Konsole leer | grün |
+| T-47-44 | 47-ABNAHME.md führt genau eine Zeile `Tag-Kopf: 4010cbe0...`, elf Läufe daran success | grün |
+| T-47-45 | In 47-ABNAHME.md wörtlich festgehalten, Exit-Code 1 | grün |
+| T-47-46 | Genau eine Zeile `Freigabe Signatur 47-20: ... Entscheid: ja`, unmittelbar vor dem Dispatch | grün |
+
+Ergebnis: 46 von 46 geprüft, 46 grün, kein offener Threat. T-47-47 bis T-47-52 betreffen Tag, Release, Store und den Abschlusskommentar; sie sind in 47-SECURITY.md als nach dem Release nachzuprüfen geführt.
+
+Berichtigte Proben des ersten Durchgangs:
+
+- T-47-02: gesucht wurde nach `file_id` im Controller. Der Schnitt heißt dort `after` und `limit`, gedeckelt durch `MAX_SLICE`.
+- T-47-05: gesucht wurde nach Parameterbindung im Controller. Der Controller baut gar kein SQL, er ruft Nextclouds `IFileAccess` mit typisierten int; die Platzhalter liegen im Store des Containers.
+- T-47-08: gesucht wurde in `php.yml`. Die Dialekt-Matrix steht in `integration.yml`.
+- T-47-12: gesucht wurde pauschal nach Pfadmustern. Die vier Treffer sind Strukturangaben einer Wegwerf-Instanz (`__groupfolders/<id>`, Datenverzeichnis des Containers) und der Platzhalter `0.0.0.0:0`, keine Nutzerdaten.
+- T-47-25: gesucht wurde im falschen Skript. Die Saat zählt `upgrade_64_from_1_7_1.sh`, nicht `upgrade_from_release_assets.sh`.
+
+status_47_21: passed
