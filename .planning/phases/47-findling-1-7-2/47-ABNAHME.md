@@ -176,3 +176,14 @@ Beide Architekturen sind im Index, dazu je ein Attestations-Manifest.
 Die sechs `blob/v1.7.2`-Links liefern HTTP 200: README.md, README.en.md, README.fr.md und die drei Fassungen von docs/migrate-from-fulltextsearch.
 
 Weitere Läufe des Tags: `PHP and store metadata gates` 48516204676 success. `HaRP deploy`, `Integration`, `Python gates`, `Resilience` und `Workflow security lint` liefen zum Zeitpunkt dieser Notiz noch; sie prüfen denselben Code, der an 4010cbe0 bereits elfmal grün war.
+
+## Store-Einreichung
+
+Nach `Freigabe Store 47-22`: `gh workflow run store-submit.yml --ref main -f tag=v1.7.2`, Lauf 48521926930, Dispatch 10:08:50 UTC, success. Kein `register`, beide App-Ids sind seit 1.0.0 beziehungsweise 1.5.0 eingetragen.
+
+```
+release findling v1.7.2: HTTP 201
+release findling_backend v1.7.2: HTTP 201
+```
+
+Vor dem Dispatch waren alle acht Workflows des Tags grün: Release archives for the app store 48516204731, Multi-arch image 48516204740, PHP and store metadata gates 48516204676, Python gates 48516204797, Integration 48516204703, Resilience 48516204902, HaRP deploy 48516204727, Workflow security lint 48516205474.
