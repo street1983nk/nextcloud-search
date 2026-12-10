@@ -7,7 +7,7 @@ requires:
   - "47-16: Version 1.7.2 an allen drei Lockstep-Stellen, Melder-Tor offen"
   - "46-05: Muster des README-Faktenchecks und der getrennten Textfreigaben"
 provides:
-  - "CHANGELOG [1.7.2] in EN, DE und FR, inhaltsgleich, nur '### Fixed', je vier Punkte: zwei zu #64 und zwei zum PDF-Fix (#67), den DE und FR noch nicht trugen"
+  - "CHANGELOG [1.7.2] in EN, DE und FR, inhaltsgleich, nur '### Fixed', je vier Punkte: zwei zu #64 und zwei zum PDF-Fix aus PR #75, den DE und FR noch nicht trugen"
   - "Überschriftdatum 2026-12-10 als Entscheid Tag-Datum 47-17 festgehalten"
   - "Linkzeile [1.7.2] auf compare/v1.7.1...v1.7.2 in CHANGELOG.md"
   - "README-Faktencheck aller drei Sprachen in 47-README-PRUEFUNG.md: keine falsche und keine veraltete Aussage, READMEs unverändert"

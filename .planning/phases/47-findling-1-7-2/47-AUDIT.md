@@ -184,7 +184,7 @@ Der Rest:
 | Herkunft | Dateien | Was |
 |---|---|---|
 | Plan 47-12 bis 47-15 | `scripts/ci/rc_version_proof.sh`, `scripts/ci/shared_storage_64.sh`, `scripts/ci/upgrade_64_from_1_7_1.sh`, `scripts/ops/soak_digest.py` (neu), `scripts/ops/teamfolder_soak.sh` (neu), `backend/tests/test_measurement_scripts.py`, `backend/tests/test_shared_storage_steps.py`, `.github/workflows/shared-storage-64.yml`, `.github/actions/setup-test-nc/action.yml`, Messbericht | Testbuild-Probe auf die Basis 1.7.1 umgestellt, CI-Aufbaufehler behoben (viewer-Checkout, Toggle nur beim Erststart, Diagnose-Log ohne Sampler-Zeilen), Soak-Werkzeuge, Messbericht |
-| PR #75 (Akjo4712), Issue #67 | `backend/src/findling/extract/pdf.py`, `backend/tests/test_extract_documents.py`, `backend/tests/test_ocr.py`, `scripts/dev/build_corpus.py`, `CHANGELOG.md` | PDF mit ausschließlich Eigentümerkennwort wird gelesen |
+| PR #75 (Akjo4712), ohne zugehöriges Issue | `backend/src/findling/extract/pdf.py`, `backend/tests/test_extract_documents.py`, `backend/tests/test_ocr.py`, `scripts/dev/build_corpus.py`, `CHANGELOG.md` | PDF mit ausschließlich Eigentümerkennwort wird gelesen |
 | Quick 261207-1rk, Issue #61 | `backend/docker/harp_connect.sh`, `backend/tests/test_harp_connect_supervisor.py`, `docs/harp-tunnel.md` | Startweg wartet begrenzt auf die Client-Zertifikate |
 | PR #69 | `backend/pyproject.toml`, `backend/uv.lock` | filelock-Boden von 4.2.1 auf 4.3.0, gelöst 4.3.3 |
 | PR #71 bis #73 | `.github/workflows/python.yml`, `scorecard.yml`, `security.yml`, `php/tools/psalm/*`, `php/tools/php-cs-fixer/*` | Action- und Werkzeugstände |
@@ -538,3 +538,7 @@ Berichtigte Proben des ersten Durchgangs:
 - T-47-25: gesucht wurde im falschen Skript. Die Saat zählt `upgrade_64_from_1_7_1.sh`, nicht `upgrade_from_release_assets.sh`.
 
 status_47_21: passed
+
+### Berichtigung Issue-Zuordnung PDF-Fix
+
+Stand 2026-12-10, Plan 47-22. Vier Belegdokumente dieser Phase führten den PDF-Fix als „Issue #67“. Das ist falsch: #67 ist der Dependabot-PR „bump vimeo/psalm“ und als PR gemerged, kein Issue. Der PDF-Fix kam über PR #75 von Akjo4712 und schließt kein Issue (`closingIssuesReferences` leer). Berichtigt in 47-16-SUMMARY.md, 47-17-SUMMARY.md, 47-AUDIT.md und 47-README-PRUEFUNG.md. Die öffentlichen Changelogs waren nie betroffen: der Abschnitt [1.7.2] nennt allein #64. Ohne Folge für Code, Tag oder Release.

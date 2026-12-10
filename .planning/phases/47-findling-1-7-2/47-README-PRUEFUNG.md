@@ -14,7 +14,7 @@ $ git diff --stat v1.7.1..HEAD -- backend/src/findling php/lib php/templates
  5 files changed, 650 insertions(+), 52 deletions(-)
 ```
 
-Unter `php/` ist kein Produktcode berührt: `php/lib`, `php/templates`, `php/src` und `php/l10n` sind seit v1.7.1 unverändert (`git diff --name-only v1.7.1..HEAD -- php/` nennt nur `appinfo/info.xml`, `composer.json`, `composer.lock` und die vier Dateien unter `php/tools/`; der composer-Teil ist ein phpunit-Bump 11.5.57 auf 11.5.58 unter `require-dev`, also Testwerkzeug). Damit hat sich keine Oberfläche, kein Schalter, kein Hilfetext und keine Sprachliste geändert. 1.7.2 ist ein Hotfix am Abgleich (#64) plus der PDF-Fix von Akjo4712 (#67, PR #75). Messzahlen und Architektur sind seit 1.7.0 unverändert und wurden nicht neu gemessen.
+Unter `php/` ist kein Produktcode berührt: `php/lib`, `php/templates`, `php/src` und `php/l10n` sind seit v1.7.1 unverändert (`git diff --name-only v1.7.1..HEAD -- php/` nennt nur `appinfo/info.xml`, `composer.json`, `composer.lock` und die vier Dateien unter `php/tools/`; der composer-Teil ist ein phpunit-Bump 11.5.57 auf 11.5.58 unter `require-dev`, also Testwerkzeug). Damit hat sich keine Oberfläche, kein Schalter, kein Hilfetext und keine Sprachliste geändert. 1.7.2 ist ein Hotfix am Abgleich (#64) plus der PDF-Fix von Akjo4712 (PR #75). Messzahlen und Architektur sind seit 1.7.0 unverändert und wurden nicht neu gemessen.
 
 | Datei | Zeile | Aussage | Beleg | Ergebnis |
 |---|---|---|---|---|

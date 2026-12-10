@@ -40,7 +40,7 @@ metrics:
   store-texte: "sechs Link-Zeilen geändert (EN/DE/FR je README und migrate-from-fulltextsearch), sonst byte-gleich zu v1.7.1"
 abweichungen:
   - "CHANGELOG.md hat die Überschrift '## [1.7.2] - 2026-12-09' bekommen, obwohl der Plan die Changelog-Texte erst 47-17 zuweist. Zwingend: test_the_newest_from_tag_is_the_release_before_the_candidate bindet die neueste Changelog-Überschrift an die Version aus info.xml und den neuesten FROM_TAG an die zweitneueste Überschrift. Ohne diese Zeile ist Task 2 rot. Eingebaut ist NUR die Überschrift, kein Text, CHANGELOG.de.md und CHANGELOG.fr.md sind unberührt. Reihenfolgefehler im Plan, nicht im Code."
-  - "Abschnitt 9 des Messberichts trägt DREI Einträge statt eines. Seit dem gemessenen Kandidaten f40bb6d0 bewegten sich drei Stellen: filelock 4.2.4 auf 4.3.3 (e393e565, löst die Regel aus), backend/docker/harp_connect.sh +53 (Startweg, liegt in keiner der beiden Listen der Regel) und backend/src/findling/extract/pdf.py +37/-7 (bce93f6d, Issue #67/PR #75, liegt ebenfalls in keiner Liste). Alle drei mit eigener Begründung nachgetragen."
+  - "Abschnitt 9 des Messberichts trägt DREI Einträge statt eines. Seit dem gemessenen Kandidaten f40bb6d0 bewegten sich drei Stellen: filelock 4.2.4 auf 4.3.3 (e393e565, löst die Regel aus), backend/docker/harp_connect.sh +53 (Startweg, liegt in keiner der beiden Listen der Regel) und backend/src/findling/extract/pdf.py +37/-7 (bce93f6d, PR #75 von Akjo4712, liegt ebenfalls in keiner Liste). Alle drei mit eigener Begründung nachgetragen."
 offen:
   - "Commit 6da9e5c4 ist lokal, Push braucht eine eigene Freigabe (vorgesehen in 47-18)"
   - "CHANGELOG-Texte EN/DE/FR zu #64 und der README-Faktencheck sind 47-17"
