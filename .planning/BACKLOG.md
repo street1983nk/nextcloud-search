@@ -347,3 +347,38 @@ Empfehlung: Profile in den freien Core, das ist die Selfhoster-Zielgruppe.
 **Vorbedingungen:** v1.3 geliefert; RAM-Messungen je Profil auf echter
 Hardware (Messphasen-Muster); UI-Phase mit ui-phase-Gate.
 
+## BL-F05: Ausgeschriebener Umlaut unter einem unbekannten Feld antwortet mit allem
+
+**Auslöser:** nach 1.7.2, ohne Eile. Kein Melder von außen, selbst gefunden.
+
+**Was passiert:** Eine Suchzeile wie `notiz:kuendigung` liefert jedes Dokument,
+das der Nutzer sehen darf, statt keines.
+
+**Warum:** Die Umlautbehandlung macht aus dem Wort eine Variantengruppe,
+`notiz:(kuendigung OR kündigung)`. Unter einem Feldnamen, den das Schema nicht
+kennt, überlebt kein Zweig dieser Gruppe. Der nachsichtige Parser steht dann vor
+einer Klausel aus nichts und repariert sie, indem er "alles" in die Zeile
+schreibt. Ohne die Gruppe, also bei `notiz:kuendigung` ohne Umlautvariante,
+findet dieselbe Zeile korrekt nichts.
+
+**Gemessen** auf `main` (e393e565), drei Dokumente im Index, eines mit
+"Kündigung":
+
+| Suchzeile | Treffer | was der Parser meldete |
+|---|---|---|
+| `kuendigung` | 1 | nichts |
+| `notiz:kuendigung` | 1, 2, 3 | FieldDoesNotExistError (zweimal), AllButQueryForbiddenError |
+
+**Tragweite:** gering. Es braucht einen Feldnamen, den es nicht gibt, und einen
+ausgeschriebenen Umlaut. Es gibt keine Rechteverletzung: geantwortet wird nur mit
+Dokumenten, die der Nutzer ohnehin sehen darf. Es ist ein falsches Suchergebnis,
+kein Leck.
+
+**Richtung für die Behebung:** Eine Variantengruppe, die unter einem unbekannten
+Feld vollständig zerfällt, darf nicht in "alles" umschlagen. Entweder das
+unbekannte Feld früher abweisen, oder die leere Gruppe als "findet nichts"
+auflösen statt sie dem nachsichtigen Parser zu überlassen.
+
+**Herkunft:** stand bis zum 10.12.2026 als Issue #74 im Repo. Der Owner hat
+entschieden, dass es dort nicht nötig ist; das Issue wurde geschlossen und der
+Befund hierher übernommen, damit die Analyse nicht verlorengeht.
