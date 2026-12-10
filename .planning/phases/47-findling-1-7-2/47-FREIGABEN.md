@@ -62,3 +62,6 @@ Freigabe Push 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem 
 Freigabe Dispatch shared-storage-64 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Dispatch, expect=fixed am Kopf 4010cbe0, weil der Push den Workflow wegen seines paths-Filters nicht ausgelöst hat) Entscheid: ja
 Freigabe Rerun 48368177688 47-18: "Nur den roten Job erneut" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Rerun, nur Job 148532782674 upgrade-from-1-7-1 stable33, Ursache SQLite-Sperre im Aufbau der Positivkontrolle am Code von 1.7.1) Entscheid: ja
 Freigabe Dispatch coverage-e2e 47-18: "Ja" (2026-12-09, Claude-Code-Session; unmittelbar vor dem Dispatch, am Kopf 4010cbe0, sieben Matrix-Jobs) Entscheid: ja
+
+Entscheid Befund B-47-19-01 47-19: "1.7.2 wie geplant, Behebung in 1.8.0" (2026-12-10, Claude-Code-Session; Ursache bis zum Quelltext geklärt, der Hook post_restore als Behebungsweg belegt, drei Wege vorgelegt) Entscheid: Behebung in 1.8.0
+Abnahme Volltest 47-19: "Ja" (2026-12-10, Claude-Code-Session; gemeinsame Abnahme per Playwright auf der Dev-Instanz, FR-Admin-Seite bei 320 px hell und dunkel, Live-Probe P-DEL in T04, Live-Probe P-RIGHTS mit dem Nutzer ohne Recht auf T05, Befund B-47-19-01 zuvor geklärt) Entscheid: ja
