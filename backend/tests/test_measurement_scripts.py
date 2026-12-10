@@ -3212,8 +3212,45 @@ PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b
 # The recipe over the working tree gave 9af19b73, and the independent pipeline of find, sort,
 # sed (CRLF to LF) and sha256sum over the same tree gave 9af19b73 as well; the recipe over
 # e393e565, the last commit before this change, gave 41604aec with 83 files (positive control).
+#
+# Moved on 2026-11-15 by issue #53, the Chinese chain and body_zh: config.py
+# raises SCHEMA_VERSION to 4 and adds zh to SUPPORTED_LANGUAGES,
+# STEMMERLESS_LANGUAGES and the new SCANNERLESS_LANGUAGES, main.py counts a
+# scannerless code as uncovered, index/analyzer.py brings chinese_analyzer,
+# index/schema.py and index/open.py the field and its registration,
+# store/repo.py and api/resources.py the steps and the generation of schema 4,
+# query/rewrite.py the weight of zh and index/rebuild.py the measured growth
+# beside GROWTH_PER_LANGUAGE. No file came or went, so PACKAGE_FILES_TODAY
+# stays at 83. The PHP pair does not move. Recomputed independently with find,
+# sort, sed and sha256sum over the CRLF normalised tree: 3ee096af... both ways,
+# and the same pipeline over git archive HEAD before the step gave 9af19b73...
+# (positive control).
+#
+# Moved on 2026-11-15 by the variants of 臺 and 台 (issue #53): query/rewrite.py
+# adds HAN_VARIANTS and han_variants to the token rewrite of the umlaut, and
+# index/analyzer.py names it in the docstring of chinese_analyzer. No file came
+# or went, so PACKAGE_FILES_TODAY stays at 83. The PHP pair does not move.
+# Recomputed independently with find, sort, sed and sha256sum over the CRLF
+# normalised tree: cdc730bb... both ways, and the same pipeline over the tree
+# of the step before gave 3ee096af... (positive control).
+#
+# Moved on 2026-11-22 by the weight of zh (issue #53, the owner's answer in pull
+# request #60): query/rewrite.py lowers BODY_BOOST zh from 0.6 to 0.3 and says
+# why beside it. No file came or went, so PACKAGE_FILES_TODAY stays at 83. The
+# PHP pair does not move. Recomputed independently with find, sort, sed and
+# sha256sum over the CRLF normalised tree: e6ee5d15... both ways, and the same
+# pipeline over git archive HEAD before the step gave cdc730bb... (positive
+# control).
+#
+# Moved on 2026-11-23 by the repair of the Han variants (issue #53):
+# query/rewrite.py parses a line once more without them when the variants are
+# what makes the parser answer every document. No file came or went, so
+# PACKAGE_FILES_TODAY stays at 83. The PHP pair does not move. Recomputed
+# independently with find, sort, sed and sha256sum over the CRLF normalised
+# tree: 1701747e... both ways, and the same pipeline over git archive HEAD
+# before the step gave e6ee5d15... (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "9af19b73398c14224c616db324c4f498302b66af44dce7060da6e6d7ab5449df"
+PACKAGE_TREE_HASH_TODAY = "1701747e46e13253631117c48473b01eea45f9a94017c6088d69058757f768a7"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
