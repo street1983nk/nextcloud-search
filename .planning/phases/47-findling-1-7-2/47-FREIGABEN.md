@@ -65,3 +65,5 @@ Freigabe Dispatch coverage-e2e 47-18: "Ja" (2026-12-09, Claude-Code-Session; unm
 
 Entscheid Befund B-47-19-01 47-19: "1.7.2 wie geplant, Behebung in 1.8.0" (2026-12-10, Claude-Code-Session; Ursache bis zum Quelltext geklärt, der Hook post_restore als Behebungsweg belegt, drei Wege vorgelegt) Entscheid: Behebung in 1.8.0
 Abnahme Volltest 47-19: "Ja" (2026-12-10, Claude-Code-Session; gemeinsame Abnahme per Playwright auf der Dev-Instanz, FR-Admin-Seite bei 320 px hell und dunkel, Live-Probe P-DEL in T04, Live-Probe P-RIGHTS mit dem Nutzer ohne Recht auf T05, Befund B-47-19-01 zuvor geklärt) Entscheid: ja
+Entscheid Tag-Datum 47-20: "Fall 1" (2026-12-10, Claude-Code-Session; Datum 2026-12-10 steht in allen drei Changelogs und ist der heutige Tag, Code-Diff a0fce075..HEAD und 4010cbe0..HEAD außerhalb .planning leer, rc-Branch nicht in der Historie, kein Tag v1.7.2) Entscheid: Fall 1, Tag-Kopf = ci_head 4010cbe0
+Freigabe Push 47-20: "Go" (2026-12-10, Claude-Code-Session; unmittelbar vor dem Push, sechs Commits vorgelegt, alle nur unter .planning, Code-Diff gegen origin/main leer, B11 geprüft und leer) Entscheid: ja
