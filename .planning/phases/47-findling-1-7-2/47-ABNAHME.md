@@ -109,3 +109,70 @@ Probe-headSha: 152cde97977038d45c3fbe104fa3396baaa8e3ee
 - Kein Release v1.7.2 (`gh release view v1.7.2` ohne Treffer), kein Tag v1.7.2 auf origin (`git ls-remote --tags origin v1.7.2` leer)
 
 `create_release` stand auf dem Vorgabewert false. Der Schalter ist die Trennung zwischen Probe und Veröffentlichung: ein Release entsteht erst durch den Tag-Push in 47-22. Begründung im Kopf von release.yml als T-05-77.
+
+## Vorprüfung Tag
+
+Stand 2026-12-10, Plan 47-22 Task 1. Tag-Kopf K = 4010cbe07743ade7c91631e120915922c64eaf63, origin/main = 152cde97.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Code von origin/main gleich K | ja, `git diff --quiet 4010cbe0 152cde97 -- . ':!.planning'` rc 0 |
+| Workflows an K | elf Läufe, elfmal success (`scripts/ci/head_green.sh` mit vollem Hash) |
+| Signatur-Probe | Lauf 48508539380 success auf 152cde97, Code gleich K |
+| threats_open | 0 (47-SECURITY.md, `status: verified`) |
+| Melder-Tor 47-16 | entschieden, eine Zeile `Entscheid Melder-Tor 47-16` |
+| Tag v1.7.2 auf origin | nicht vorhanden (`git ls-remote --tags origin v1.7.2` leer) |
+| Release v1.7.2 | nicht vorhanden |
+| Datum von [1.7.2] | 2026-12-10, gleich dem heutigen Tag |
+| Versionen an K | `php/appinfo/info.xml` 1.7.2, `backend/appinfo/info.xml` 1.7.2, `<image-tag>` 1.7.2 |
+| blob/v1.7.2-Pfade | sechs verschiedene, alle mit `git cat-file -e K:<pfad>` vorhanden: README.md, README.en.md, README.fr.md und die drei Fassungen von docs/migrate-from-fulltextsearch |
+| rc-Branch in der Historie von K | nein, merge-base Exit 1 |
+
+Befehlsfertig:
+
+```
+git tag -a v1.7.2 -m "Findling 1.7.2" 4010cbe07743ade7c91631e120915922c64eaf63
+git push origin v1.7.2
+```
+
+Der Tag-Push löst `release.yml` über seinen Tag-Trigger aus. Dieser Lauf baut und signiert erneut und legt diesmal das Release an.
+
+## Tag
+
+Nach `Freigabe Tag 47-22`:
+
+```
+git tag -a v1.7.2 -m "Findling 1.7.2" 4010cbe07743ade7c91631e120915922c64eaf63
+git push origin v1.7.2
+```
+
+Tag-Objekt 34b32aee5777327538c86b46cc9f3e9eb6594d58, annotiert, `git rev-list -n 1 v1.7.2` ergibt 4010cbe07743ade7c91631e120915922c64eaf63, also genau den Tag-Kopf dieses Dokuments.
+
+## Release-Lauf
+
+Lauf 48516204731, `Release archives for the app store`, success, headSha 4010cbe0, event push. Dieser Lauf kam über den Tag-Trigger und hat deshalb das Release angelegt, anders als die Probe aus 47-20 mit `create_release=false`.
+
+- `appinfo/signature.json was written and is not empty` (Code-Signatur der Companion)
+- `dist/findling.tar.gz is 812400 bytes, the store limit is 20971520`, Release-Signatur: `Verified OK`
+- `dist/findling_backend.tar.gz is 53892 bytes, the store limit is 20971520`, Release-Signatur: `Verified OK`
+- `dist/findling.tar.gz: carries appinfo/signature.json, as the integrity check of the instance requires`
+- `dist/findling_backend.tar.gz: carries no code signature, which is correct for a container half`
+
+Die Größen liegen knapp über denen der Probe (811 412 und 53 611 Byte). Die Archive werden je Lauf neu gepackt und tragen die jeweils frische Signatur, die Zeitstempel unterscheiden sich; beide Signaturen prüfen mit `Verified OK`, und beide liegen weit unter dem Store-Limit.
+
+Release v1.7.2: `isImmutable` true, kein Draft, kein Prerelease. Neun Assets: beide Archive, beide `.sig`, das Quellarchiv und die vier gebündelten Abhängigkeiten (libde265, libheif, pillow_heif, x265).
+
+Image `ghcr.io/street1983nk/findling_backend:1.7.2`, Lauf 48516204740 `Multi-arch image` success:
+
+```
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:b6c14588078ecc195902d360ea560bc7f6f62824139a46d01f8f9b3dda88c4e8
+  linux/amd64   sha256:51c75df7bc69db2eacb03972c1a41e3fc9d1c7032e3f1e6c370128b86e5acd5a
+  linux/arm64   sha256:1934ce9d8df8b99523b7f2acb5ba582dd994858406bef5888d3355183f2255a5
+```
+
+Beide Architekturen sind im Index, dazu je ein Attestations-Manifest.
+
+Die sechs `blob/v1.7.2`-Links liefern HTTP 200: README.md, README.en.md, README.fr.md und die drei Fassungen von docs/migrate-from-fulltextsearch.
+
+Weitere Läufe des Tags: `PHP and store metadata gates` 48516204676 success. `HaRP deploy`, `Integration`, `Python gates`, `Resilience` und `Workflow security lint` liefen zum Zeitpunkt dieser Notiz noch; sie prüfen denselben Code, der an 4010cbe0 bereits elfmal grün war.
