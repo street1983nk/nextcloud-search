@@ -187,3 +187,28 @@ release findling_backend v1.7.2: HTTP 201
 ```
 
 Vor dem Dispatch waren alle acht Workflows des Tags grün: Release archives for the app store 48516204731, Multi-arch image 48516204740, PHP and store metadata gates 48516204676, Python gates 48516204797, Integration 48516204703, Resilience 48516204902, HaRP deploy 48516204727, Workflow security lint 48516205474.
+
+### Store-API
+
+Abgefragt 2026-12-10, rund eine halbe Stunde nach der Einreichung.
+
+`findling`, aus `https://apps.nextcloud.com/api/v1/platform/34.0.0/apps.json`:
+
+```
+version=1.7.2
+download=https://github.com/street1983nk/nextcloud-search/releases/download/v1.7.2/findling.tar.gz
+Signatur im Eintrag vorhanden: true
+```
+
+Die erste Abfrage nannte noch 1.7.1 und lieferte eine byte-gleiche Antwort wie eine Minute zuvor; die Liste kommt aus einem Cache. Mit `Cache-Control: no-cache` und einem Zufallsparameter nennt dieselbe Liste 1.7.2 (19 771 063 statt 19 765 089 Byte). Also kein Mangel der Einreichung, sondern Zwischenspeicherung an der Auslieferung.
+
+`findling_backend` steht nicht in dieser Liste, und das ist richtig so: `platform/<version>/apps.json` führt ExApps grundsätzlich nicht. Gegenprobe in derselben Antwort mit 735 Apps: `app_api`, `context_chat_backend` und `flow` fehlen dort ebenso. Einen eigenen ExApp-Endpunkt gibt es nicht, `api/v1/ex_apps.json`, `api/v1/platform/34.0.0/ex_apps.json` und `api/v1/apps/findling_backend/releases` antworten alle mit 404.
+
+Beleg für beide Hälften ist deshalb die Store-Seite:
+
+```
+https://apps.nextcloud.com/apps/findling           zeigt 1.7.2
+https://apps.nextcloud.com/apps/findling_backend   zeigt 1.7.2
+```
+
+Dazu die beiden Zeilen `HTTP 201` des Einreichungslaufs. Der Owner hat 1.7.2 am 2026-12-10 im Store gesehen.
