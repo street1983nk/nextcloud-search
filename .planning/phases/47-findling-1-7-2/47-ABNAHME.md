@@ -212,3 +212,11 @@ https://apps.nextcloud.com/apps/findling_backend   zeigt 1.7.2
 ```
 
 Dazu die beiden Zeilen `HTTP 201` des Einreichungslaufs. Der Owner hat 1.7.2 am 2026-12-10 im Store gesehen.
+
+## Release-Notiz
+
+Der Owner entschied zunächst „ist nicht nötig“ und kurz darauf „Go für Release Notiz“. Beide Entscheide stehen als eigene Zeilen in 47-FREIGABEN.md; gesetzt wurde nach dem zweiten.
+
+`gh release edit v1.7.2 --notes-file <datei>` mit dem englischen Abschnitt [1.7.2] aus CHANGELOG.md, vier Punkte unter `### Fixed`, dazu die Zeile `**Full Changelog**: .../compare/v1.7.1...v1.7.2`. Die Notiz steht mit 17 Zeilen auf der Release-Seite.
+
+Das Release bleibt `isImmutable` true und kein Draft: die Unveränderlichkeit bindet die Assets, die Notiz ist davon nicht berührt.
