@@ -220,3 +220,11 @@ Der Owner entschied zunächst „ist nicht nötig“ und kurz darauf „Go für 
 `gh release edit v1.7.2 --notes-file <datei>` mit dem englischen Abschnitt [1.7.2] aus CHANGELOG.md, vier Punkte unter `### Fixed`, dazu die Zeile `**Full Changelog**: .../compare/v1.7.1...v1.7.2`. Die Notiz steht mit 17 Zeilen auf der Release-Seite.
 
 Das Release bleibt `isImmutable` true und kein Draft: die Unveränderlichkeit bindet die Assets, die Notiz ist davon nicht berührt.
+
+## Abschluss von Issue #64
+
+Nach `Freigabe Kommentar #64 47-22`: Kommentar gepostet (issuecomment-7583101769), Issue als completed geschlossen. Der wortgleiche Abgleich gegen den freigegebenen Entwurf zeigt nur eine zusätzliche Leerzeile am Ende, der Text ist identisch (T-47-32).
+
+Inhalt: 1.7.2 steht im Store, der Testbuild 1.7.2-rc.1 ist überholt und soll nicht weiterverwendet werden (T-47-52), die Indexierung kann wieder laufen, die Selbstheilung braucht keinen Handgriff. Keine Pfade, keine Interna (T-47-31).
+
+Ebenfalls geschlossen: #63 (behoben in 1.7.1) und #45 (behoben in 1.7.0), beide als completed und ohne Kommentar, da es dort keinen wartenden Melder gibt. #59 bleibt offen: der Kern ist in 1.7.0 behoben, der Melder hat das auf seiner Instanz aber nie bestätigt.
