@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.9
 milestone_name: Findling 1.7.2
 status: executing
-stopped_at: 47-19 fertig (Volltest DE/EN/FR abgenommen, Owner-Entscheid ja; B-47-19-01 bis zum Quelltext geklärt, Behebung in 1.8.0 über den Hook post_restore); offen ist 47-20, Tag und Signatur-Probe
-last_updated: "2026-12-10T07:45:00.000Z"
-last_activity: 2026-12-10 -- 47-19 abgeschlossen (Volltest DE/EN/FR mit Owner-Abnahme, B-47-19-01 geklärt und auf 1.8.0 gelegt)
+stopped_at: 47-20 fertig (Tag-Kopf 4010cbe0 festgelegt und belegt, Fall 1; Belege gepusht, origin/main 152cde97; Signatur-Probe grün, kein Tag und kein Release); offen ist 47-21, secure-phase
+last_updated: "2026-12-10T09:00:00.000Z"
+last_activity: 2026-12-10 -- 47-20 abgeschlossen (Tag-Kopf 4010cbe0, Belege gepusht, Signatur-Probe grün vor dem Tag)
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 23
-  completed_plans: 19
-  percent: 83
+  completed_plans: 20
+  percent: 87
 ---
 
 # Project State
@@ -26,13 +26,13 @@ Siehe .planning/PROJECT.md (Current Milestone v1.9 Findling 1.7.2, Hotfix #64, S
 ## Current Position
 
 Phase: 47 (Findling 1.7.2), in Ausführung
-Plan: 47-20 als nächstes (Tag und Signatur-Probe), 47-01 bis 47-19 fertig; 47-03/47-03b zurückgenommen (E-47-12)
+Plan: 47-21 als nächstes (secure-phase), 47-01 bis 47-20 fertig; 47-03/47-03b zurückgenommen (E-47-12)
 Status: Ready to execute
-Last activity: 2026-12-10 -- 47-19 abgeschlossen: Volltest DE/EN/FR auf der Dev-Instanz, sieben Proben und 18 Matrix-Zellen grün, gemeinsame Owner-Abnahme per Playwright mit Entscheid ja (FR-Bilder bei 320 px, P-DEL live in T04, P-RIGHTS live ohne Recht auf T05); Befund B-47-19-01 bis zum Quelltext geklärt: groupfolders stellt an der Node-Schicht vorbei wieder her, übrig bleibt der abgekündigte Hook post_restore, Behebung per Owner-Entscheid in 1.8.0; Belegbilder unter bilder/abnahme/
-Vorher: 2026-12-10 -- 47-18 abgeschlossen: Audit-Nachtrag über 50 Dateien ohne offenen Befund (zwei LOW bewusst getragen), Docker-Gates grün, Push nach eigener Freigabe (origin/main 4010cbe0), neun Workflows grün inkl. voller Suite 7668 und HaRP-Store-Upgrade ab v1.5.0 mit unverändertem Index, shared-storage-64 eigens ausgelöst und nach einem freigegebenen Rerun 4/4 grün (an v1.7.1 30 Fehl-Löschungen, nach dem Update 0, Heilung 33 von 33), coverage-e2e 7/7; audited_head a0fce075 und ci_head 4010cbe0 codegleich
-Davor: 2026-12-09 -- 47-17 abgeschlossen: CHANGELOG [1.7.2] in EN, DE und FR mit je vier Punkten (zwei zu #64, zwei zum PDF-Fix, den DE und FR noch nicht trugen), Überschriftdatum 2026-12-10 als Tag-Datum entschieden, README-Faktencheck aller drei Sprachen ohne Befund (47-README-PRUEFUNG.md), die zwei dabei gefundenen Doku-Lücken in formats.md und admin-page.md geschlossen; drei Commits lokal (32630635, 0bb01b70, 7227affe)
-Und davor: 2026-12-09 -- 47-16 abgeschlossen: Melder-Tor über ausdrückliche Owner-Freigabe (Melder hverlin hat sechs Tage nicht geantwortet), Version 1.7.2 in beiden info.xml und im image-tag, Store-Links auf blob/v1.7.2, FROM_TAGS ab v1.7.1, Migrationsliste genau eine Datei, Messbericht mit drei begründeten Ausnahmen gültig gehalten (47-16-SUMMARY.md, Commit 6da9e5c4, lokal, nicht gepusht)
-Noch davor: 2026-12-07 -- Quick 261207-1rk: harp_connect wartet beim Start begrenzt auf die Client-Zertifikate (Issue #61), Gegenprobe rot/gruen im Linux-Container, Branch fix/261207-harp-cert-race, nicht gepusht
+Last activity: 2026-12-10 -- 47-20 abgeschlossen: Fall 1 entschieden (Datum 2026-12-10 bleibt), Tag-Kopf 4010cbe0 mit elf grünen Läufen belegt, Belegdokumente der Pläne 47-16 bis 47-19 nach eigener Freigabe gepusht (origin/main 152cde97, Security scans und Scorecard grün), Signatur-Probe 48508539380 grün mit zweimal Verified OK und beiden Archiven weit unter dem Store-Limit, weder Release noch Tag v1.7.2 vorhanden; 47-ABNAHME.md angelegt
+Vorher: 2026-12-10 -- 47-19 abgeschlossen: Volltest DE/EN/FR auf der Dev-Instanz, sieben Proben und 18 Matrix-Zellen grün, gemeinsame Owner-Abnahme per Playwright mit Entscheid ja (FR-Bilder bei 320 px, P-DEL live in T04, P-RIGHTS live ohne Recht auf T05); Befund B-47-19-01 bis zum Quelltext geklärt: groupfolders stellt an der Node-Schicht vorbei wieder her, übrig bleibt der abgekündigte Hook post_restore, Behebung per Owner-Entscheid in 1.8.0; Belegbilder unter bilder/abnahme/
+Davor: 2026-12-10 -- 47-18 abgeschlossen: Audit-Nachtrag über 50 Dateien ohne offenen Befund (zwei LOW bewusst getragen), Docker-Gates grün, Push nach eigener Freigabe (origin/main 4010cbe0), neun Workflows grün inkl. voller Suite 7668 und HaRP-Store-Upgrade ab v1.5.0 mit unverändertem Index, shared-storage-64 eigens ausgelöst und nach einem freigegebenen Rerun 4/4 grün (an v1.7.1 30 Fehl-Löschungen, nach dem Update 0, Heilung 33 von 33), coverage-e2e 7/7; audited_head a0fce075 und ci_head 4010cbe0 codegleich
+Und davor: 2026-12-09 -- 47-17 abgeschlossen: CHANGELOG [1.7.2] in EN, DE und FR mit je vier Punkten (zwei zu #64, zwei zum PDF-Fix, den DE und FR noch nicht trugen), Überschriftdatum 2026-12-10 als Tag-Datum entschieden, README-Faktencheck aller drei Sprachen ohne Befund (47-README-PRUEFUNG.md), die zwei dabei gefundenen Doku-Lücken in formats.md und admin-page.md geschlossen; drei Commits lokal (32630635, 0bb01b70, 7227affe)
+Noch davor: 2026-12-09 -- 47-16 abgeschlossen: Melder-Tor über ausdrückliche Owner-Freigabe (Melder hverlin hat sechs Tage nicht geantwortet), Version 1.7.2 in beiden info.xml und im image-tag, Store-Links auf blob/v1.7.2, FROM_TAGS ab v1.7.1, Migrationsliste genau eine Datei, Messbericht mit drei begründeten Ausnahmen gültig gehalten (47-16-SUMMARY.md, Commit 6da9e5c4, lokal, nicht gepusht)
 Progress: [████████░░] 78%
 
 ## Performance Metrics
