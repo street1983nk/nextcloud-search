@@ -92,3 +92,20 @@ Bedingungen:
 - Entscheid Dispatch python-gates 47-20: entfällt, Fall 1
 
 Offene Befunde an Findling selbst: keine. B-47-19-01 ist geklärt und per Owner-Entscheid auf 1.8.0 gelegt, B-47-19-02 stammt aus Nextclouds text-App.
+
+## Signatur-Probe
+
+Nach `Freigabe Signatur 47-20`: `gh workflow run release.yml --ref main -f create_release=false`, Lauf 48508539380, success. Der Dispatch lief auf `main`, weil `workflow_dispatch` einen Branch als Ref nimmt; der Code von origin/main ist byte-gleich zum Tag-Kopf (`git diff --quiet 4010cbe0 152cde97 -- . ':!.planning'` rc 0), die Probe prüft also genau die Bytes, die der Tag tragen wird.
+
+Probe-headSha: 152cde97977038d45c3fbe104fa3396baaa8e3ee
+
+- `appinfo/signature.json was written and is not empty` (Code-Signatur der Companion-App)
+- `dist/findling.tar.gz is 811412 bytes, the store limit is 20971520`, Release-Signatur: `Verified OK`
+- `dist/findling_backend.tar.gz is 53611 bytes, the store limit is 20971520`, Release-Signatur: `Verified OK`
+- `dist/findling.tar.gz: carries appinfo/signature.json, as the integrity check of the instance requires`
+- `dist/findling_backend.tar.gz: carries no code signature, which is correct for a container half`
+- `php/appinfo/info.xml is 18490 bytes, the store limit is 524288`
+- `backend/appinfo/info.xml is 35054 bytes, the store limit is 524288`
+- Kein Release v1.7.2 (`gh release view v1.7.2` ohne Treffer), kein Tag v1.7.2 auf origin (`git ls-remote --tags origin v1.7.2` leer)
+
+`create_release` stand auf dem Vorgabewert false. Der Schalter ist die Trennung zwischen Probe und Veröffentlichung: ein Release entsteht erst durch den Tag-Push in 47-22. Begründung im Kopf von release.yml als T-05-77.
