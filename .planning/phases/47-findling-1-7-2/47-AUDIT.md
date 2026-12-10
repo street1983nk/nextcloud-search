@@ -457,3 +457,17 @@ ist leer, audited_head und ci_head sind also codegleich; die zwei Commits
 dazwischen und danach (`4010cbe0` Freigabezeile, `99d35e3b` Berichtigung der
 php-Aufzählung) berühren nur `.planning`. `git diff --stat 4010cbe0 HEAD --
 . ':!.planning'` ist ebenfalls leer.
+
+## Nachtrag 47-19
+
+Der Volltest lief auf einer Dev-Instanz an genau diesem Stand: Begleit-App aus
+dem Arbeitsbaum am Repository-Kopf (Code gleich `audited_head`), Backend als
+Container aus `ghcr.io/street1983nk/findling_backend:4010cbe0...` mit dem
+Abdruck `sha256:a14643fb307d98087765f5762f0c23f2547824b1ecb2fddd6170bbab6301acf4`,
+also dem Abbild des `ci_head`. Die 110 ausgelieferten Dateien der Begleit-App
+sind im Container bitgleich zum Arbeitsbaum, mit Gegenprobe. Ergebnis und
+Befunde in `47-VOLLTEST.md`; an Findling selbst kein offener Befund.
+
+volltest_head: 64a8e954b104e7ab4cd18185dace73166fbfb2eb
+volltest_image: sha256:a14643fb307d98087765f5762f0c23f2547824b1ecb2fddd6170bbab6301acf4
+status_47_19: Task 1 passed, Task 2 offen
