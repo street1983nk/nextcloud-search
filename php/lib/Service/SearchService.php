@@ -92,7 +92,7 @@ class SearchService {
 	 * a container answer.
 	 */
 	private const MAX_TITLE_LENGTH = 255;
-	private const MAX_PATH_LENGTH = 255;
+	public const MAX_PATH_LENGTH = 255;
 
 	/**
 	 * The same ceiling for the third field of a hit (T-09-03). A mime type is
