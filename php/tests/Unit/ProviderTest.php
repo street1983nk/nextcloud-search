@@ -428,20 +428,21 @@ final class ProviderTest extends TestCase {
 		self::assertArrayNotHasKey('path', $entries[0]['attributes']);
 	}
 
-	public function testAPathCutAtTheCeilingIsLeftOutOfTheAttributes(): void {
-		// SearchService cuts a longer path at MAX_PATH_LENGTH characters. What
-		// is left is the path of no file, and a client would open or write the
-		// wrong one with it; fileId stays the way to the file.
+	public function testAPathThatBoundingChangedIsLeftOutOfTheAttributes(): void {
+		// SearchService marks a path it had to cut or clean as no longer exact.
+		// What is left is the path of no file, and a client would open or write
+		// the wrong one with it; fileId stays the way to the file, and the
+		// subline still shows the path to a person.
 		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/f/11');
-		$cut = str_repeat('a', SearchService::MAX_PATH_LENGTH);
 		$this->searchService->method('run')->willReturn($this->outcome(
-			hits: [new ApprovedHit(11, 'Report.pdf', $cut, 'application/pdf', 0)],
+			hits: [new ApprovedHit(11, 'Report.pdf', 'Board/Re port.pdf', 'application/pdf', 0, pathExact: false)],
 		));
 
 		$entries = $this->entriesOf($this->provider()->search($this->user(), $this->query()));
 
 		self::assertCount(1, $entries);
 		self::assertSame('11', $entries[0]['attributes']['fileId']);
+		self::assertSame('Board/Re port.pdf', $entries[0]['subline']);
 		self::assertArrayNotHasKey('path', $entries[0]['attributes']);
 	}
 

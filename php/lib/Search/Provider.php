@@ -578,17 +578,15 @@ final class Provider implements IFilteringProvider {
 	 * and have to ask the file system once more for every hit.
 	 *
 	 * Two cases carry no path. The canary has no file behind it, and its path
-	 * is a sentence. A path that SearchService cut at MAX_PATH_LENGTH is no
-	 * longer the path of the file; a wrong path is worse than none, because a
-	 * client would open or write a different file with it, so it is left out
-	 * and fileId stays the way to the file.
+	 * is a sentence. A path that SearchService had to change while bounding
+	 * it, cut at its ceiling or with a control or format character replaced
+	 * by a space, is no longer the path of the file; a wrong path is worse
+	 * than none, because a client would open or write a different file with
+	 * it, so it is left out and fileId stays the way to the file. The subline
+	 * keeps showing such a path, because a person reads it and opens nothing.
 	 */
 	private function pathAttribute(ApprovedHit $hit): ?string {
-		if ($hit->fileId <= 0 || $hit->path === '') {
-			return null;
-		}
-
-		if (mb_strlen($hit->path, 'UTF-8') >= SearchService::MAX_PATH_LENGTH) {
+		if ($hit->fileId <= 0 || !$hit->pathExact || $hit->path === '') {
 			return null;
 		}
 
