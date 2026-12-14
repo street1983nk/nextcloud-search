@@ -3590,7 +3590,7 @@ Belegkette:
    47-SECURITY.md threats_open 0 meldet), `git cat-file -t v1.7.2` = tag
    (annotiert, Objekt 34b32aee5777327538c86b46cc9f3e9eb6594d58), Nachricht
    "Findling 1.7.2", gepusht 2026-12-10 gegen 09:36 UTC.
-2. Tag-Läufe auf 4010cbe0: Release archives for the app store 48516204731,
+2. Tag-Läufe auf 4010cbe0: Paketbau für den App Store 48516204731,
    PHP and store metadata gates 48516204676, Python gates 48516204797,
    Integration 48516204703, Resilience 48516204902, Multi-arch image
    48516204740, HaRP deploy 48516204727, Workflow security lint 48516205474,
@@ -3604,7 +3604,7 @@ Belegkette:
    8143ba8623545cf2af096d2964aba918ae2c6e99d745b6cff76b09a923d75396,
    findling_backend.tar.gz
    b6ea17e95596bfa74ab53c664c873842129526c8bf0dbcbfb5a48bc1aaed710a
-   (beide Archive aus dem Release geladen und lokal geprüft).
+   (beide Pakete aus dem Release geladen und lokal geprüft).
    Release-Notiz (englische Faktenliste plus "Full Changelog") per
    `gh release edit`, Assets unverändert.
 5. Image ghcr.io/street1983nk/findling_backend:1.7.2, Index-Digest
@@ -3619,7 +3619,7 @@ Belegkette:
 7. Fremdinstallation: deploy-harp 48527230985 mit release_tag=v1.7.2
    success, "Store install 1 from the release", "Store install 1 content
    proof", "Store install 3" bis "Store install 7" je viermal grün auf
-   stable33, stable34, stable34 arm und stable35; das Bauen der Archive
+   stable33, stable34, stable34 arm und stable35; das Bauen der Pakete
    übersprungen. Der erste Versuch des Jobs stable33 brach in "Store install
    4, pull the image without any credentials" ab, Ursache eine
    DNS-Zeitüberschreitung auf dem Runner (`lookup ghcr.io on 127.0.0.53:53:
