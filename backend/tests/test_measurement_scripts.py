@@ -3267,8 +3267,16 @@ PHP_TREE_HASH_TODAY = "65b995f85849af675d29f33a339a8693082f32a6ae1429603c62f6bc5
 # independently with find, sort, sed and sha256sum over the CRLF normalised
 # tree: 1701747e... both ways, and the same pipeline over git archive HEAD
 # before the step gave e6ee5d15... (positive control).
+#
+# Moved on 2026-12-14 by the nc-py-api step from 0.30.3 to 0.31.0 (pull request
+# #78): nc/client.py lifts NC_PY_API_VERIFIED_VERSION after the source
+# comparison described beside it. No file came or went, so PACKAGE_FILES_TODAY
+# stays at 83. The PHP pair does not move. Recomputed independently with find,
+# sort, sed and sha256sum over the CRLF normalised tree: be958450... both ways,
+# and the same pipeline over git archive origin/main gave 1701747e... (positive
+# control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "1701747e46e13253631117c48473b01eea45f9a94017c6088d69058757f768a7"
+PACKAGE_TREE_HASH_TODAY = "be958450bdae2696af835208cff6f9e1294424708fc4df65b97456ba099bd696"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.
