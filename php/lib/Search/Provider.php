@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Findling\Search;
 
+use OCA\Findling\Service\ApprovedHit;
 use OCA\Findling\Service\ExAppService;
 use OCA\Findling\Service\SearchCaps;
 use OCA\Findling\Service\SearchFilters;
@@ -549,6 +550,11 @@ final class Provider implements IFilteringProvider {
 			);
 			$entry->addAttribute('fileId', (string)$fileId);
 
+			$path = $this->pathAttribute($hit);
+			if ($path !== null) {
+				$entry->addAttribute('path', $path);
+			}
+
 			if ($excerpt !== null && $excerpt['highlights'] !== []) {
 				$encoded = json_encode($excerpt['highlights']);
 				if (is_string($encoded)) {
@@ -560,6 +566,31 @@ final class Provider implements IFilteringProvider {
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * The path of a hit in the form the Files provider of the core puts into
+	 * the same attribute: relative to the user folder, with a leading slash.
+	 *
+	 * Clients of the unified search API that want to open a hit read fileId
+	 * and path from the attributes, because the resource URL of a file is a
+	 * short link that carries no path. Without it they are left with an id
+	 * and have to ask the file system once more for every hit.
+	 *
+	 * Two cases carry no path. The canary has no file behind it, and its path
+	 * is a sentence. A path that SearchService had to change while bounding
+	 * it, cut at its ceiling or with a control or format character replaced
+	 * by a space, is no longer the path of the file; a wrong path is worse
+	 * than none, because a client would open or write a different file with
+	 * it, so it is left out and fileId stays the way to the file. The subline
+	 * keeps showing such a path, because a person reads it and opens nothing.
+	 */
+	private function pathAttribute(ApprovedHit $hit): ?string {
+		if ($hit->fileId <= 0 || !$hit->pathExact || $hit->path === '') {
+			return null;
+		}
+
+		return '/' . $hit->path;
 	}
 
 	/**

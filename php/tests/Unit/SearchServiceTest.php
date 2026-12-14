@@ -325,6 +325,43 @@ final class SearchServiceTest extends TestCase {
 		self::assertCount(1, $outcome->hits);
 		self::assertSame('Quartalsbericht.pdf', $outcome->hits[0]->title);
 		self::assertSame('Vorstand/Quartalsbericht.pdf', $outcome->hits[0]->path);
+		self::assertTrue($outcome->hits[0]->pathExact);
+	}
+
+	/**
+	 * Whether the bounded path is still the path of the node, at both sides of
+	 * the ceiling of 255 characters and for a character bounding replaces.
+	 *
+	 * @return array<string,array{string,bool}>
+	 */
+	public static function pathsAndWhetherTheyStayExact(): array {
+		return [
+			'254 characters, below the ceiling' => [str_repeat('a', 250) . '.pdf', true],
+			'255 characters, at the ceiling and not cut' => [str_repeat('a', 251) . '.pdf', true],
+			'256 characters, cut' => [str_repeat('a', 252) . '.pdf', false],
+			'a control character, replaced by a space' => ["Board/Re\x07port.pdf", false],
+			'a format character, replaced by a space' => ["Board/Re\u{200B}port.pdf", false],
+		];
+	}
+
+	#[DataProvider('pathsAndWhetherTheyStayExact')]
+	public function testAHitSaysWhetherItsBoundedPathIsStillThePathOfTheNode(string $relative, bool $exact): void {
+		$file = $this->readableFile('Report.pdf', 'application/pdf', 'Board');
+
+		$userFolder = $this->createMock(Folder::class);
+		$userFolder->method('getFirstNodeById')->willReturn($file);
+		$userFolder->method('getRelativePath')->willReturn('/' . $relative);
+
+		$this->rootFolder->method('getUserFolder')->willReturn($userFolder);
+		$this->mountCache->method('getMountsForUser')->willReturn([]);
+		$this->exApp->method('searchCandidates')->willReturn($this->page([['fileId' => 11]]));
+		$this->exApp->method('snippets')->willReturn([]);
+
+		$outcome = $this->service()->run($this->user(), 'report', false, 0, $this->caps(), SearchFilters::none());
+
+		self::assertCount(1, $outcome->hits);
+		self::assertSame($exact, $outcome->hits[0]->pathExact);
+		self::assertSame($exact, $outcome->hits[0]->path === $relative);
 	}
 
 	public function testTheMimeTypeOfAHitComesOutOfTheNodeAndNotOutOfTheContainerAnswer(): void {

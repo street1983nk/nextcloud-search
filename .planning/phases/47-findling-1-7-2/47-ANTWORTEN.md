@@ -105,3 +105,26 @@ Die Bitte um Zahlen war unverbindlich formuliert ("if you find the time"), er sc
 also keine Rueckmeldung, und ein Warten auf ihn hat kein natuerliches Ende.
 Dem Owner wurde dieser Stand am 09.12.2026 vorgelegt, mit beiden Wegen zur Auswahl
 (ohne Rueckmeldung freigeben oder weiter warten). Entscheid: Owner-Freigabe.
+
+## Gepostet Abschluss 64
+
+Der Plan 47-23 sah diesen Kommentar für sich vor, mit dem Issue offen bleibend (Owner-Entscheid vom 27.11.: erledigte Issues später schließen). Am 10.12.2026 wies der Owner an, die erledigten Issues zu schließen; der neuere Auftrag geht vor. Der Kommentar wurde deshalb in 47-22 gepostet und das Issue unmittelbar danach geschlossen, beides unter der Zeile „Freigabe Kommentar #64 47-22“.
+
+Gepostet 2026-12-10 10:34 UTC, issuecomment-7583101769. Wortlaut:
+
+```
+1.7.2 is in the app store now, both halves (findling and findling_backend).
+You can update from the apps page. The test build 1.7.2-rc.1 is superseded,
+please use the store version instead.
+
+After the update you can turn indexing back on. An instance that ran into the
+loop heals itself: files that 1.7.1 removed by mistake are indexed again, once
+per file, throttled like a normal reconcile round. Nothing to configure.
+
+Closing this as fixed. Thanks again for the precise analysis, it made the fix
+straightforward.
+```
+
+Abgleich gegen den freigegebenen Entwurf: wortgleich bis auf eine zusätzliche Leerzeile am Ende, die GitHub anfügt. Keine @-Erwähnung, kein Pfad, keine Interna. Der Satz zum überholten Testbuild deckt T-47-52.
+
+Nicht enthalten ist die im Plan erwogene Bitte um eine Store-Bewertung. Sie wäre ein zweiter Kommentar an denselben Melder gewesen; ohne eigenen Anlass habe ich darauf verzichtet.

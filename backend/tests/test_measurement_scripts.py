@@ -1634,8 +1634,18 @@ PHP_TREE_HASH = "4a4c6f62598e2db036c0f75bf4dc6c7040c9fdafe4fb36798a8f09bb7509d9e
 # that sends an empty text. No file came or went. The recipe gave bdef3ea9; the recipe over git
 # archive of d8f57d41, the last commit before this change, gave 623f4735 with 148 files
 # (positive control).
+# Moved on 2026-12-13 by the path attribute of the search provider: lib/Search/Provider.php
+# sends the path of a hit as an attribute like the Files provider, SearchService::MAX_PATH_LENGTH
+# became public for it and tests/Unit/ProviderTest.php holds it. No file came or went. The recipe
+# gave d01c27fb; the recipe over git archive of 9d58298f, the last commit before this change,
+# gave bdef3ea9 with 148 files (positive control).
+# Moved on 2026-12-14 a second time by the review of the path attribute: ApprovedHit carries
+# pathExact, SearchService sets it when bounding changed the path (cut or a character replaced),
+# MAX_PATH_LENGTH is private again and the provider sends no path for an inexact one. No file came
+# or went. The recipe gave 0e688578; the recipe over git archive of fdff2d89, the last commit
+# before this change, gave d01c27fb with 148 files (positive control).
 PHP_FILES_TODAY = 148
-PHP_TREE_HASH_TODAY = "bdef3ea91af541b13625ac97a9150b4f3ed07d8de760d54f6724f829b22f7083"
+PHP_TREE_HASH_TODAY = "0e688578a815d97e66bd89d9a29dc3edf83b92793401536cb1efe9c567ba49ae"
 
 # The python package needed no such split until 2026-09-11: nothing under
 # backend/src/findling had changed since the run, so the figure of the run WAS

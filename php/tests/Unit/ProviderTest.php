@@ -381,6 +381,10 @@ final class ProviderTest extends TestCase {
 		self::assertSame('/index.php/apps/files/?fileid=11', $entries[0]['resourceUrl']);
 		self::assertSame('11', $entries[0]['attributes']['fileId']);
 
+		// The path in the form of the Files provider of the core, so that an API
+		// client can open the hit without asking the file system for it.
+		self::assertSame('/Vorstand/Quartalsbericht.pdf', $entries[0]['attributes']['path']);
+
 		// The ranges travel as character offsets in an attribute and are never
 		// turned into markup here: the dialog interpolates the subline as text,
 		// so a tag would be shown to the user verbatim.
@@ -419,6 +423,27 @@ final class ProviderTest extends TestCase {
 		self::assertCount(1, $entries);
 		self::assertSame('/index.php/apps/files/', $entries[0]['resourceUrl']);
 		self::assertSame('0', $entries[0]['attributes']['fileId']);
+
+		// Its path is a sentence, not a place in the file system.
+		self::assertArrayNotHasKey('path', $entries[0]['attributes']);
+	}
+
+	public function testAPathThatBoundingChangedIsLeftOutOfTheAttributes(): void {
+		// SearchService marks a path it had to cut or clean as no longer exact.
+		// What is left is the path of no file, and a client would open or write
+		// the wrong one with it; fileId stays the way to the file, and the
+		// subline still shows the path to a person.
+		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/f/11');
+		$this->searchService->method('run')->willReturn($this->outcome(
+			hits: [new ApprovedHit(11, 'Report.pdf', 'Board/Re port.pdf', 'application/pdf', 0, pathExact: false)],
+		));
+
+		$entries = $this->entriesOf($this->provider()->search($this->user(), $this->query()));
+
+		self::assertCount(1, $entries);
+		self::assertSame('11', $entries[0]['attributes']['fileId']);
+		self::assertSame('Board/Re port.pdf', $entries[0]['subline']);
+		self::assertArrayNotHasKey('path', $entries[0]['attributes']);
 	}
 
 	// -- the entry point onto the own result page ----------------------------

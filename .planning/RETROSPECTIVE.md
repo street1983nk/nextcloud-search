@@ -285,6 +285,30 @@
 - Nextcloud liefert `l10n/*.json` nicht per HTTP aus; Hash einer 404-Seite sah wie eine Abweichung aus
 - Plan-Prüfungen gegen den echten Namen der Freigabezeilen testen (46-12 Task 1 suchte 46-00 statt 46-01)
 
+## Milestone: v1.9, Findling 1.7.2
+
+**Shipped:** 2026-12-10 (im Store bestätigt 10.12. 10:39 UTC; geschlossen 2026-12-10)
+**Phases:** 1 | **Plans:** 23 | **Commits:** 163
+
+### What Was Built
+
+- Hotfix zu Issue #64: Abgleich je Mount-Wurzel (storage_id, root_id) über die neue Tabelle reconcile_mounts, Selbstheilung nach dem Update, Testaufbau mit 10 Team Folders auf einem Storage als CI-Strecke, 24-h-Dauerlauf mit Messbericht
+
+### What Worked
+
+- Das Melder-Tor (Testbuild 1.7.2-rc.1 beim Melder, Rückmeldung oder ausdrückliche Owner-Freigabe als Erfolgskriterium) verhinderte einen vorschnellen Store-Release; der am 09.12. begonnene Versionsschnitt von Hand wurde erkannt und vollständig zurückgenommen, 47-16 lief danach regulär
+- Der Rückschnitt auf den Kern (E-47-12/14, eigenes Dokument 47-RUECKSCHNITT.md) hielt den Hotfix schmal: keine PHP-Migration, kein SCHEMA_VERSION-Sprung, Downgrade bleibt möglich
+- Die harte Gültigkeitsregel des Messberichts stoppte 47-16 beim filelock-Bump, genau wie beabsichtigt: der Entscheid über Wiederholungslauf oder begründete Ausnahme lag beim Owner, nicht beim Ausführer
+- Debug-Session ss64 (CI-Testaufbau) sauber bis zur Wurzel getrieben: beide Fehler lagen im Testaufbau (grep -q unter pipefail, sudo durch privates Home), keiner im Produkt
+
+### What Did Not Work / Lessons
+
+- Aus CHANGELOG Unreleased auf den Release-Umfang schließen ist falsch: 1.7.2 sah wie ein Zwei-Commit-Bugfix aus, war aber der laufende Milestone v1.9 mit 131 Commits; erst STATE.md und ROADMAP lesen, dann Empfehlungen geben
+- Issues nie ohne Owner-Freigabe eröffnen, auch nicht im eigenen Repo (#74); Befunde gehören ins Backlog (BL-F05)
+- Belegdokumente gegen die Quelle prüfen: vier Dokumente führten den PDF-Fix als "Issue #67", tatsächlich war es PR #75 und #67 ein Dependabot-PR
+- deploy-harp liest einen fehlgeschlagenen HEAD an die Registry als "Tag existiert nicht" (am 10.12. war es eine DNS-Zeitüberschreitung, der Rerun war grün); Fehlerbehandlung trennen
+- Ein Push auf einen Dependabot-Branch (PR #70, THIRD-PARTY.md-Reparatur) heißt, dass Dependabot ihn nicht mehr selbst aktualisiert
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -300,6 +324,7 @@
 | v1.6 | 7 (37-43) | 63 | Remote-Owner-Runde mit Empfehlung je Punkt; Nachaudit bei Verifikationslücke; Orakel-Gates gegen den Server; Nachtrags-Releases ohne Phase |
 | v1.7 | 2 (44-45) | 37 | secure-phase vor dem Tag, Release-Threats nach dem Tag; Freigabezeile je Schritt und je Kommentar; Melder-Fälle live nachgebaut |
 | v1.8 | 1 (46) | 12 | Patch-Release im Muster von 1.7.0; unabhängiger Auditor vor dem Tag; Docker-Fenster nur für fehlende Belege |
+| v1.9 | 1 (47) | 23 | Melder-Tor als Erfolgskriterium vor dem Store; Rückschnitt-Dokument friert den Umfang ein; Messbericht mit Gültigkeitsregel, die Abhängigkeits-Bumps bindet; handgemachter Versionsschnitt erkannt und zurückgenommen |
 
 ### Cumulative Quality
 
@@ -314,6 +339,7 @@
 | v1.6 | PHP-Suite 1197 Tests (Phase 43) + Python-Suite | Audit 40 0 CRIT/HIGH/MEDIUM plus Nachaudit; Verifier 41/42 passed; sieben Tag-Läufe grün bei 1.6.0 und 1.6.2; Store-Belege je Release in docs/store-listing.md |
 | v1.7 | PHP-Suite + Python-Suite, neue PHP-Gates (Psalm-Taint 3 OCP, php-cs-fixer, zizmor, actionlint) | sieben CI-Gates grün auf dem Tag-Kopf; secure-phase 91 IDs threats_open 0; zweiter Volltest DE/EN/FR; Store-Belege in docs/store-listing.md |
 | v1.8 | PHP-Suite + Python-Suite unverändert, Gates für Hilfesatz, Enter, 320 px und Kataloge | acht CI-Gates grün auf dem Tag-Kopf; secure-phase 29 IDs threats_open 0; Volltest DE/EN/FR; Store-Belege in docs/store-listing.md |
+| v1.9 | neue CI-Strecken shared-storage-64 und Upgrade ab 1.7.1 mit gesätem #64-Zustand | elf grüne Läufe auf dem Tag-Kopf; secure-phase 52 IDs threats_open 0; Volltest DE/EN/FR; 24-h-Dauerlauf mit Positivkontrolle; Store-Belege in docs/store-listing.md |
 
 ### Top Lessons (Verified Across Milestones)
 

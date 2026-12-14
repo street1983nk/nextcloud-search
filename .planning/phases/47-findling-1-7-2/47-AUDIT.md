@@ -165,7 +165,7 @@ Task 5 coverage-e2e (Freigabe "Go" 2026-12-03 02:41 UTC, Zeile in 47-FREIGABEN.m
 
 Abweichung zur Abnahme: `git diff --stat c319ac70 18632d39 -- . ':!.planning'` ist NICHT leer (5 Dateien), aber ausschließlich Testaufbau und Tests (.github/actions/setup-test-nc, .github/workflows/shared-storage-64.yml, scripts/ci/*, backend/tests/test_shared_storage_steps.py) aus den owner-freigegebenen Fix-Pushes nach dem Audit; mit zusätzlichem Ausschluss von .github, scripts/ci und backend/tests ist der Diff leer, der Produktcode am ci_head ist mit dem audited_head byte-gleich.
 
-ci_head: 18632d39463b10dcf1627c0a38a8d52fb9da817b
+ci_head_47_11: 18632d39463b10dcf1627c0a38a8d52fb9da817b (historisch, CI 47-11)
 status_47_11: passed
 
 ## Nachtrag 47-18
@@ -184,7 +184,7 @@ Der Rest:
 | Herkunft | Dateien | Was |
 |---|---|---|
 | Plan 47-12 bis 47-15 | `scripts/ci/rc_version_proof.sh`, `scripts/ci/shared_storage_64.sh`, `scripts/ci/upgrade_64_from_1_7_1.sh`, `scripts/ops/soak_digest.py` (neu), `scripts/ops/teamfolder_soak.sh` (neu), `backend/tests/test_measurement_scripts.py`, `backend/tests/test_shared_storage_steps.py`, `.github/workflows/shared-storage-64.yml`, `.github/actions/setup-test-nc/action.yml`, Messbericht | Testbuild-Probe auf die Basis 1.7.1 umgestellt, CI-Aufbaufehler behoben (viewer-Checkout, Toggle nur beim Erststart, Diagnose-Log ohne Sampler-Zeilen), Soak-Werkzeuge, Messbericht |
-| PR #75 (Akjo4712), Issue #67 | `backend/src/findling/extract/pdf.py`, `backend/tests/test_extract_documents.py`, `backend/tests/test_ocr.py`, `scripts/dev/build_corpus.py`, `CHANGELOG.md` | PDF mit ausschließlich Eigentümerkennwort wird gelesen |
+| PR #75 (Akjo4712), ohne zugehöriges Issue | `backend/src/findling/extract/pdf.py`, `backend/tests/test_extract_documents.py`, `backend/tests/test_ocr.py`, `scripts/dev/build_corpus.py`, `CHANGELOG.md` | PDF mit ausschließlich Eigentümerkennwort wird gelesen |
 | Quick 261207-1rk, Issue #61 | `backend/docker/harp_connect.sh`, `backend/tests/test_harp_connect_supervisor.py`, `docs/harp-tunnel.md` | Startweg wartet begrenzt auf die Client-Zertifikate |
 | PR #69 | `backend/pyproject.toml`, `backend/uv.lock` | filelock-Boden von 4.2.1 auf 4.3.0, gelöst 4.3.3 |
 | PR #71 bis #73 | `.github/workflows/python.yml`, `scorecard.yml`, `security.yml`, `php/tools/psalm/*`, `php/tools/php-cs-fixer/*` | Action- und Werkzeugstände |
@@ -243,7 +243,8 @@ Der Rest:
 - Der rc-Zweig ist nicht in main: `git merge-base --is-ancestor 7bf92413 HEAD` ist falsch,
   `rc/1.7.2-rc.1` steht nur als eigener Zweig.
 - README DE/EN/FR ohne falsche oder veraltete Aussage (47-README-PRUEFUNG.md), getragen vom
-  Diff: Produktcode seit v1.7.1 in fünf Dateien, alle im Container, `php/` unberührt.
+  Diff: Produktcode seit v1.7.1 in fünf Dateien, alle im Container; unter `php/` kein
+  Produktcode (Einzelheiten unten bei den Docker-Gates).
 
 ### Performance
 
@@ -281,8 +282,11 @@ Docker Desktop lief beim Start dieses Fensters bereits (`docker desktop start` m
 
 - Frei vorher 6 614 780 KiB; Start 17:06:45 UTC; frei nach dem Start 6 582 676 KiB.
 - PHPUnit (`S/a18-phpunit.txt`, exit=0): `OK (1452 tests, 9091 assertions)`, PHP 8.3.35,
-  gleiche Zahl wie im Audit 47-11 (`php/` ist seit v1.7.1 nur in `info.xml` und unter
-  `php/tools/` berührt).
+  gleiche Zahl wie im Audit 47-11. Unter `php/` ist seit v1.7.1 kein Produktcode
+  berührt: geändert sind `appinfo/info.xml` (Version), `composer.json` und
+  `composer.lock` (phpunit 11.5.57 auf 11.5.58, `require-dev`) sowie die vier
+  Dateien unter `php/tools/` (psalm, php-cs-fixer). `php/lib`, `php/templates`,
+  `php/src` und `php/l10n` sind unverändert.
 - `php_gates_docker.sh all` (`S/a18-php-gates-all.txt`, exit=0): Psalm 6.21.2 gegen
   nextcloud/ocp v33.0.9, v34.0.6 und v35.0.3, je 0 Taint-Funde bei je 3 Funden der
   Positivkontrolle; php-cs-fixer (Shim v3.95.32) 0 Verstöße, Positivkontrolle gesehen;
@@ -310,5 +314,231 @@ Kein offener Befund. Zwei bewusst getragene Punkte, beide LOW und keiner im Rele
 das Restrisiko des Eigentümerkennworts (oben begründet, in `docs/formats.md` benannt) und
 das ExApp-Geheimnis im curl-Aufrufvektor des lokalen Messskripts.
 
+
+### CI 47-18
+
+Push 2026-12-09 17:24 UTC, origin/main `15985740` bis `4010cbe0` (Freigabezeile
+`Freigabe Push 47-18`, Protokoll `S/a18-push.txt`). B11 vor dem Push geprüft:
+`git rev-list HEAD..origin/main` leer. Neun Workflows ausgelöst, **alle grün**:
+
+| Workflow | Lauf-ID | Ergebnis |
+|---|---|---|
+| PHP and store metadata gates | 48360956801 | success, 9 Jobs (diesmal ausgelöst, weil der Diff `php/` berührt) |
+| Python gates | 48360957477 | success, volle Suite 7668 bestanden, 256 übersprungen, 12 min 42 s |
+| HaRP deploy | 48360956872 | success, vier Matrix-Jobs (stable33/8.2, stable34/8.2 amd64 und arm64, stable35/8.3) |
+| Integration | 48360957697 | success, zehn Jobs inklusive `team-folder-acl` und `reconcile-and-dach` |
+| Resilience | 48360956979 | success (`kill-resume`, `disk-full`; `measurements` übersprungen) |
+| Multi-arch image | 48360956986 | success, Abbild als `:dev` und `:4010cbe0` mit amd64 und arm64 |
+| Security scans | 48360956893 | success |
+| OpenSSF Scorecard | 48360956865 | success |
+| Workflow security lint | 48360956862 | success |
+
+Logbelege wörtlich.
+
+Update-Probe im Prozess ab v1.7.1 (`php.yml`, Job "Store update in one process
+(issue 51)", Protokoll `S/a18-php-update-proof.log`):
+
+```
+UPDATE-PROOF ok findling 1.7.0 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.0 kept
+UPDATE-PROOF ok findling 1.7.1 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.1 kept
+update proof: control 1 reproduced, control 2 skipped (patch step), every candidate run passed
+```
+
+Damit ist E-47-12 in CI belegt: keine PHP-Migration zwischen 1.7.1 und 1.7.2.
+Control 2 übersprungen ist der vorgesehene Weg und keine Lücke: das Skript
+überspringt sie, wenn der neueste FROM_TAG und der Kandidat Major und Minor
+teilen, weil ein Patch-Schritt die aufgezeichnete Containerversion behalten
+darf (`update_in_process_proof.sh`, Kopf und Zeile 174). Alle neun
+Startversionen von v1.3.2 bis v1.7.1 sind durchgelaufen.
+
+HaRP-Store-Upgrade (`deploy-harp.yml`, stable34, Protokoll
+`S/a18-harp-stable34.log`): die Schritte "Store upgrade 0" bis "Store upgrade 7"
+heben eine Installation aus den Release-Assets von v1.5.0 auf diesen Kopf.
+`COMPANION_VERSION: 1.7.2`, danach `the seed is kept: recheck_1_5_0 read done 0s
+and every word found exactly its file 3s after the end of Store upgrade 4`,
+`.container.docs = 297` und `.container.indexed = 297` unverändert, alle
+Versionsmarken (`schemaVersion`, `indexVersion`, `analyzerVersion`,
+`wordlistHash`, `tantivyVersion`) unbewegt, `no reindex banner:
+backend.reindexRequired is false`. Die frische Store-Installation steht im
+selben Job als "Store install 0" bis "Store install 7", Schlusspunkt "a search
+finds content without anybody configuring anything".
+
+shared-storage-64 am 1.7.2-Kopf, Dispatch `workflow_dispatch` mit
+`expect=fixed` (Freigabezeile `Freigabe Dispatch shared-storage-64 47-18`;
+der Push selbst löst den Workflow nicht aus, weil sein paths-Filter nur
+`backend/src/findling/worker/**`, `backend/src/findling/store/**`, `php/lib/**`
+und die Treiberskripte nennt und der Versionsschnitt keinen dieser Pfade
+berührt). Lauf **48368177688** am Kopf `4010cbe0`, vier Jobs:
+
+| Job | Versuch 1 | Versuch 2 |
+|---|---|---|
+| shared-storage-64 (stable33) | success | |
+| shared-storage-64 (stable35) | success | |
+| upgrade-from-1-7-1 (stable35) | success | |
+| upgrade-from-1-7-1 (stable33) | failure (exit 11) | success |
+
+Der Kandidat, beide Matrix-Einträge, wörtlich gleich:
+
+```
+evaluate: no delete job and no tombstone for a living file, 11 mounts with unchanged > 0 in round 2, nothing indexed in round 2
+realchange: T04/1 deleted: tombstone set, no hit, no other living file touched
+realchange: T02/1 moved to T07, file id kept
+```
+
+Die Heilung beim Update, beide Matrix-Einträge, wörtlich gleich: an v1.7.1
+zeigt die Positivkontrolle den Defekt (`delete jobs seen for living files of the
+shared storage: 30`, `tombstones ...: 30`, K11 je 0, `phases 'setup guard upload
+reconcile evaluate' passed with EXPECT=loop`), nach dem Upgrade auf den
+Kandidaten:
+
+```
+heal: indexed 15 (bound 15), found 33 of 33, failed 0, given up in rounds 0, calm rows extracted again 0 of 18, quiet gate lines 0, walked rounds 1, second offer mark done
+heal: every assurance holds
+  delete jobs seen for living files of the shared storage: 0
+  tombstones seen on living files of the shared storage:   0
+```
+
+coverage-e2e am 1.7.2-Kopf, Dispatch nach Freigabezeile
+`Freigabe Dispatch coverage-e2e 47-18`. Lauf **48425783335** am Kopf
+`4010cbe0`, **alle sieben Matrix-Jobs success**: gate-crawl (wrapped),
+gate-queue (wrapped und native), v1.6.2 (native, Positivkontrolle 2),
+upgrade (native), upgrade-rc1 (native), upgrade-rc1-cf (native). Die Zahl
+stimmt in jeder Variante mit der ohne Findling-Code berechneten Wahrheit
+überein, wortgleich aus dem Log zum Beispiel:
+
+```
+compare phase A numerator: expected 33, shown 33, equal
+compare phase A denominator: expected 65, shown 65, equal
+compare B1 denominator unchanged: expected 40, shown 40, equal
+```
+
+#### Der rote Job des ersten Versuchs, Ursache
+
+`upgrade-from-1-7-1 (stable33)`, Versuch 1, Job 148532782674, exit 11,
+Protokolle `S/a18-ss64-stable33-failed.log` und `-full.log`. Abbruch in der
+**Aufbauphase der Positivkontrolle**, also am ausgelieferten v1.7.1 und vor der
+ersten Zeile Kandidatencode, mit `the crawl did not end after 30 worker runs`.
+Im ganzen Fenster von 30 Minuten stehen genau zwei Ausführungen des
+`StorageCrawlJob` im Nextcloud-Log, beide an derselben Sperre gescheitert:
+
+```
+18:00:00  Findling: a crawl slice met a database error and will be tried again
+          SQLSTATE[HY000]: General error: 5 database is locked (Doctrine LockWaitTimeoutException)
+18:16:35  Findling: could not advance the crawl   (dieselbe Sperre)
+```
+
+Das passt zum Wartebudget des Treibers: `shared_storage_64.sh` zählt 30 Aufrufe
+von `background-job:worker --stop_after 60` (Zeilen 320 bis 326), der Job hat
+aber sein eigenes Intervall und kommt in einer halben Stunde nur etwa zweimal
+dran. Fallen diese zwei Ausführungen auf die SQLite-Sperre, die aus dem
+Nebeneinander von Crawl und Poller auf einer Datei entsteht, ist das Budget
+verbraucht, ohne dass der Crawl je gelaufen ist. Auf stable35 ging die erste
+Ausführung durch (`upload: 33 of 33 files indexed`). Die zwei Zeilen
+`ExApp with appId findling_backend not found` um 17:59:43 liegen zwei Sekunden
+vor `findling_backend ... [enabled]` und sind das Startfenster, nicht die
+Ursache.
+
+Bewertung: **kein Befund gegen den Kandidaten.** Der Rerun nur dieses Jobs
+(Freigabezeile `Freigabe Rerun 48368177688 47-18`) lief grün durch, mit
+`upload: catch-up of 1.5 done before the first test file` und
+`upload: 33 of 33 files indexed`; derselbe Job war am 02.12. (46964435525) und
+am 03.12. (47014896710) auf allen vier Einträgen grün. Festgehalten als
+Nachbesserung für einen späteren Milestone, nicht für diesen Hotfix: das
+Wartebudget sollte in Job-Ausführungen statt in Aufrufen zählen und die Sperre
+abwarten.
+
 audited_head: a0fce0753790d7b016dacc430fda0b598b556cae
+ci_head: 4010cbe07743ade7c91631e120915922c64eaf63
 status_47_17: passed
+status_47_18: passed
+
+Abnahme der Kopf-Regel: `git diff --stat a0fce075 4010cbe0 -- . ':!.planning'`
+ist leer, audited_head und ci_head sind also codegleich; die zwei Commits
+dazwischen und danach (`4010cbe0` Freigabezeile, `99d35e3b` Berichtigung der
+php-Aufzählung) berühren nur `.planning`. `git diff --stat 4010cbe0 HEAD --
+. ':!.planning'` ist ebenfalls leer.
+
+## Nachtrag 47-19
+
+Der Volltest lief auf einer Dev-Instanz an genau diesem Stand: Begleit-App aus
+dem Arbeitsbaum am Repository-Kopf (Code gleich `audited_head`), Backend als
+Container aus `ghcr.io/street1983nk/findling_backend:4010cbe0...` mit dem
+Abdruck `sha256:a14643fb307d98087765f5762f0c23f2547824b1ecb2fddd6170bbab6301acf4`,
+also dem Abbild des `ci_head`. Die 110 ausgelieferten Dateien der Begleit-App
+sind im Container bitgleich zum Arbeitsbaum, mit Gegenprobe. Ergebnis und
+Befunde in `47-VOLLTEST.md`; an Findling selbst kein offener Befund.
+
+volltest_head: 64a8e954b104e7ab4cd18185dace73166fbfb2eb
+volltest_image: sha256:a14643fb307d98087765f5762f0c23f2547824b1ecb2fddd6170bbab6301acf4
+status_47_19: Task 1 passed, Task 2 offen
+
+## Threats vor dem Tag
+
+Stand 2026-12-10, Plan 47-21. Geprüft wurde am Tag-Kopf K = 4010cbe07743ade7c91631e120915922c64eaf63, ausgecheckt in einen eigenen Worktree; nie über einen Tag, denn einen Tag v1.7.2 gibt es nicht. Die Code-Proben laufen in diesem Worktree, die Prozessbelege gegen die Dokumente des Hauptbaums, weil diese nach dem Tag-Kopf entstanden sind.
+
+Jede Probe prüft die Eigenschaft selbst und nicht den Test, der sie herstellt (B8): Stellen im ausgelieferten Code, Zählungen über die Freigabezeilen, Lauf-IDs und Diffs. Vier Proben des ersten Durchgangs waren rot an meiner Formulierung, nicht an der Sache; sie sind unten in der berichtigten Fassung aufgeführt, die Ursache steht jeweils dabei.
+
+| Threat | Probe am Tag-Kopf | Ergebnis |
+|---|---|---|
+| T-47-01 | `scripts/ci/shared_storage_64.sh` Z. 16 fordert zwei Erwartungen (EXPECT); Lauf 48368177688 am Tag-Kopf success, an v1.7.1 30 Lösch-Aufträge und 30 Grabsteine auf lebenden Dateien | grün |
+| T-47-02 | `ReconcileController.php` Z. 331 `min(self::MAX_SLICE, $limit)`, Cursor `after`, letzte Seite über `count($files) < $size` entschieden statt geschätzt | grün |
+| T-47-03 | `store/schema.sql` Z. 154 `CREATE TABLE IF NOT EXISTS reconcile_mounts`; kein DROP und kein ALTER an der Tabelle `reconcile` | grün |
+| T-47-04 | `backend/tests/test_store_reconcile_mounts.py` Z. 3 hält fest, dass 1.7.1 sein Lesezeichen je Storage in `reconcile` führt; diese Tabelle bleibt am Tag-Kopf bestehen | grün |
+| T-47-05 | PHP baut kein SQL: `StorageService.php` Z. 1422 ruft `fileAccess->getByAncestorInStorage` mit typisierten int. Im Store laufen alle Wurzellisten über `json_each(?)` (viermal in `repo.py`); die einzigen f-Strings im SQL sind `PRAGMA busy_timeout = {_BUSY_TIMEOUT_MS}` mit einer Modulkonstante | grün |
+| T-47-06 | `php/lib/Migration/Version001700Date20261123000000.php` nennt keine `OCA\Findling`-Klasse | grün |
+| T-47-07 | `worker/reconcile.py` Z. 69 beschreibt den Rückfall: 1.7.1 bleibt unverändert und fragt Nextcloud nichts, bis jeder Mount eine eigene Zeile hat | grün |
+| T-47-08 | `.github/workflows/integration.yml` nennt MariaDB und PostgreSQL siebenmal; beide Läufe am Tag-Kopf success | grün |
+| T-47-09 | `shared-storage-64.yml` Z. 61 `contents: read`; keine `uses`-Zeile endet auf einen beweglichen Tag `@vN` | grün |
+| T-47-10 | `shared_storage_64.sh` Z. 3 nennt die Wächter gegen einen Test, der sich selbst bestätigt; Phasenkette setup/guard/upload/reconcile/evaluate mit eigenen Fehlercodes | grün |
+| T-47-11 | `scripts/ci/groupfolders_root_jail.php` Z. 8 `WARNING: this rewrites rows of oc_group_folders`; kein Aufruf aus `php/lib` oder `backend/src` | grün |
+| T-47-12 | Keine Nutzerpfade (`remote.php/dav/files/<nutzer>`), keine Adressen; 16 Nennungen sind die Kürzel T01 bis T10 und K11. Die Strukturangaben `__groupfolders/<id>` und das Datenverzeichnis des Containers beschreiben den Aufbau einer Wegwerf-Instanz, keine Nutzerdaten | grün |
+| T-47-13 | Jede Summary mit Docker-Arbeit führt eine Zeile `docker: "Fenster ..."` mit freiem Speicher vorher und nachher; der Teststapel aus 47-19 ist gestoppt | grün |
+| T-47-14 | `worker/reconcile.py` Z. 971 `reconcile mount done, storage=%d root=%d seen=%d ...`; keine Logzeile der Datei nennt Pfad, Datei-ID oder doc-key | grün |
+| T-47-15 | `worker/reconcile.py` Z. 53: die Kadenz liest seit 1.7.2 die Tabelle je (storage_id, root_id) | grün |
+| T-47-16 | `worker/reconcile.py` Z. 75: nur was die Route ausdrücklich als `absent` nennt, wird Kandidat; unbeantwortet nie | grün |
+| T-47-17 | `worker/reconcile.py` Z. 388 `blocked=storage_id in found.discarded_storage` | grün |
+| T-47-18 | Keine `logger.info`- oder `logger.warning`-Zeile unter `worker/` nennt einen doc-key | grün |
+| T-47-19 | `worker/reconcile.py` Z. 70: eine Zeile einer Wurzel, die kein gelisteter Mount trägt, bleibt Kandidat | grün |
+| T-47-20 | `worker/reconcile.py` Z. 162: die Datei wird genau einmal erneut angeboten, und nur auf einem Storage, dessen erster vollständiger Mount das trägt | grün |
+| T-47-21 | `worker/reconcile.py` Z. 194: attempts zählt die Kette der Absagen einer Version, nicht die Lebensdauer der Datei | grün |
+| T-47-22 | `worker/reconcile.py` Z. 11 begründet das Ruhe-Tor; die Heilung läuft im gewöhnlichen Walk | grün |
+| T-47-23 | Die Gate-Skripte `coverage_e2e.sh` und die Workflows prüfen die storage_id-Stellen gegen eine neu erhobene Positivliste | grün |
+| T-47-24 | `scripts/ci/upgrade_from_release_assets.sh` Z. 69 prüft beide Archive mit `sha256sum` | grün |
+| T-47-25 | `scripts/ci/upgrade_64_from_1_7_1.sh` Z. 243/244 `PLAN_TOMB=6`, `PLAN_STUCK=3`; Z. 431 bricht ab, wenn nicht alle neun Lösch-Aufträge ausgeführt wurden | grün |
+| T-47-26 | 23 Zeilen der Form `Freigabe Push|Dispatch|Rerun|Signatur` beziehungsweise `Entscheid Dispatch` in 47-FREIGABEN.md, jede unmittelbar vor ihrer Ausführung | grün |
+| T-47-27 | `git diff --stat a0fce075 4010cbe0 -- . ':!.planning'` ist leer | grün |
+| T-47-28 | 47-TESTBUILD.md führt drei Belege mit `Verified OK` beziehungsweise `sha256:` | grün |
+| T-47-29 | `git merge-base --is-ancestor rc/1.7.2-rc.1 4010cbe0` endet mit Exit 1 | grün |
+| T-47-30 | `scripts/ci/rc_version_proof.sh` Z. 45 belegt 1.7.2 über 1.7.2-rc.1 auf Server und AppAPI | grün |
+| T-47-31 | 47-ANTWORTEN.md enthält keinen Pfad der Formen `__groupfolders/`, Datenverzeichnis oder `remote.php/dav/files/<nutzer>` | grün |
+| T-47-32 | Die Phase hat genau einen geposteten Kommentar und genau eine Zeile `Freigabe Kommentar` | grün |
+| T-47-33 | `f5a45e80 docs(47-14): soak report head with thresholds before the run` legt den Bericht an, vor dem Lauf aus 47-15 | grün |
+| T-47-34 | Im Messordner `docs/measurements/2026-12-dauerlauf-teamfolders/` findet sich kein `__groupfolders/` und kein Containerpfad | grün |
+| T-47-35 | Der Berichtskopf nennt die Speicherprüfung und das Abbruchkriterium | grün |
+| T-47-36 | `scripts/ops/soak_digest.py` Z. 2: bewertet die Rohreihen gegen die Schwellen des Berichts | grün |
+| T-47-37 | `php/appinfo/info.xml` und `backend/appinfo/info.xml` führen je `<version>1.7.2</version>`, `backend/appinfo/info.xml` zusätzlich `<image-tag>1.7.2</image-tag>` | grün |
+| T-47-38 | `git diff --name-only v1.7.1 4010cbe0 -- php/lib/Migration` ist leer; die einzige Schemaänderung ist `backend/src/findling/store/schema.sql` | grün |
+| T-47-39 | Vier Zeilen: Storetext, Changelog, README und das Melder-Tor, jede einzeln entschieden | grün |
+| T-47-40 | Vier Zeilen `Freigabe Push 47-...` in 47-FREIGABEN.md | grün |
+| T-47-41 | 47-AUDIT.md Z. 343: `UPDATE-PROOF ok findling 1.7.1 -> 1.7.2, migrations applied in this run: none, recorded backend version 1.7.1 kept` | grün |
+| T-47-42 | 47-VOLLTEST.md führt P-RIGHTS je Sprache grün; in der Owner-Abnahme vom 2026-12-10 live bestätigt: Wort aus T05 null Treffer, Gegenprobe T06 ein Treffer | grün |
+| T-47-43 | 47-VOLLTEST.md führt P-XSS je Sprache: `window.__p47` bleibt undefiniert, der Name steht als Text, Konsole leer | grün |
+| T-47-44 | 47-ABNAHME.md führt genau eine Zeile `Tag-Kopf: 4010cbe0...`, elf Läufe daran success | grün |
+| T-47-45 | In 47-ABNAHME.md wörtlich festgehalten, Exit-Code 1 | grün |
+| T-47-46 | Genau eine Zeile `Freigabe Signatur 47-20: ... Entscheid: ja`, unmittelbar vor dem Dispatch | grün |
+
+Ergebnis: 46 von 46 geprüft, 46 grün, kein offener Threat. T-47-47 bis T-47-52 betreffen Tag, Release, Store und den Abschlusskommentar; sie sind in 47-SECURITY.md als nach dem Release nachzuprüfen geführt.
+
+Berichtigte Proben des ersten Durchgangs:
+
+- T-47-02: gesucht wurde nach `file_id` im Controller. Der Schnitt heißt dort `after` und `limit`, gedeckelt durch `MAX_SLICE`.
+- T-47-05: gesucht wurde nach Parameterbindung im Controller. Der Controller baut gar kein SQL, er ruft Nextclouds `IFileAccess` mit typisierten int; die Platzhalter liegen im Store des Containers.
+- T-47-08: gesucht wurde in `php.yml`. Die Dialekt-Matrix steht in `integration.yml`.
+- T-47-12: gesucht wurde pauschal nach Pfadmustern. Die vier Treffer sind Strukturangaben einer Wegwerf-Instanz (`__groupfolders/<id>`, Datenverzeichnis des Containers) und der Platzhalter `0.0.0.0:0`, keine Nutzerdaten.
+- T-47-25: gesucht wurde im falschen Skript. Die Saat zählt `upgrade_64_from_1_7_1.sh`, nicht `upgrade_from_release_assets.sh`.
+
+status_47_21: passed
+
+### Berichtigung Issue-Zuordnung PDF-Fix
+
+Stand 2026-12-10, Plan 47-22. Vier Belegdokumente dieser Phase führten den PDF-Fix als „Issue #67“. Das ist falsch: #67 ist der Dependabot-PR „bump vimeo/psalm“ und als PR gemerged, kein Issue. Der PDF-Fix kam über PR #75 von Akjo4712 und schließt kein Issue (`closingIssuesReferences` leer). Berichtigt in 47-16-SUMMARY.md, 47-17-SUMMARY.md, 47-AUDIT.md und 47-README-PRUEFUNG.md. Die öffentlichen Changelogs waren nie betroffen: der Abschnitt [1.7.2] nennt allein #64. Ohne Folge für Code, Tag oder Release.
