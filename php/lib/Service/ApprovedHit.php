@@ -46,6 +46,11 @@ final class ApprovedHit {
 	 * @param int $mtime the modification date of the confirmed node, Unix epoch
 	 *                   in seconds, and 0 when there is no node, which is the
 	 *                   canary and nothing else
+	 * @param bool $pathExact whether $path is still the path of the node, false
+	 *                        when bounding changed it: cut at the ceiling, or a
+	 *                        control or format character replaced with a space.
+	 *                        Fine for a subline, but a client that opens the
+	 *                        path would reach a different file or none
 	 */
 	public function __construct(
 		public readonly int $fileId,
@@ -53,6 +58,7 @@ final class ApprovedHit {
 		public readonly string $path,
 		public readonly string $mimeType,
 		public readonly int $mtime,
+		public readonly bool $pathExact = true,
 	) {
 	}
 }

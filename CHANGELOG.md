@@ -6,6 +6,15 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Every hit in the unified search carries the attribute `path`, relative to
+  the user folder and in the same form as the Files provider of the core, next
+  to the existing `fileId`. Clients of the search API (for example MCP servers
+  or scripts) can open a hit without asking the file system for its path. A
+  path that had to be shortened or cleaned of control characters is left out
+  rather than sent wrong.
+
 ## [1.7.2] - 2026-12-10
 
 ### Fixed
