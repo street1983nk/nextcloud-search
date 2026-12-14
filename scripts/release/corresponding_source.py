@@ -82,15 +82,15 @@ class Archive(NamedTuple):
 # below were read out of (LIBX265_URL, LIBDE265_URL, LIBHEIF_URL). A pin bump in
 # backend/pyproject.toml without reading the recipe again leaves this stamp
 # behind uv.lock, and backend/tests/test_corresponding_source.py turns red.
-RECIPE_READ_FOR_PILLOW_HEIF: Final = "1.8.1"
+RECIPE_READ_FOR_PILLOW_HEIF: Final = "1.9.0"
 
 ARCHIVES: tuple[Archive, ...] = (
     Archive(
         project="pillow-heif",
-        name="pillow_heif-1.8.1.tar.gz",
-        version="1.8.1",
-        url="https://files.pythonhosted.org/packages/source/p/pillow_heif/pillow_heif-1.8.1.tar.gz",
-        sha256="521ebffb8a181d56c3904e5a61f20903edee0d9d3275967b8fb345f866215c06",
+        name="pillow_heif-1.9.0.tar.gz",
+        version="1.9.0",
+        url="https://files.pythonhosted.org/packages/source/p/pillow_heif/pillow_heif-1.9.0.tar.gz",
+        sha256="8a13d15106c9dbbd66a65966edee2ee0de3950c18dc3ea42912442cda803ea4c",
         licence="BSD-3-Clause",
     ),
     Archive(
@@ -111,10 +111,10 @@ ARCHIVES: tuple[Archive, ...] = (
     ),
     Archive(
         project="libheif",
-        name="libheif-1.23.6.tar.gz",
-        version="1.23.6",
-        url="https://github.com/strukturag/libheif/releases/download/v1.23.6/libheif-1.23.6.tar.gz",
-        sha256="4484346dc5995319dbc11e3a1c35d0a2ec46511ce370900869337fd2c7033125",
+        name="libheif-1.23.7.tar.gz",
+        version="1.23.7",
+        url="https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz",
+        sha256="f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475",
         licence="LGPL-3.0",
     ),
 )

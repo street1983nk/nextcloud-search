@@ -93,8 +93,8 @@ def test_the_list_holds_the_sdist_and_the_three_libraries(script: ModuleType) ->
     assert projects["pillow-heif"].version == _pin("pillow-heif")
     assert projects["pillow-heif"].name == f"pillow_heif-{_pin('pillow-heif')}.tar.gz"
     # The versions build_libs.py of the pinned sdist downloads and
-    # LICENSES_bundled.txt of the pinned wheel names (pillow-heif 1.8.1).
-    assert projects["libheif"].version == "1.23.6"
+    # LICENSES_bundled.txt of the pinned wheel names (pillow-heif 1.9.0).
+    assert projects["libheif"].version == "1.23.7"
     assert projects["libde265"].version == "1.1.3"
     assert projects["x265"].version == "4.3"
     assert projects["x265"].licence == "GPL-2.0-or-later"
