@@ -781,10 +781,8 @@ class SearchService {
 	 */
 	private function hitOf(Folder $userFolder, File $node, int $fileId): ?ApprovedHit {
 		$title = PlainText::bounded($node->getName(), self::MAX_TITLE_LENGTH);
-		$path = PlainText::bounded(
-			ltrim((string)$userFolder->getRelativePath($node->getPath()), '/'),
-			self::MAX_PATH_LENGTH,
-		);
+		$relative = ltrim((string)$userFolder->getRelativePath($node->getPath()), '/');
+		$path = PlainText::bounded($relative, self::MAX_PATH_LENGTH);
 		if ($title === null || $path === null) {
 			return null;
 		}
@@ -795,6 +793,7 @@ class SearchService {
 			$path,
 			PlainText::bounded($node->getMimetype(), self::MAX_MIME_LENGTH) ?? '',
 			(int)$node->getMTime(),
+			$path === $relative,
 		);
 	}
 

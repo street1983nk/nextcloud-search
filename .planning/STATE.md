@@ -81,43 +81,82 @@ Items acknowledged and deferred at milestone close on 2026-12-10 (Abschluss v1.9
 | verification | 39-VERIFICATION.md | human_needed (unverändert seit v1.6-Close) |
 | verification | 40-VERIFICATION.md | gaps_found (geschlossen über 40-NACHAUDIT.md und 41-01, Restpunkte in deferred-items.md der Phase 40) |
 
-Items acknowledged and deferred at milestone close on 2026-10-28 (Owner-Wiedervorlage); bei den Closes v1.6 (2026-11-21), v1.7 (2026-11-27) und v1.8 (2026-11-28) unverändert 13 Einträge, erneut zur Kenntnis genommen:
-
-| Category | Item | Status |
-|----------|------|--------|
-| debug | issue14-acl-unreadable | diagnosed (29.09., groupfolders-inShare-Heuristik, wartet auf Weg ueber Upstream oder Workaround) |
-| quick_task | 260929-kii-deckungsgrad-nenner-waechst-mit-neuen-da | missing (Altlast v1.4) |
-| quick_task | 260929-s7p-issue14-acl-reader-context | missing (Altlast v1.4) |
-| quick_task | 261001-vl0-findling-28-07-zaehltor-fix-formel-auf-e | missing (Altlast v1.4) |
-| quick_task | 261002-93i-findling-restart-raeumt-arbeitsvorrat-nu | missing (Altlast v1.4) |
-| quick_task | 261002-af9-vorrats-tor-vor-die-bewaffnung-ziehen | missing (Altlast v1.4) |
-| quick_task | 261002-cvf-zaehltor-teilkorpus-scharfe-zaehlquelle | missing (Altlast v1.4) |
-| quick_task | 261003-d3y-d-24-07-nachschaerfung-p2-probe-prueft-v | missing (Altlast v1.4) |
-| quick_task | 261003-wxg-reconcile-beachtet-ausschluesse-zaehltor | missing (Altlast v1.4) |
-| quick_task | 261005-vit-vollindex-term | unknown (Altlast v1.4) |
-| Phase 37 P01 | 25min | 3 tasks | 5 files |
-| Phase 37 P02 | 20min | 2 tasks | 4 files |
-| Phase 38 P01 | ca. 30 min | 2 tasks | 4 files |
-| Phase 38 P02 | ca. 130 min | 3 tasks | 5 files |
-| Phase 40 P05 | ca. 35 min inkl. ca. 25 min CI | 2 tasks | 4 files |
-| Phase 41 P04 | 60 min | 2 tasks | 16 files |
-| Phase 41 P12 | ca. 15 min (Doku) | 3 tasks | 4 files |
-| Phase 41 P11 | Owner-Lauf, Abschluss ca. 10 min (Doku) | 3 tasks | 3 files |
-| Phase 43 P06 | ca. 80 min | 2 tasks | 31 files |
-
-Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag zum Abschluss von v1.6, audit-open meldete 13 offene Punkte):
-
-| Category | Item | Status |
-|----------|------|--------|
-| debug | issue14-acl-unreadable | diagnosed (unverändert seit v1.5-Close) |
-| quick_task | 260929-kii, 260929-s7p, 261001-vl0, 261002-93i, 261002-af9, 261002-cvf, 261003-d3y, 261003-wxg | missing (Altlasten v1.4, unverändert seit v1.5-Close) |
-| quick_task | 261005-vit-vollindex-term | unknown (Altlast v1.4) |
-| verification | 38-VERIFICATION.md | human_needed (4/4 verifiziert; Owner-Kommunikation, #33 am 08.11. geschlossen) |
-| verification | 39-VERIFICATION.md | human_needed (5/5 verifiziert; Textabnahme und UI-Sichtung durch den Owner, kein Code-Gap) |
+Items acknowledged and deferred at milestone close on 2026-10-28 (Owner-Wiedervorlage); bei den Closes v1.6 (2026-11-21), v1.7 (2026-11-27) und v1.8 (2026-11-28) unverändert 13 Einträge, erneut zur Kenntnis genommen:
+
+
+
+| Category | Item | Status |
+
+|----------|------|--------|
+
+| debug | issue14-acl-unreadable | diagnosed (29.09., groupfolders-inShare-Heuristik, wartet auf Weg ueber Upstream oder Workaround) |
+
+| quick_task | 260929-kii-deckungsgrad-nenner-waechst-mit-neuen-da | missing (Altlast v1.4) |
+
+| quick_task | 260929-s7p-issue14-acl-reader-context | missing (Altlast v1.4) |
+
+| quick_task | 261001-vl0-findling-28-07-zaehltor-fix-formel-auf-e | missing (Altlast v1.4) |
+
+| quick_task | 261002-93i-findling-restart-raeumt-arbeitsvorrat-nu | missing (Altlast v1.4) |
+
+| quick_task | 261002-af9-vorrats-tor-vor-die-bewaffnung-ziehen | missing (Altlast v1.4) |
+
+| quick_task | 261002-cvf-zaehltor-teilkorpus-scharfe-zaehlquelle | missing (Altlast v1.4) |
+
+| quick_task | 261003-d3y-d-24-07-nachschaerfung-p2-probe-prueft-v | missing (Altlast v1.4) |
+
+| quick_task | 261003-wxg-reconcile-beachtet-ausschluesse-zaehltor | missing (Altlast v1.4) |
+
+| quick_task | 261005-vit-vollindex-term | unknown (Altlast v1.4) |
+
+| Phase 37 P01 | 25min | 3 tasks | 5 files |
+
+| Phase 37 P02 | 20min | 2 tasks | 4 files |
+
+| Phase 38 P01 | ca. 30 min | 2 tasks | 4 files |
+
+| Phase 38 P02 | ca. 130 min | 3 tasks | 5 files |
+
+| Phase 40 P05 | ca. 35 min inkl. ca. 25 min CI | 2 tasks | 4 files |
+
+| Phase 41 P04 | 60 min | 2 tasks | 16 files |
+
+| Phase 41 P12 | ca. 15 min (Doku) | 3 tasks | 4 files |
+
+| Phase 41 P11 | Owner-Lauf, Abschluss ca. 10 min (Doku) | 3 tasks | 3 files |
+
+| Phase 43 P06 | ca. 80 min | 2 tasks | 31 files |
+
+
+
+Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag zum Abschluss von v1.6, audit-open meldete 13 offene Punkte):
+
+
+
+| Category | Item | Status |
+
+|----------|------|--------|
+
+| debug | issue14-acl-unreadable | diagnosed (unverändert seit v1.5-Close) |
+
+| quick_task | 260929-kii, 260929-s7p, 261001-vl0, 261002-93i, 261002-af9, 261002-cvf, 261003-d3y, 261003-wxg | missing (Altlasten v1.4, unverändert seit v1.5-Close) |
+
+| quick_task | 261005-vit-vollindex-term | unknown (Altlast v1.4) |
+
+| verification | 38-VERIFICATION.md | human_needed (4/4 verifiziert; Owner-Kommunikation, #33 am 08.11. geschlossen) |
+
+| verification | 39-VERIFICATION.md | human_needed (5/5 verifiziert; Textabnahme und UI-Sichtung durch den Owner, kein Code-Gap) |
+
 | verification | 40-VERIFICATION.md | gaps_found (geschlossen über 40-NACHAUDIT.md und 41-01, Restpunkte in deferred-items.md der Phase 40) |
+
+## Quick Tasks Completed
+
+| ID | Beschreibung | Datum | Commit |
+|----|--------------|-------|--------|
+| 261214-jci | PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen | 2026-12-14 | 97a72f52 auf fix/work-stock-per-kind |
 
 ## Session Continuity
 
-Last session: 2026-12-10T12:55:00.000Z
+Last session: 2026-12-14T13:10:00.000Z
 Stopped at: Milestone v1.9 geschlossen und archiviert; nächster Schritt /gsd:new-milestone (Owner)
 Resume file: .planning/MILESTONES.md (Eintrag v1.9)

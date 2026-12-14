@@ -681,13 +681,29 @@ class QueueService {
 	}
 
 	/**
-	 * @return array{scheduled:int, running:int, failed:int}
+	 * The counters of the work stock, each total with its breakdown per kind.
+	 *
+	 * The two totals are summed from the breakdowns here, so a caller may use
+	 * either and they cannot drift apart. The breakdowns were added for issue
+	 * #61, where one total for all kinds made a finished crawl with a long OCR
+	 * backlog look exactly like a wedged queue.
+	 *
+	 * The two new keys are additions. Every reader of this method that knows
+	 * only the three old ones keeps working unchanged, and that includes the
+	 * container, which picks its fields out of the answer by name.
+	 *
+	 * @return array{scheduled:int, running:int, failed:int, scheduledByKind:array<string,int>, runningByKind:array<string,int>}
 	 */
 	public function stats(): array {
+		$scheduledByKind = $this->queueMapper->countScheduledByKind();
+		$runningByKind = $this->queueMapper->countRunningByKind();
+
 		return [
-			'scheduled' => $this->queueMapper->countScheduled(),
-			'running' => $this->queueMapper->countRunning(),
+			'scheduled' => array_sum($scheduledByKind),
+			'running' => array_sum($runningByKind),
 			'failed' => $this->fileStateService->counts()['failed'] ?? 0,
+			'scheduledByKind' => $scheduledByKind,
+			'runningByKind' => $runningByKind,
 		];
 	}
 

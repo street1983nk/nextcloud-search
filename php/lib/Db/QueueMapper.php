@@ -889,9 +889,30 @@ class QueueMapper extends QBMapper {
 	 * can take. Six narrow counts against findling_q_kind are the price.
 	 */
 	public function countScheduled(): int {
+		return array_sum($this->countScheduledByKind());
+	}
+
+	/**
+	 * The same count as above, kept apart per kind instead of added up.
+	 *
+	 * This is the source and countScheduled is the sum of it, so the total and
+	 * the breakdown can never disagree: the loop runs once, in KINDS order, and
+	 * every caller reads the same six numbers.
+	 *
+	 * Why the breakdown exists at all (issue #61). One number for all kinds
+	 * cannot tell a wedged queue from a finished crawl with a long OCR backlog.
+	 * The reporter of #61 had 65,941 scans waiting for a single OCR slot, saw
+	 * the total stand still for a day, and concluded that OCR was broken. It
+	 * was not: the content rows were all gone and the ocr rows were being
+	 * worked off one at a time. Both states print the same total, and only the
+	 * split says which one an admin is looking at.
+	 *
+	 * @return array<string, int> kind => rows waiting, every kind of KINDS present
+	 */
+	public function countScheduledByKind(): array {
 		$now = $this->now();
 
-		$scheduled = 0;
+		$scheduled = [];
 		foreach (self::KINDS as $kind) {
 			$cutoff = $this->lockCutoff($now, $this->lockTimeoutFor($kind));
 
@@ -900,7 +921,7 @@ class QueueMapper extends QBMapper {
 				->from(self::TABLE_NAME)
 				->where($this->freeRowCondition($qb, $cutoff))
 				->andWhere($qb->expr()->eq('kind', $qb->createNamedParameter($kind)));
-			$scheduled += $this->countFrom($qb);
+			$scheduled[$kind] = $this->countFrom($qb);
 		}
 
 		return $scheduled;
@@ -911,9 +932,18 @@ class QueueMapper extends QBMapper {
 	 * for the same reason as above.
 	 */
 	public function countRunning(): int {
+		return array_sum($this->countRunningByKind());
+	}
+
+	/**
+	 * Held right now, per kind, the companion of countScheduledByKind.
+	 *
+	 * @return array<string, int> kind => rows held right now, every kind of KINDS present
+	 */
+	public function countRunningByKind(): array {
 		$now = $this->now();
 
-		$running = 0;
+		$running = [];
 		foreach (self::KINDS as $kind) {
 			$cutoff = $this->lockCutoff($now, $this->lockTimeoutFor($kind));
 
@@ -922,7 +952,7 @@ class QueueMapper extends QBMapper {
 				->from(self::TABLE_NAME)
 				->where($qb->expr()->gt('locked_at', $qb->createNamedParameter($cutoff, IQueryBuilder::PARAM_DATE)))
 				->andWhere($qb->expr()->eq('kind', $qb->createNamedParameter($kind)));
-			$running += $this->countFrom($qb);
+			$running[$kind] = $this->countFrom($qb);
 		}
 
 		return $running;

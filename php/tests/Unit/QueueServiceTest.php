@@ -695,4 +695,98 @@ final class QueueServiceTest extends TestCase {
 			self::assertStringNotContainsString($secret, $log);
 		}
 	}
+
+	// -- 6. the counters of the work stock (issue #61) ------------------------
+
+	/**
+	 * A service whose mapper answers the two counters with these figures.
+	 *
+	 * @param array<string, int> $scheduledByKind
+	 * @param array<string, int> $runningByKind
+	 */
+	private function serviceCounting(array $scheduledByKind, array $runningByKind): QueueService {
+		$mapper = $this->createMock(QueueMapper::class);
+		$mapper->method('countScheduledByKind')->willReturn($scheduledByKind);
+		$mapper->method('countRunningByKind')->willReturn($runningByKind);
+		// The sums must come from the breakdowns and not from these two, so they
+		// answer with figures that could not be the sum of anything above.
+		$mapper->method('countScheduled')->willReturn(-1);
+		$mapper->method('countRunning')->willReturn(-1);
+
+		$storageService = $this->createMock(StorageService::class);
+
+		return new QueueService(
+			$mapper,
+			$this->createMock(FileStateService::class),
+			new ExclusionService(
+				$this->createMock(IAppConfig::class),
+				$storageService,
+				$this->createMock(IJobList::class),
+				$this->createMock(LoggerInterface::class),
+			),
+			$storageService,
+			new ReaderCandidates($this->createMock(IUserMountCache::class), $this->createMock(LoggerInterface::class)),
+			$this->createMock(IRootFolder::class),
+			$this->createMock(IDBConnection::class),
+			$this->createMock(LoggerInterface::class),
+			new ReaderContext($this->createMock(IUserSession::class), $this->createMock(IUserManager::class)),
+			$this->createMock(DocKeyService::class),
+		);
+	}
+
+	public function testTheTotalsAreTheSumsOfTheirOwnBreakdowns(): void {
+		// The claim the docblock of stats() makes: the total and the breakdown
+		// cannot disagree, because the total is added up from the breakdown here
+		// and is not a second count. The mapper answers its own totals with -1,
+		// so reading them instead would be visible rather than plausible.
+		$stats = $this->serviceCounting(
+			[QueueMapper::KIND_CONTENT => 12, QueueMapper::KIND_OCR => 65_941],
+			[QueueMapper::KIND_OCR => 1],
+		)->stats();
+
+		self::assertSame(65_953, $stats['scheduled']);
+		self::assertSame(1, $stats['running']);
+	}
+
+	public function testTheBreakdownsTravelBesideTheTotals(): void {
+		// What the admin command and the container read. Handed through unchanged,
+		// kinds and order included, because the command prints them in the order
+		// the mapper counted and owns no list of kinds of its own.
+		$stats = $this->serviceCounting(
+			[QueueMapper::KIND_CONTENT => 0, QueueMapper::KIND_OCR => 7],
+			[QueueMapper::KIND_EMBED => 2],
+		)->stats();
+
+		self::assertSame(
+			[QueueMapper::KIND_CONTENT => 0, QueueMapper::KIND_OCR => 7],
+			$stats['scheduledByKind'],
+		);
+		self::assertSame([QueueMapper::KIND_EMBED => 2], $stats['runningByKind']);
+	}
+
+	public function testTheThreeOlderKeysSurviveTheAddition(): void {
+		// The regression this change could cause and the reason the two keys were
+		// added rather than substituted: the container picks scheduled, running
+		// and failed out of this answer by name over the OCS route, and a running
+		// container is older than the app half it talks to as often as not.
+		$stats = $this->serviceCounting([QueueMapper::KIND_OCR => 3], [])->stats();
+
+		self::assertArrayHasKey('scheduled', $stats);
+		self::assertArrayHasKey('running', $stats);
+		self::assertArrayHasKey('failed', $stats);
+		self::assertSame(3, $stats['scheduled']);
+		self::assertSame(0, $stats['running']);
+	}
+
+	public function testAnEmptyStockCountsToNoughtAndNotToNothing(): void {
+		// array_sum([]) is 0 and not null, and the admin command prints the value
+		// with %d. A quiet instance has to read "scheduled 0", which is the one
+		// case where every kind is missing from the breakdown.
+		$stats = $this->serviceCounting([], [])->stats();
+
+		self::assertSame(0, $stats['scheduled']);
+		self::assertSame(0, $stats['running']);
+		self::assertSame([], $stats['scheduledByKind']);
+		self::assertSame([], $stats['runningByKind']);
+	}
 }

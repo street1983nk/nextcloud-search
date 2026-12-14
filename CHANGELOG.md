@@ -6,6 +6,24 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Every hit in the unified search carries the attribute `path`, relative to
+  the user folder and in the same form as the Files provider of the core, next
+  to the existing `fileId`. Clients of the search API (for example MCP servers
+  or scripts) can open a hit without asking the file system for its path. A
+  path that had to be shortened or cleaned of control characters is left out
+  rather than sent wrong.
+
+### Changed
+
+- `occ findling:index` names the kind of work the stock is waiting for under
+  each of its two totals. One total for every kind could not tell a stalled
+  queue from a finished crawl working off a long list of scans: both read as
+  one large number that does not move. A large `ocr` figure with no `content`
+  line beside it is the second case, and on the economy profile it is worked
+  off one file at a time.
+
 ## [1.7.2] - 2026-12-10
 
 ### Fixed
