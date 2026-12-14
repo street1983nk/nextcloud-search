@@ -110,7 +110,7 @@ def quiet_client_loggers(log_level: str) -> None:
 
 # The release the header layout below was read against. It is named here so that
 # an upgrade has one obvious place to be re-verified.
-NC_PY_API_VERIFIED_VERSION = "0.30.3"
+NC_PY_API_VERIFIED_VERSION = "0.31.0"
 
 # The content gateway of the PHP companion. The file id is the only variable
 # part; there is no path string anywhere, so traversal is impossible by shape

@@ -160,17 +160,17 @@ plan 31-01 found seven of them one or more releases behind.
 |---|---|---|---|---|
 | `tantivy` | 0.26.2 | MIT | github.com/quickwit-oss/tantivy-py | `/app/.venv/lib/python3.13/site-packages/tantivy` |
 | `pypdfium2` | 5.15.2 | Apache-2.0 or BSD-3-Clause (wrapper), BSD-3-Clause (bundled PDFium) | github.com/pypdfium2-team/pypdfium2 | `/app/.venv/lib/python3.13/site-packages/pypdfium2` |
-| `pypdf` | 7.0.1 | BSD-3-Clause | github.com/py-pdf/pypdf | `/app/.venv/lib/python3.13/site-packages/pypdf` |
+| `pypdf` | 7.2.0 | BSD-3-Clause | github.com/py-pdf/pypdf | `/app/.venv/lib/python3.13/site-packages/pypdf` |
 | `python-docx` | 1.2.0 | MIT | github.com/python-openxml/python-docx | `/app/.venv/lib/python3.13/site-packages/docx` |
 | `python-pptx` | 1.0.2 | MIT | github.com/scanny/python-pptx | `/app/.venv/lib/python3.13/site-packages/pptx` |
 | `openpyxl` | 3.1.5 | MIT | foss.heptapod.net/openpyxl/openpyxl | `/app/.venv/lib/python3.13/site-packages/openpyxl` |
 | `striprtf` | 0.0.35 | BSD-3-Clause | github.com/joshy/striprtf | `/app/.venv/lib/python3.13/site-packages/striprtf` |
-| `charset-normalizer` | 3.5.2 | MIT | github.com/jawah/charset_normalizer | `/app/.venv/lib/python3.13/site-packages/charset_normalizer` |
-| `lxml` | 6.1.3 | BSD-3-Clause (bundled libxml2 and libxslt: MIT) | github.com/lxml/lxml | `/app/.venv/lib/python3.13/site-packages/lxml` |
+| `charset-normalizer` | 3.5.3 | MIT | github.com/jawah/charset_normalizer | `/app/.venv/lib/python3.13/site-packages/charset_normalizer` |
+| `lxml` | 6.2.1 | BSD-3-Clause (bundled libxml2 and libxslt: MIT) | github.com/lxml/lxml | `/app/.venv/lib/python3.13/site-packages/lxml` |
 | `pillow` | 13.0.0 | MIT-CMU | github.com/python-pillow/Pillow | `/app/.venv/lib/python3.13/site-packages/PIL` |
 | `olefile` | 0.47 | BSD-2-Clause | github.com/decalage2/olefile | `/app/.venv/lib/python3.13/site-packages/olefile` |
 | `xlrd` | 2.0.2 | BSD-3-Clause | github.com/python-excel/xlrd | `/app/.venv/lib/python3.13/site-packages/xlrd` |
-| `pillow-heif` | 1.8.1 | BSD-3-Clause (source); binary wheel GPL-2.0-or-later, see below | github.com/bigcat88/pillow_heif | `/app/.venv/lib/python3.13/site-packages/pillow_heif` and `pillow_heif.libs` |
+| `pillow-heif` | 1.9.0 | BSD-3-Clause (source); binary wheel GPL-2.0-or-later, see below | github.com/bigcat88/pillow_heif | `/app/.venv/lib/python3.13/site-packages/pillow_heif` and `pillow_heif.libs` |
 
 `tantivy` was the one entry whose licence was **not** readable from its PyPI
 metadata: the 0.26.0 release carried neither a `license` field nor a licence
@@ -208,13 +208,13 @@ Added in phase 31 (plan 31-01) for HEIC and HEIF photos. pillow-heif replaces
 pi-heif, its decode only sibling, which upstream discontinued with pillow-heif
 1.5.0. The source code of pillow-heif is BSD-3-Clause; its binary wheels are
 not, because they bundle three native libraries. The list below is read out of
-`LICENSES_bundled.txt` of the pinned 1.8.1 wheel (cp313, manylinux x86_64 and
+`LICENSES_bundled.txt` of the pinned 1.9.0 wheel (cp313, manylinux x86_64 and
 aarch64, identical text) and checked against the files in `pillow_heif.libs`
-and the version strings compiled into them on 2026-10-20 (plan 36-02).
+and the version strings compiled into them on 2026-12-14 (quick 261214-kei).
 
 | Library | Version | Licence | File in the wheel |
 |---|---|---|---|
-| libheif | 1.23.6 | LGPL-3.0 | `pillow_heif.libs/libheif-<hash>.so.1.23.6` |
+| libheif | 1.23.7 | LGPL-3.0 | `pillow_heif.libs/libheif-<hash>.so.1.23.7` |
 | libde265 | 1.1.3 | LGPL-3.0 | `pillow_heif.libs/libde265-<hash>.so.0.2.3` |
 | x265 | 4.3 (`4.3+1-e9b8812`) | GPL-2.0-or-later | `pillow_heif.libs/libx265-<hash>.so.217` |
 
@@ -228,10 +228,10 @@ libheif and libde265 are LGPL-3.0 and are linked dynamically, as separate shared
 objects next to the extension module, so they stay replaceable.
 
 Findling only ever decodes. The x265 encoder is never called, but it lies in the
-image (about 11.4 MB on arm64 and 22.9 MB on amd64, unpacked), so it is
+image (about 11.4 MB on arm64 and 22.9 MB on amd64, unpacked from the wheel), so it is
 distributed and its licence obligations apply in full, including the duty to
 offer the complete corresponding source. `LICENSES_bundled.txt` points at the
-upstream tags (libheif `v1.23.6`, libde265 `v1.1.3`, x265 `4.3`); the exact
+upstream tags (libheif `v1.23.7`, libde265 `v1.1.3`, x265 `4.3`); the exact
 archives, their checksums and the mirror that keeps them available are the next
 section.
 
@@ -247,17 +247,17 @@ archives the manylinux wheels were built from are pinned here by SHA-256 and
 mirrored as release assets. The build recipe that turns them into the wheels is
 `libheif/build_libs.py` inside the pillow-heif sdist (it holds the three
 download URLs below and the cmake options); the upstream wheel workflow
-(`.github/workflows/wheels.yml` at tag `v1.8.1`, commit
-`0ed53791bef34eeda0182b7a26476f99445922de`) runs exactly that script as
+(`.github/workflows/wheels.yml` at tag `v1.9.0`, commit
+`cc61989ffe163d4e9f1bb2a423800829bb7be84f`) runs exactly that script as
 `CIBW_BEFORE_ALL_LINUX`. The sdist is therefore the carrier of the build
 scripts, and it is one of the four archives.
 
 | Archive | Version | URL | SHA-256 | Licence |
 |---|---|---|---|---|
-| `pillow_heif-1.8.1.tar.gz` | 1.8.1 | https://files.pythonhosted.org/packages/source/p/pillow_heif/pillow_heif-1.8.1.tar.gz | `521ebffb8a181d56c3904e5a61f20903edee0d9d3275967b8fb345f866215c06` | BSD-3-Clause |
+| `pillow_heif-1.9.0.tar.gz` | 1.9.0 | https://files.pythonhosted.org/packages/source/p/pillow_heif/pillow_heif-1.9.0.tar.gz | `8a13d15106c9dbbd66a65966edee2ee0de3950c18dc3ea42912442cda803ea4c` | BSD-3-Clause |
 | `x265_4.3.tar.gz` | 4.3 | https://github.com/Multicorewareinc/x265/releases/download/4.3/x265_4.3.tar.gz | `83c53e4c8bbb8f1e33ed59e10a7d621d1d7801ca853910c3eb41f038b8ffb121` | GPL-2.0-or-later |
 | `libde265-1.1.3.tar.gz` | 1.1.3 | https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz | `554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905` | LGPL-3.0 |
-| `libheif-1.23.6.tar.gz` | 1.23.6 | https://github.com/strukturag/libheif/releases/download/v1.23.6/libheif-1.23.6.tar.gz | `4484346dc5995319dbc11e3a1c35d0a2ec46511ce370900869337fd2c7033125` | LGPL-3.0 |
+| `libheif-1.23.7.tar.gz` | 1.23.7 | https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz | `f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475` | LGPL-3.0 |
 
 `scripts/release/corresponding_source.py` carries the same four rows as its
 constant `ARCHIVES` (`backend/tests/test_corresponding_source.py` holds table and
@@ -394,10 +394,10 @@ held.
 | Package | Version | Licence | Source repository | Place in the image |
 |---|---|---|---|---|
 | `tokenizers` | 0.23.3 | Apache-2.0 | github.com/huggingface/tokenizers | `/app/.venv/lib/python3.13/site-packages/tokenizers` |
-| `numpy` | 2.5.4 | BSD-3-Clause (wheel metadata: `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` for bundled parts) | github.com/numpy/numpy | `/app/.venv/lib/python3.13/site-packages/numpy` |
-| `onnxruntime` | 1.31.1 | MIT | github.com/microsoft/onnxruntime | `/app/.venv/lib/python3.13/site-packages/onnxruntime` |
+| `numpy` | 2.5.5 | BSD-3-Clause (wheel metadata: `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` for bundled parts) | github.com/numpy/numpy | `/app/.venv/lib/python3.13/site-packages/numpy` |
+| `onnxruntime` | 1.32.0 | MIT | github.com/microsoft/onnxruntime | `/app/.venv/lib/python3.13/site-packages/onnxruntime` |
 | `sqlite-vec` | 0.1.9 | Apache-2.0 | github.com/asg017/sqlite-vec | `/app/.venv/lib/python3.13/site-packages/sqlite_vec`, and the extension itself a second time at `/usr/local/lib/findling/vec0.so` |
-| `semantic-text-splitter` | 0.33.2 | MIT | github.com/benbrandt/text-splitter | `/app/.venv/lib/python3.13/site-packages/semantic_text_splitter` |
+| `semantic-text-splitter` | 0.33.6 | MIT | github.com/benbrandt/text-splitter | `/app/.venv/lib/python3.13/site-packages/semantic_text_splitter` |
 
 `sqlite-vec` is the entry with the second copy, and the copy is the point. The
 package ships a prebuilt shared library inside its wheel, and that library is
@@ -445,9 +445,9 @@ list of distributed material.
 | Item | Version | Licence | Origin | Place in the image |
 |---|---|---|---|---|
 | `python:3.13-slim-trixie` base image | digest `sha256:ffb752e1…c6e30a` | Debian base: mixed free licences, per package under `/usr/share/doc/*/copyright`; CPython: PSF-2.0 | docker-library/python | the image itself |
-| `nc-py-api[app]` | 0.30.3 | BSD-3-Clause | github.com/cloud-py-api/nc_py_api | `/app/.venv` |
-| `fastapi` | 0.162.5 | MIT | github.com/fastapi/fastapi | `/app/.venv` |
-| `httpx` | 0.28.1 | BSD-3-Clause | github.com/encode/httpx | `/app/.venv` |
+| `nc-py-api[app]` | 0.31.0 | BSD-3-Clause | github.com/cloud-py-api/nc_py_api | `/app/.venv` |
+| `fastapi` | 0.165.0 | MIT | github.com/fastapi/fastapi | `/app/.venv` |
+| `httpx` | 0.29.0 | BSD-3-Clause | github.com/encode/httpx | `/app/.venv` |
 | `frpc` | frp 0.61.1 | Apache-2.0 | fatedier/frp, fetched from the pinned commit of nextcloud/HaRP that vendors the byte identical tarball | `/usr/local/bin/frpc` |
 
 The transitive dependencies of the packages above (starlette, uvicorn, pydantic
