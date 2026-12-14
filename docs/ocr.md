@@ -506,9 +506,33 @@ solche Schleife selbst.
 Dazu ist die Zeile `pass finished` diagnostizierbar geworden. Sie trägt
 `handed_ocr` und `handed_embed` als eigene Felder, die Übergaben dieser Runde
 an die OCR- bzw. Embedding-Spur, und `skipped` zählt nur noch endgültige
-Skips. Ein Kreisen sieht man jetzt daran, dass `handed_ocr` Runde für Runde
+Skips. Ein Kreisen sieht man daran, dass `handed_ocr` Runde für Runde
 steht, während `committed` bei null bleibt. Anfang (`pass finished,
 claimed=`) und Ende (`slots=%d throttled=%d`) der Zeile sind unverändert.
+
+**Dieses Bild allein genügt aber nicht, und Issue #61 ist der Beleg dafür.**
+Ein gewöhnlicher OCR-Rückstand sieht Zeile für Zeile genauso aus: die
+Inhalts-Spur arbeitet den Bestand ab, urteilt bei jedem Scan "kein
+Textlayer" und übergibt, während die OCR-Spur mit ihrem einen Slot im
+Economy-Profil sehr viel langsamer zurückliefert. Dreißig Runden
+`handed_ocr=32 committed=0` sind dann kein Kreisen, sondern Durchsatz. Was
+die beiden Fälle unterscheidet:
+
+- **Die Warnzeile oben.** Sie steht auf jeder Übergabe, nicht auf einem
+  Sonderweg. Kreisen dieselben Dateien, erscheint sie ab der dritten
+  Übergabe, eine Zeile je Datei. Bleibt das Log über viele Runden ohne sie,
+  sind es jede Runde andere Dateien, und das ist ein Rückstand.
+- **Die Arten des Arbeitsbestands.** `occ findling:index` nennt sie seit
+  Issue #61 unter den beiden Summen. Eine große Zahl bei `ocr` ohne eine
+  Zeile `content` daneben heißt: der Durchlauf ist durch, offen sind nur noch
+  die Scans. Vorher stand dort eine Summe über alle Arten, und ein fertiger
+  Durchlauf mit langem OCR-Rückstand war von einer festsitzenden
+  Warteschlange nicht zu unterscheiden. Genau daraus entstand die Meldung
+  "OCR does not OCR".
+
+Beim Melder von #61 waren es 65.941 Scans auf einem Slot. Das ist rechnerisch
+eine Angelegenheit von Wochen und kein Fehler; wer sie beschleunigen will,
+wählt ein größeres Profil (`docs/profiles.md`).
 
 Die Ursache des Kreisens beim Melder ist damit nicht behoben, nur eingedämmt;
 sie wartet auf dessen Datenbankabfrage (Folge-Punkt I-45-27-01 im Audit).
