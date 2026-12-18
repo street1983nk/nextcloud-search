@@ -249,13 +249,18 @@ jobs:
       # with the engine the five affected files give 540 passed and one skip,
       # and that skip is a Windows property. The language data is the same set
       # the integration workflow installs.
-      # The path is ../scripts, not scripts: this whole workflow runs with
-      # working-directory: backend (see the defaults block at the top), so a path
-      # copied from integration.yml, which checks out into a subdirectory of its
-      # own, dies with exit 127. Run 50235132321 of 2026-12-18 did exactly that.
+      # working-directory is set for this step alone, because the defaults block
+      # at the top puts every step of this workflow in backend/ while the script
+      # lives at the head of the repository. The first attempt copied the path
+      # from integration.yml and died with exit 127 (run 50235132321), the second
+      # reached the script through .. and was refused by
+      # test_every_call_of_the_script_goes_through_the_head_of_the_repository,
+      # which only accepts a directory this job checks out by name. Standing in
+      # the right place is what both of them were asking for.
       - name: Install the OCR engine, so the cases that ask for one really run
+        working-directory: .
         run: |
-          bash ../scripts/ci/apt_install.sh tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tesseract-ocr-osd
+          bash scripts/ci/apt_install.sh tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tesseract-ocr-osd
           tesseract --version | head -1
 
       # -rs names every skip of the suite with its reason, so a case that falls
