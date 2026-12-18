@@ -80,13 +80,38 @@ def _handed_over(engine: _Engine) -> Image.Image:
     return Image.open(BytesIO(payload))
 
 
+def _bar_width(size: tuple[int, int]) -> int:
+    """Width of the dark band, the left tenth of the canvas.
+
+    test_an_orientation_of_six_turns_a_heic_once reads a pixel of the turned
+    picture to tell a single turn from a double one, so the band has to stay
+    the left tenth over the full height. The text moves out of its way, the
+    band does not move.
+    """
+    return size[0] // 10
+
+
+def _text_left(size: tuple[int, int]) -> int:
+    """Where the sentence starts: clear of the dark band, with a margin."""
+    return _bar_width(size) + size[0] // 100
+
+
 def _canvas(size: tuple[int, int]) -> Image.Image:
-    """A white RGB page with the sentence on it, left half dark so a turn would show."""
+    """A white RGB page with the sentence on it, left tenth dark so a turn would show.
+
+    The band is drawn FIRST and the text starts to the right of it. Until
+    2026-12-18 it was the other way round, and with the sentence starting at a
+    twentieth the band covered the first characters of TERM, the one word the
+    engine cases search for: measured with tesseract 5.5.0, the page read
+    "oquendel im Kellerraum der Gemeinde". Those three cases could therefore
+    never pass with a real engine, and nothing said so, because they skip
+    wherever tesseract is missing (issue #82).
+    """
     picture = Image.new("RGB", size, color="white")
     draw = ImageDraw.Draw(picture)
     font = ImageFont.truetype(str(FONT), max(12, size[1] // 6))
-    draw.text((size[0] // 20, size[1] // 3), SENTENCE, fill="black", font=font)
-    draw.rectangle((0, 0, size[0] // 10, size[1]), fill="black")
+    draw.rectangle((0, 0, _bar_width(size), size[1]), fill="black")
+    draw.text((_text_left(size), size[1] // 3), SENTENCE, fill="black", font=font)
     return picture
 
 
@@ -261,6 +286,43 @@ def test_an_orientation_of_six_turns_a_heic_once(tmp_path: Path, monkeypatch: py
             dark_left.append(handed.getpixel((handed.size[0] // 2, 2)))
     assert sizes[0] == sizes[1] == (PAGE[1], PAGE[0])
     assert dark_left[0] == dark_left[1]
+
+
+def test_the_dark_band_leaves_the_search_word_readable() -> None:
+    """The band must not touch TERM, the word every engine case looks for.
+
+    This is the guard for issue #82. The band used to be painted over the
+    sentence, which covered the first characters of TERM, and the three engine
+    cases could not pass with a real engine. Nothing said so, because they skip
+    wherever tesseract is missing, so the picture itself is held here, without
+    an engine: the word has to begin clear of the band, and the whole sentence
+    has to stay on the page.
+    """
+    picture = _canvas(PAGE)
+    draw = ImageDraw.Draw(picture)
+    font = ImageFont.truetype(str(FONT), max(12, PAGE[1] // 6))
+    start = (_text_left(PAGE), PAGE[1] // 3)
+    term = draw.textbbox(start, TERM, font=font)
+    sentence = draw.textbbox(start, SENTENCE, font=font)
+    picture.close()
+
+    assert term[0] > _bar_width(PAGE), "the dark band covers the first characters of the search word"
+    assert sentence[2] < PAGE[0], "the sentence runs off the right edge of the page"
+
+
+def test_the_dark_band_still_covers_the_left_tenth() -> None:
+    """The other half of the same picture: the band is why a turn shows.
+
+    Moving the text was the fix; moving the band would break
+    test_an_orientation_of_six_turns_a_heic_once, which reads a pixel of the
+    turned page. So the band is held here too: black at the left edge over the
+    full height, white right of it where the text starts.
+    """
+    with _canvas(PAGE) as picture:
+        bar = _bar_width(PAGE)
+        assert picture.getpixel((bar // 2, 2)) == (0, 0, 0)
+        assert picture.getpixel((bar // 2, PAGE[1] - 2)) == (0, 0, 0)
+        assert picture.getpixel((bar + 2, 2)) == (255, 255, 255)
 
 
 def test_the_estimate_of_a_heif_is_larger_than_of_a_jpeg(tmp_path: Path) -> None:
