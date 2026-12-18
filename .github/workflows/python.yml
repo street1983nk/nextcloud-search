@@ -129,7 +129,9 @@ jobs:
     # cache misses and the locked environment is downloaded. Fifteen minutes is
     # roughly seven times the worst of those, and it is a deadline where there
     # was none: the default is 360 minutes.
-    timeout-minutes: 15
+    # Raised from 15 to 20 on 2026-12-18: the OCR engine is installed in this
+    # job now, and the thirteen cases that were skipped before actually run.
+    timeout-minutes: 20
     steps:
       # Actions are pinned to commit SHAs, never to tags: a tag can be moved and
       # would hand a third party arbitrary code execution in this build.
@@ -235,6 +237,22 @@ jobs:
       # lines of this step as the proof of its section S3.
       - name: The audit probes of 1.6.0 by name (test_phase40_audit.py)
         run: uv run pytest -v -rs tests/test_phase40_audit.py --no-header
+
+      # Thirteen cases of this suite ask for a real OCR engine and skip without
+      # one. Until 2026-12-18 this job carried none, so they ran nowhere: the
+      # integration workflow installs tesseract for the end to end track, not
+      # for the unit suite. Three of them had been failing since the day they
+      # were written, 2026-10-11, and only a contributor with tesseract on their
+      # own machine ever saw it (issue #82). A test that no job runs is not
+      # coverage, it is the place where coverage should have been, so the engine
+      # belongs here. Measured on 2026-12-18 in a container of this base image:
+      # with the engine the five affected files give 540 passed and one skip,
+      # and that skip is a Windows property. The language data is the same set
+      # the integration workflow installs.
+      - name: Install the OCR engine, so the cases that ask for one really run
+        run: |
+          bash scripts/ci/apt_install.sh tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tesseract-ocr-osd
+          tesseract --version | head -1
 
       # -rs names every skip of the suite with its reason, so a case that falls
       # out silently on Linux shows up in the log instead of in a count. The
