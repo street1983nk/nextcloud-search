@@ -172,8 +172,8 @@ LANGUAGE_ALLOWLIST = frozenset(
 # zh joined at the end for issue #53, for the same reason and in the same way:
 # "zh,de" reads as "de,zh", and every set an installation already carries stays
 # byte for byte the same. It has a body field and a chain of its own and no
-# Snowball name, and it is the one code of this tuple without a Tesseract model
-# in the image yet: see SCANNERLESS_LANGUAGES further down.
+# Snowball name, and its scans are read by the Tesseract model chi_tra, which
+# TESSERACT_NAME further down names for it.
 SUPPORTED_LANGUAGES = ("de", "en", "es", "it", "nl", "pt", "cs", "zh")
 
 # The only place where a schema field code turns into a tantivy language name.
@@ -513,6 +513,18 @@ OCR_DEFAULT_LANGUAGES = ("deu", "eng", "fra")
 # does not grow with the offer, for the same per page cost as above. An
 # instance with Czech scans sets FINDLING_OCR_LANGUAGES, for example deu+ces.
 #
+# chi_tra made it eleven on 2026-11-15 (issue #53, Traditional Chinese), with
+# its own apt line and build time check like ces and offered like ces. It is
+# the first entry that is not three letters: tesseract names the model chi_tra,
+# and that is the spelling an admin types and _ocr_languages below compares,
+# while only the Debian package spells it chi-tra. Where it stands in the
+# admin's list matters more than for the Latin models, and the order is the
+# admin's to give (measured, docs/measurements/2026-11-zh-ocr): first, as in
+# chi_tra or chi_tra+eng, it reads Chinese at its best and fastest; behind the
+# Latin models, as in deu+eng+fra+chi_tra, the engine puts a space between
+# most pairs of Han characters it reads, which the body_zh chain does not mind
+# and the stored text keeps.
+#
 # This set is maintained together with the apt block in backend/Dockerfile, and
 # backend/tests/test_ocr_languages.py compares the two in both directions (as
 # backend/tests/test_ocr_french.py does for the French half), so the pair
@@ -520,7 +532,7 @@ OCR_DEFAULT_LANGUAGES = ("deu", "eng", "fra")
 # Switching on the Fraktur option means uncommenting tesseract-ocr-frk there and
 # adding "frk" here, in the same change. Adding it here alone would produce a
 # call that tesseract rejects on every page.
-OCR_LANGUAGE_ALLOWLIST = frozenset({"deu", "eng", "fra", "spa", "ita", "nld", "por", "dan", "est", "ces"})
+OCR_LANGUAGE_ALLOWLIST = frozenset({"deu", "eng", "fra", "spa", "ita", "nld", "por", "dan", "est", "ces", "chi_tra"})
 
 # The only place where a body language code turns into a tesseract name, built
 # the way SNOWBALL_NAME above is built and for the same reason: a closed mapping
@@ -543,11 +555,10 @@ OCR_LANGUAGE_ALLOWLIST = frozenset({"deu", "eng", "fra", "spa", "ita", "nld", "p
 # field and no chain for French, so it is an OCR language this build cannot
 # analyse, which is the one direction that is harmless.
 #
-# One entry per code of SUPPORTED_LANGUAGES, except the codes of
-# SCANNERLESS_LANGUAGES below, which have no Tesseract model in this image and
-# therefore no name to map to. The two together make up SUPPORTED_LANGUAGES
-# exactly, the same shape SNOWBALL_NAME and STEMMERLESS_LANGUAGES have one
-# section further up.
+# zh maps to chi_tra since issue #53, Traditional Chinese, the one script the
+# Chinese work of that issue is tested and maintained for. A Simplified
+# Chinese scan read with chi_tra loses the characters whose shapes differ; no
+# chi_sim is installed, and the startup warning cannot tell the two apart.
 TESSERACT_NAME = {
     "de": "deu",
     "en": "eng",
@@ -556,27 +567,8 @@ TESSERACT_NAME = {
     "nl": "nld",
     "pt": "por",
     "cs": "ces",
+    "zh": "chi_tra",
 }
-
-# The body languages this image has no Tesseract model for, and the other
-# direction of the harmless one named above: a language the index analyses
-# and no scanner can read. zh is the one entry, since issue #53: born digital
-# Chinese text (a PDF text layer, DOCX, ODT, plain text) is extracted without
-# OCR and is found through body_zh, while a scanned Chinese page is read with
-# the models FINDLING_OCR_LANGUAGES names and lands in the index as noise.
-#
-# So a code here is always uncovered: findling.main.warn_on_uncovered_languages
-# counts it whatever FINDLING_OCR_LANGUAGES says, which is the Buchstabensalat
-# warning saying the truth rather than staying quiet. It is a closed set and not
-# a missing key, so that the gap is named in one place and a test can hold it:
-# backend/tests/test_ocr_languages.py asserts that this set and the keys of
-# TESSERACT_NAME make up SUPPORTED_LANGUAGES exactly and do not overlap.
-#
-# The Tesseract pack for Traditional Chinese, chi_tra, follows in the next pull
-# request of issue #53. That change adds "zh": "chi_tra" above, puts chi_tra
-# into OCR_LANGUAGE_ALLOWLIST with its apt line, and retires this set together
-# with its branch in findling.main.warn_on_uncovered_languages.
-SCANNERLESS_LANGUAGES = frozenset({"zh"})
 
 # Pages per document before the OCR loop stops and the state becomes truncated.
 # 30, not the 100 that STACK.md names, and the deviation is deliberate: an OCR
