@@ -10,7 +10,7 @@
 		"Both packages were cleared by the owner before they were fetched, decision E-07 of 21.11.2026 in .planning/phases/44-php-sicherheits-gates/44-OWNER-DECISIONS.md."
 	],
 	"require-dev": {
-		"nextcloud/ocp": "v35.0.3",
+		"nextcloud/ocp": "v35.0.4",
 		"vimeo/psalm": "6.21.4"
 	},
 	"config": {
