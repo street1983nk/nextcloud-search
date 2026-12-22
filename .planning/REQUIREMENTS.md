@@ -4,6 +4,7 @@
 **Core Value:** Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inklusive gescannter PDFs), ohne dass der Admin irgendetwas konfigurieren muss.
 **Milestone-Ziel:** Findling 1.8.0 bringt die vier schon gemergten, noch nicht veröffentlichten Änderungen (#60 Chinesisch-Suche über body_zh, #77 Pfad-Attribut der Treffer, #76 Arbeitsbestand je Art, #81 OCR für Traditionelles Chinesisch) mit vollständigen Release-Texten in den Store, dazu die Wiederherstellung aus dem Papierkorb eines Team Folders ohne Warten auf den nächtlichen Abgleich (Befund B-47-19-01), die neu gefassten zh_TW-Texte aus PR #84 und die Korrektur zu BL-F05.
 **Grundlage:** Owner-Entscheid vom 22.12.2026 zum Umfang; Befund B-47-19-01 aus Phase 47 (47-VOLLTEST.md, 47-19-SUMMARY.md, Owner-Entscheid vom 10.12.2026 in 47-FREIGABEN.md: Behebung in 1.8.0); BACKLOG.md Eintrag BL-F05; Stand der Issues und PRs am 23.12.2026 lesend geprüft. Keine Domain-Recherche: kein neues Fachgebiet, und was zum Hook post_restore zu wissen ist, steht in Phase 47 und wird bei der Phasenplanung vertieft (Owner-Entscheid 22.12.2026).
+**Freigabe:** Anforderungen und Roadmap am 23.12.2026 freigegeben (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen). Mit der Freigabe sind die fünf Vorschläge vom Milestone-Start aufgenommen: PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05. REL-16 bleibt.
 
 ## v1.10 Requirements
 
@@ -12,6 +13,10 @@
 - [ ] **IDX-16**: Eine Datei, die ein Nutzer aus dem Papierkorb eines Team Folders wiederherstellt, ist nach dem nächsten Poller-Durchgang wieder auffindbar und nicht erst nach dem nächtlichen Abgleich: die Companion-App hört zusätzlich zu `NodeRestoredEvent` auf den Hook `post_restore` (`\OCA\Files_Trashbin\Trashbin`, wiederhergestellter Pfad in `filePath`) und reiht dieselbe Arbeit ein wie beim Ereignis (Datei: Inhaltsaufgabe; Ordner: Teilbaum-Job mit dem Ordner als Wurzel und `kind=content`); eine Probe mit echter groupfolders-App zeigt den Befund am Stand 1.7.2 (rot) und die Behebung am Kandidaten (grün)
 - [ ] **IDX-17**: Der gewöhnliche Papierkorb sendet Hook und Ereignis für dieselbe Wiederherstellung; die doppelte Auslösung erzeugt weder eine zweite Zeile in der Warteschlange noch eine zweite Extraktion derselben Datei, gemessen an der Warteschlange und am Worker-Protokoll und nicht nur aus dem Konfliktzweig des QueueMapper gefolgert; Löschen und Wiederherstellen im gewöhnlichen Papierkorb wirkt weiter wie in 1.7.2 (Positivkontrolle)
 - [ ] **IDX-18**: Der Hook ist seit Nextcloud 21 abgekündigt: fehlt die Schnittstelle auf einer Instanz oder wird der Hook nicht mehr gesendet, startet die Companion-App fehlerfrei und verhält sich wie 1.7.2 (die nächtliche Selbstheilung holt die Datei zurück); geprüft gegen Nextcloud 33, 34 und 35 und mit abgeschalteter Papierkorb-App; die PHP-Gates (Psalm mit Taint-Analyse, php-cs-fixer, Routen-Attribut-Gate) bleiben grün, eine für die abgekündigte Schnittstelle nötige Ausnahme ist benannt und auf diese eine Stelle begrenzt
+
+### Prüfung (PRUEF)
+
+- [ ] **PRUEF-08**: Die Probe zu IDX-16 (Löschen und Wiederherstellen in einem Team Folder mit echter groupfolders-App, danach die Suche als Mitglied und als Nutzer ohne Recht) läuft dauerhaft in der CI-Strecke shared-storage-64 und nicht nur einmal von Hand: sie ist dort einmal nachweislich rot gesehen und am Kandidaten grün, und ein Wächter hält fest, dass sie nicht übersprungen wird; ein Beleg, der nur einmal von Hand lief, schützt keinen Nutzer vor dem Rückfall (aufgenommen am 23.12.2026 aus Vorschlag V-03)
 
 ### Kataloge (KAT)
 
@@ -26,6 +31,7 @@
 
 - [ ] **DOCS-03**: `CHANGELOG.md`, `CHANGELOG.de.md` und `CHANGELOG.fr.md` führen unter 1.8.0 dieselben Einträge im Gleichstand: Chinesisch-Suche über body_zh (#60, Schema 3 auf 4 ohne erzwungenen Umbau), Pfad-Attribut der Treffer (#77), Arbeitsbestand je Art in `occ findling:index` (#76), OCR für Traditionelles Chinesisch mit chi_tra (#81) und die Änderungen dieses Milestones (IDX-16, KAT-05, SRCH-05); heute nennt die englische Fassung nur #77 und #76, die deutsche und die französische sind unter Unreleased leer. Als Entwurf, den der Owner vor dem Release sieht und freigibt
 - [ ] **DOCS-04**: Die Zeile der Suchsprachen in `README.md` (Zeile 51), `README.en.md` (Zeile 49) und `README.fr.md` (Zeile 53) nennt Chinesisch als verfügbare Suchsprache, mit dem, was der Code dazu trägt (zh ohne Stammformreduktion wie cs, Scans über chi_tra). Als Entwurf, den der Owner vor dem Release sieht und freigibt
+- [ ] **DOCS-05**: `docs/reconcile.md` beschreibt im Abschnitt „Die Wiederherstellung aus dem Papierkorb“ auch den Fall Team Folder: was nach einer Wiederherstellung geschieht (Hook `post_restore`, dieselbe Arbeit wie beim Ereignis) und was auf einer Instanz gilt, auf der der Hook fehlt (der nächtliche Abgleich holt die Datei zurück); wer Team Folders betreibt, kann es dort nachlesen, und jede Angabe ist am Code oder an einer Messung belegt (aufgenommen am 23.12.2026 aus Vorschlag V-02)
 
 ### Store (STORE)
 
@@ -36,6 +42,9 @@
 
 - [ ] **RUECK-01**: Für Issue #58 (Tippfehler-tolerante Volltextsuche, Manuel-Materazzo, seit dem 21.11.2026 ohne jede Antwort) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: kurz und menschlich, auf Englisch, ohne Zusage, die der Owner nicht gegeben hat. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei
 - [ ] **RUECK-02**: Für Issue #61 (FlattusBlastus) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: er nennt, was 1.8.0 bringt (Arbeitsbestand je Art, #76) und was offen bleibt (der Stillstand vom 22.11., die Gründe der 1473 Fehler). Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe
+- [ ] **RUECK-03**: Für groupfolders liegt ein Fehlerbericht als Entwurfsdatei im Planungsordner der Phase, auf Englisch: die Wiederherstellung aus dem Papierkorb eines Team Folders löst kein `NodeRestoredEvent` aus, mit Version und Fundstelle belegt. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung; den Bericht sendet nur der Owner (aufgenommen am 23.12.2026 aus Vorschlag V-01)
+- [ ] **RUECK-04**: Für PR #84 liegt ein Antwortentwurf an foolfitz als Datei im Planungsordner der Phase (Dank, Hinweis auf den Squash ohne Co-Authored-By-Zeile), kurz und auf Englisch. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei (aufgenommen am 23.12.2026 aus Vorschlag V-04)
+- [ ] **RUECK-05**: Für Issue #53 liegt ein Antwortentwurf als Datei im Planungsordner der Phase: Chinesisch-Suche und chi_tra sind mit 1.8.0 ausgeliefert. Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe (aufgenommen am 23.12.2026 aus Vorschlag V-05)
 
 ### Release (REL)
 
@@ -57,15 +66,19 @@
 - Keine Änderung an Schema, Protokoll, PHP-Seite oder Katalogen; die drei Aufrufer von `build_query` (`api/search.py`, `api/snippets.py`, `api/diagnose.py`) erben die Korrektur; die Vorbedingung aus PROJECT.md („rewrite.py erst nach dem Merge von #60 anfassen“) ist seit dem 14.12.2026 erfüllt
 - Tragweite laut Backlog gering und ohne Rechteverletzung; mit im Paket ist nur die Baumhash-Konstante (REL-15)
 
-## Vorschläge außerhalb des bestätigten Umfangs (NICHT aufgenommen, Owner entscheidet)
+## Vorschläge vom Milestone-Start (am 23.12.2026 aufgenommen)
 
-Diese Punkte sind beim Milestone-Start aufgefallen. Sie stehen in keiner Phase und zählen nicht zur Abdeckung, bis der Owner sie aufnimmt.
+Diese fünf Punkte waren beim Milestone-Start aufgefallen und standen zunächst außerhalb des bestätigten Umfangs. Mit der Roadmap-Freigabe am 23.12.2026 sind sie aufgenommen (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen); die drei Entwürfe ausschließlich als Entwurfsdateien.
 
-- **V-01**: Fehlerbericht an groupfolders (die Wiederherstellung löst kein `NodeRestoredEvent` aus) als Entwurfsdatei; laut 47-19 geht der Bericht vom Owner aus, ob er schon gesendet ist, steht in keiner Datei
-- **V-02**: `docs/reconcile.md`, Abschnitt „Die Wiederherstellung aus dem Papierkorb“, beschreibt nur den Weg über `NodeRestoredEvent`; nach IDX-16 um den Hook und um Team Folders ergänzen
-- **V-03**: Die Probe zu IDX-16 dauerhaft in die CI-Strecke shared-storage-64 aufnehmen statt sie einmal zu messen; dabei die seit 47-18 vermerkte Nachbesserung am Wartebudget von `shared_storage_64.sh` miterledigen
-- **V-04**: Antwortentwurf an foolfitz für PR #84 (Dank, Hinweis auf den Squash ohne Co-Authored-By-Zeile), vom Owner zu senden
-- **V-05**: Antwortentwurf für Issue #53 nach dem Store-Release (Chinesisch-Suche und chi_tra sind mit 1.8.0 ausgeliefert), vom Owner zu senden
+| Vorschlag | Worum es ging | Aufgenommen als | Phase |
+|-----------|---------------|-----------------|-------|
+| V-01 | Fehlerbericht an groupfolders, nur als Entwurfsdatei, der Owner sendet | RUECK-03 | Phase 49 |
+| V-02 | `docs/reconcile.md` um den Hook und Team Folders ergänzen | DOCS-05 | Phase 48 |
+| V-03 | Die Probe zu IDX-16 dauerhaft in die CI-Strecke shared-storage-64 | PRUEF-08 | Phase 48 |
+| V-04 | Antwortentwurf an foolfitz für PR #84 | RUECK-04 | Phase 49 |
+| V-05 | Antwortentwurf für Issue #53 nach dem Store-Release | RUECK-05 | Phase 51 |
+
+Nicht mit aufgenommen ist die seit 47-18 vermerkte Nachbesserung am Wartebudget von `shared_storage_64.sh`; sie bleibt unter Future Requirements, solange PRUEF-08 sie nicht braucht.
 
 ## Future Requirements
 
@@ -86,16 +99,20 @@ Diese Punkte sind beim Milestone-Start aufgefallen. Sie stehen in keiner Phase u
 
 ## Traceability
 
-Zuordnung aus der Roadmap v1.10 vom 23.12.2026 (Vorschlag bis zur Freigabe durch die Vertretung des Owners). REL-15 steht bei Phase 51, weil dort beide Konstanten am Tag-Kopf geprüft werden; die Regel dahinter gilt als Erfolgskriterium auch in den Phasen 48, 49 und 50, die unter php/ oder backend/src/findling ändern. Die Vorschläge V-01 bis V-05 sind nicht zugeordnet.
+Zuordnung aus der Roadmap v1.10 vom 23.12.2026, freigegeben am 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen). REL-15 steht bei Phase 51, weil dort beide Konstanten am Tag-Kopf geprüft werden; die Regel dahinter gilt als Erfolgskriterium auch in den Phasen 48, 49 und 50, die unter php/ oder backend/src/findling ändern. Die Vorschläge V-01 bis V-05 sind nicht zugeordnet.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | IDX-16 | Phase 48 | Pending |
 | IDX-17 | Phase 48 | Pending |
 | IDX-18 | Phase 48 | Pending |
+| PRUEF-08 | Phase 48 | Pending |
+| DOCS-05 | Phase 48 | Pending |
 | SRCH-05 | Phase 49 | Pending |
 | RUECK-01 | Phase 49 | Pending |
 | RUECK-02 | Phase 49 | Pending |
+| RUECK-03 | Phase 49 | Pending |
+| RUECK-04 | Phase 49 | Pending |
 | KAT-05 | Phase 50 | Pending |
 | KAT-06 | Phase 50 | Pending |
 | DOCS-03 | Phase 51 | Pending |
@@ -109,9 +126,10 @@ Zuordnung aus der Roadmap v1.10 vom 23.12.2026 (Vorschlag bis zur Freigabe durch
 | REL-14 | Phase 51 | Pending |
 | REL-15 | Phase 51 | Pending |
 | REL-16 | Phase 51 | Pending |
+| RUECK-05 | Phase 51 | Pending |
 
-**Coverage:** 19 Anforderungen, 19 zugeordnet (Phase 48: 3, Phase 49: 3, Phase 50: 2, Phase 51: 11), keine doppelt, keine ohne Phase
+**Coverage:** 24 Anforderungen, 24 zugeordnet (Phase 48: 5, Phase 49: 5, Phase 50: 2, Phase 51: 12), keine doppelt, keine ohne Phase
 
 ---
 *Requirements defined: 2026-12-23 (Umfang: Owner-Entscheid 22.12.2026)*
-*Last updated: 2026-12-23, Traceability nach der Roadmap v1.10 (Phasen 48 bis 51) gefüllt*
+*Last updated: 2026-12-23, Roadmap-Freigabe: PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05 aufgenommen, 24 Anforderungen*

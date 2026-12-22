@@ -2,9 +2,9 @@
 gsd_state_version: "1.0"
 milestone: v1.10
 status: planning
-last_updated: "2026-12-22T23:46:26.000Z"
+last_updated: "2026-12-22T23:55:41.000Z"
 last_activity: 2026-12-23
-state_head: fd4028ca06e57a386246eb953859a44770bad0ec
+state_head: 132865e05cc318889d3b903d1bf8554cf165a4f7
 progress:
   total_phases: 4
   completed_phases: 0
@@ -27,8 +27,8 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 
 Phase: 48 (Wiederherstellung in Team Folders), noch nicht geplant
 Plan: -
-Status: Roadmap vorgeschlagen, wartet auf die Freigabe durch die Vertretung des abwesenden Owners (Phasen 48 bis 51, 19/19 Anforderungen zugeordnet); danach /gsd-plan-phase 48 und, parallel möglich, /gsd-plan-phase 49
-Last activity: 2026-12-23, Roadmap v1.10 als Vorschlag erstellt (vier Phasen 48 bis 51)
+Status: Roadmap freigegeben am 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen), Phasen 48 bis 51, 24/24 Anforderungen zugeordnet; als Nächstes /gsd-plan-phase 48, parallel möglich /gsd-plan-phase 49
+Last activity: 2026-12-23, Roadmap v1.10 freigegeben, dabei PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05 aufgenommen
 
 ## Performance Metrics
 
@@ -41,7 +41,8 @@ Last activity: 2026-12-23, Roadmap v1.10 als Vorschlag erstellt (vier Phasen 48 
 
 ### Roadmap Evolution
 
-- Roadmap v1.10 (2026-12-23, Vorschlag bis zur Freigabe): Phase 48 Wiederherstellung in Team Folders (IDX-16 bis 18), Phase 49 Feldsuche mit Umlaut und Antwortentwürfe (SRCH-05, RUECK-01/02), Phase 50 zh_TW-Texte aus PR #84 (KAT-05/06), Phase 51 Findling 1.8.0 (DOCS-03/04, STORE-05/06, REL-10 bis 16). 48 und 49 hängen an nichts und dürfen nebeneinander laufen; 50 folgt auf 48, weil beide PHP_TREE_HASH_TODAY verschieben und Docker brauchen; 51 hängt an 48, 49 und 50. Owner-Kontrollpunkte: Sichtprüfung PR #84 (50), Textentwürfe und Launch-Härtung (51), je eigene Freigabe für Push, Merge, Signatur, Tag, Store und jeden Kommentar; die Antwort in #61 erst nach dem Store-Release
+- Roadmap v1.10 freigegeben am 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen): vier Phasen 48 bis 51 in Reihenfolge und Zuschnitt des Vorschlags; die zwei geschärften Kriterien der Phase 48 (Zwischenzustand aus 47-19, Negativprobe ohne Recht) und der Absatz Reihenfolge bleiben; Phase 51 bleibt eine Phase; Phase 50 darf mit 48 tauschen, sobald der Owner für die Sichtprüfung da ist; v1.10 bleibt die Milestone-Nummer; REL-16 bleibt. Aufgenommen: V-02 als DOCS-05 und V-03 als PRUEF-08 in Phase 48, V-01 als RUECK-03 und V-04 als RUECK-04 in Phase 49, V-05 als RUECK-05 in Phase 51, die drei letzten nur als Entwurfsdateien (in nextcloud/*-Repos postet nur der Owner). Die Frage, wie PHP_TREE_HASH_TODAY in den Squash von PR #84 kommt, bleibt offene Planungsfrage der Phase 50. Abdeckung 24 von 24
+- Roadmap v1.10 (2026-12-23, Vorschlag, Stand vor der Freigabe mit 19 Anforderungen): Phase 48 Wiederherstellung in Team Folders (IDX-16 bis 18), Phase 49 Feldsuche mit Umlaut und Antwortentwürfe (SRCH-05, RUECK-01/02), Phase 50 zh_TW-Texte aus PR #84 (KAT-05/06), Phase 51 Findling 1.8.0 (DOCS-03/04, STORE-05/06, REL-10 bis 16). 48 und 49 hängen an nichts und dürfen nebeneinander laufen; 50 folgt auf 48, weil beide PHP_TREE_HASH_TODAY verschieben und Docker brauchen; 51 hängt an 48, 49 und 50. Owner-Kontrollpunkte: Sichtprüfung PR #84 (50), Textentwürfe und Launch-Härtung (51), je eigene Freigabe für Push, Merge, Signatur, Tag, Store und jeden Kommentar; die Antwort in #61 erst nach dem Store-Release
 
 ### Offene Punkte (über den Milestone hinaus)
 
@@ -57,6 +58,7 @@ Last activity: 2026-12-23, Roadmap v1.10 als Vorschlag erstellt (vier Phasen 48 
 - Befund B-47-19-01 (groupfolders stellt an der Node-Schicht vorbei wieder her, abgekündigter Hook post_restore): Behebung per Owner-Entscheid in 1.8.0
 - Stand 23.12.2026: PR #85 bis #90 sind gemergt, offen ist allein PR #84 (foolfitz, zh_TW, 18 Texte neu gefasst). pip-audit trägt eine benannte Ausnahme für CVE-2026-137940 (Pillow), gehalten von einem Wächtertest (PR #89, 1e6c2016). Der Zeitgrenzen-Fall tiff-of-100000-ifds misst gegen eine Kontrolldatei statt gegen die Engine (PR #90, 6d9ccb3a)
 - v1.7-Merkliste aus deferred-items.md der Phase 40 (Satz D bei Häufung, Endverdikt gateway_error, Kaltstart-Satz G1, Tombstones in indexed): beim new-milestone am 23.12.2026 gesichtet, nicht im Owner-Umfang von 1.8.0, bleibt in der Wiedervorlage
+- `.planning/state.json` (legt gsd-core seit dem Wechsel auf 1.25.0 bei Zustandsbefehlen an): wird nicht committet. gsd-core führt die Datei als kanonische Planungsdatei (bin/lib/artifacts.cjs, templates/README.md) und schließt sie anders als milestone.lock nicht selbst über info/exclude aus; ein Beleg, dass sie als Laufzeitdatei gedacht ist, fehlt, deshalb steht sie nicht in .gitignore. Owner entscheidet
 - Kill-Kriterium weiter aktiv: kündigt Nextcloud eine Elasticsearch-freie Volltextsuche mit OCR an, wird neu bewertet (quartalsweise searchvox und files_fulltextsearch_tesseract beobachten)
 
 ### Regeln (dauerhaft)
@@ -163,6 +165,6 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-22T23:46:26.000Z
-Stopped at: Roadmap v1.10 als Vorschlag erstellt (Phasen 48 bis 51); als Nächstes Freigabe der Roadmap durch die Vertretung des Owners, danach /gsd-plan-phase 48 und /gsd-plan-phase 49
+Last session: 2026-12-22T23:55:41.000Z
+Stopped at: Roadmap v1.10 freigegeben (Phasen 48 bis 51, 24 Anforderungen); als Nächstes /gsd-plan-phase 48
 Resume file: .planning/ROADMAP.md (Abschnitt v1.10 Findling 1.8.0)

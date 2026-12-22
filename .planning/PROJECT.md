@@ -29,8 +29,9 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 - BL-F05: ein ausgeschriebener Umlaut unter einem unbekannten Feld (`notiz:kuendigung`) findet nichts statt alles
 - Antwortentwürfe für Issue #58 (bis heute ohne Antwort) und Issue #61 (Antwort erst nach dem Store-Release), nur als Entwurfsdateien im Planungsordner
 - Release 1.8.0 nach den Hausregeln: Volltest DE/EN/FR, README-Faktencheck aller Sprachen, Umlaut-Audit aller nutzersichtbaren Texte, kurze Store-Texte mit Link auf die GitHub-Doku, GitHub-Release mit englischer Faktenliste, Launch-Härtung vor der Store-Abgabe, Baumhash-Konstanten bei jeder Änderung unter backend/src/findling oder php/
+- Mit der Roadmap-Freigabe am 23.12.2026 aufgenommen (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen): der Ablauf der Wiederherstellung in docs/reconcile.md, die Probe dazu dauerhaft in der CI-Strecke shared-storage-64, dazu drei weitere Entwurfsdateien (Fehlerbericht an groupfolders, Antwort an foolfitz zu PR #84, Antwort zu #53 nach dem Release)
 
-**Key context:** Umfang vom Owner am 22.12.2026 festgelegt; der Milestone-Start lief am 23.12.2026 in Vertretung des abwesenden Owners, die Roadmap ist ein Vorschlag bis zur Freigabe. Keine Domain-Recherche: kein neues Fachgebiet; was zum Hook post_restore zu wissen ist, steht in Phase 47 (47-VOLLTEST.md Befund B-47-19-01, 47-19-SUMMARY.md) und wird bei der Phasenplanung vertieft. Schema 4 kommt aus PR #60 ohne erzwungenen Umbau, Upgrade ab 1.7.2. Nicht in 1.8.0: die Fundstellen-Ansicht (erstes Feature nach 1.8.0, BACKLOG-fundstellen-ansicht-2026-12-21.md) und die Pro-Schiene. Phasen ab 48; die Phasenordner 37 bis 47 bleiben unter .planning/phases/ (Tests, CI und Doku verweisen darauf). Push, Merge, Tag, Store und jeder Kommentar je mit eigener Owner-Freigabe. Docker nur seriell und mit mindestens 4 GiB frei.
+**Key context:** Umfang vom Owner am 22.12.2026 festgelegt; der Milestone-Start lief am 23.12.2026 in Vertretung des abwesenden Owners, die Roadmap (Phasen 48 bis 51) ist seit dem 23.12.2026 freigegeben (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen). Keine Domain-Recherche: kein neues Fachgebiet; was zum Hook post_restore zu wissen ist, steht in Phase 47 (47-VOLLTEST.md Befund B-47-19-01, 47-19-SUMMARY.md) und wird bei der Phasenplanung vertieft. Schema 4 kommt aus PR #60 ohne erzwungenen Umbau, Upgrade ab 1.7.2. Nicht in 1.8.0: die Fundstellen-Ansicht (erstes Feature nach 1.8.0, BACKLOG-fundstellen-ansicht-2026-12-21.md) und die Pro-Schiene. Phasen ab 48; die Phasenordner 37 bis 47 bleiben unter .planning/phases/ (Tests, CI und Doku verweisen darauf). Push, Merge, Tag, Store und jeder Kommentar je mit eigener Owner-Freigabe. Docker nur seriell und mit mindestens 4 GiB frei.
 
 ## Vorheriger Milestone: v1.9 Findling 1.7.2 (geliefert 10.12.2026)
 
@@ -364,4 +365,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23, Milestone v1.10 Findling 1.8.0 gestartet (Umfang: Owner-Entscheid 22.12.2026)*
+*Last updated: 2026-12-23, Milestone v1.10 Findling 1.8.0 gestartet (Umfang: Owner-Entscheid 22.12.2026), Roadmap am selben Tag in Vertretung freigegeben*
