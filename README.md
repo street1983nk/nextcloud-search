@@ -26,9 +26,10 @@ Das Modell bringen Sie mit, kein Inhalt verlässt Ihren Server.
 - Volltextsuche mit deutscher Wortbehandlung: Komposita, Flexion, Umlaute,
   Phrasen, Ausschlüsse, Dateityp-Filter
 - Filter nach Dateityp oder Ordner direkt in der Nextcloud-Suche
-- Texterkennung für gescannte PDFs und Bilder: zehn Sprachen verfügbar
+- Texterkennung für gescannte PDFs und Bilder: elf Sprachen verfügbar
   (Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch,
-  Portugiesisch, Dänisch, Estnisch, Tschechisch), voreingestellt sind Deutsch,
+  Portugiesisch, Dänisch, Estnisch, Tschechisch, Traditionelles Chinesisch),
+  voreingestellt sind Deutsch,
   Englisch und Französisch
 - Semantische Suche: findet Dokumente auch über Umschreibungen
 - Ähnliche Dokumente: ein Link an jedem Treffer der Ergebnisseite listet

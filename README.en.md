@@ -26,8 +26,9 @@ You bring the model, and no content leaves your server.
 - Full text search with German word handling: compounds, inflection, umlauts,
   phrases, exclusions, a file type filter
 - Filter by file type or folder directly in the Nextcloud search
-- OCR for scanned PDFs and images: ten languages available (German, English,
-  French, Spanish, Italian, Dutch, Portuguese, Danish, Estonian, Czech),
+- OCR for scanned PDFs and images: eleven languages available (German, English,
+  French, Spanish, Italian, Dutch, Portuguese, Danish, Estonian, Czech,
+  Traditional Chinese),
   German, English and French switched on by default
 - Semantic search: finds documents through paraphrases
 - Similar documents: a link at every hit on the results page lists files with

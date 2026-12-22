@@ -1,17 +1,20 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: "1.0"
 milestone: v1.9
-milestone_name: Findling 1.7.2
+current_phase_name: Milestone v1.9 geschlossen am 2026-12-10, Phase 47 komplett, Archiv .planning/milestones/v1.9-*
 status: milestone-complete
-stopped_at: Milestone v1.9 am 2026-12-10 geschlossen und archiviert (.planning/milestones/v1.9-*). Nächster Schritt: /gsd:new-milestone (Owner)
-last_updated: "2026-12-10T12:55:00.000Z"
-last_activity: 2026-12-10 -- Milestone v1.9 geschlossen: Archive, MILESTONES, PROJECT, ROADMAP, RETROSPECTIVE nachgeführt, REQUIREMENTS.md entfernt
+stopped_at: "Milestone v1.9 am 2026-12-10 geschlossen und archiviert (.planning/milestones/v1.9-*). Nächster Schritt: /gsd:new-milestone (Owner)"
+last_updated: "2026-12-22T00:32:12.148Z"
+last_activity: 2026-12-10
+last_activity_desc: "/gsd:complete-milestone v1.9: v1.9-ROADMAP.md und v1.9-REQUIREMENTS.md archiviert, MILESTONES.md-Eintrag kuratiert, PROJECT.md-Evolution (4 Validated-Zeilen, 4 Key-Decision-Zeilen, Kandidaten nach v1.9), ROADMAP auf Details-Block kollabiert, RETROSPECTIVE um v1.9 erweitert, REQUIREMENTS.md per git rm entfernt, Debug-Session ss64 mit CI-Nachweis auf resolved gestempelt. Kein nacktes v1.9-Git-Tag (Präzedenz seit v1.0: nur Release-Tags im Repo). Phasenordner 47 bleibt unter .planning/phases/ (Präzedenz seit v1.6)"
+state_head: 55771dd6b6e889ede6675850c5c2bfa2f75b136a
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 23
   completed_plans: 23
   percent: 100
+milestone_name: Findling 1.7.2
 ---
 
 # Project State
@@ -29,7 +32,7 @@ Phase: keine (Milestone v1.9 geschlossen am 2026-12-10, Phase 47 komplett, Archi
 Plan: keiner
 Status: Zwischen den Milestones; Findling 1.7.2 steht im Store (beide Hälften, Tag v1.7.2 auf 4010cbe0)
 Last activity: 2026-12-10 -- /gsd:complete-milestone v1.9: v1.9-ROADMAP.md und v1.9-REQUIREMENTS.md archiviert, MILESTONES.md-Eintrag kuratiert, PROJECT.md-Evolution (4 Validated-Zeilen, 4 Key-Decision-Zeilen, Kandidaten nach v1.9), ROADMAP auf Details-Block kollabiert, RETROSPECTIVE um v1.9 erweitert, REQUIREMENTS.md per git rm entfernt, Debug-Session ss64 mit CI-Nachweis auf resolved gestempelt. Kein nacktes v1.9-Git-Tag (Präzedenz seit v1.0: nur Release-Tags im Repo). Phasenordner 47 bleibt unter .planning/phases/ (Präzedenz seit v1.6)
-Progress: v1.9 abgeschlossen (23/23 Pläne)
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -151,9 +154,11 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Quick Tasks Completed
 
-| ID | Beschreibung | Datum | Commit |
-|----|--------------|-------|--------|
-| 261214-jci | PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen | 2026-12-14 | 97a72f52 auf fix/work-stock-per-kind |
+| # | Description | Date | Commit | Status | Directory |
+| --- | ------------- | ------ | -------- | -------- | ----------- |
+| 261214-jci | Beschreibung: PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen · Datum: 2026-12-14 | — | 97a72f52 auf fix/work-stock-per-kind | — | — |
+| 2 | Backlog: Fundstellen-Ansicht auf erstes Feature nach 1.8.0 hochgestuft (Astrolabe hat seinen Chunk-Viewer am 02.12. entfernt) | 2026-12-21 | 15cfa77f | — | — |
+| 3 | OCR-Sprachzahl nach PR 81 in allen drei READMEs auf elf gezogen und Traditionelles Chinesisch ergaenzt | 2026-12-22 | 55771dd6 | — | — |
 
 ## Session Continuity
 
