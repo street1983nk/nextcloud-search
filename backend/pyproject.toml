@@ -8,11 +8,11 @@ license = "AGPL-3.0-or-later"
 authors = [{ name = "street1983nk" }]
 dependencies = [
     "nc-py-api[app]==0.31.0",
-    "fastapi==0.165.0",
+    "fastapi==0.165.2",
     "httpx==0.29.0",
     "tantivy==0.26.2",
     "pypdfium2==5.15.2",
-    "pypdf==7.2.0",
+    "pypdf==7.3.0",
     "python-docx==1.2.0",
     "python-pptx==1.0.2",
     "openpyxl==3.1.5",
