@@ -4,10 +4,10 @@ milestone: v1.9
 current_phase_name: Milestone v1.9 geschlossen am 2026-12-10, Phase 47 komplett, Archiv .planning/milestones/v1.9-*
 status: milestone-complete
 stopped_at: "Milestone v1.9 am 2026-12-10 geschlossen und archiviert (.planning/milestones/v1.9-*). Nächster Schritt: /gsd:new-milestone (Owner)"
-last_updated: "2026-12-22T00:32:12.148Z"
+last_updated: "2026-12-23T09:00:00.000Z"
 last_activity: 2026-12-10
 last_activity_desc: "/gsd:complete-milestone v1.9: v1.9-ROADMAP.md und v1.9-REQUIREMENTS.md archiviert, MILESTONES.md-Eintrag kuratiert, PROJECT.md-Evolution (4 Validated-Zeilen, 4 Key-Decision-Zeilen, Kandidaten nach v1.9), ROADMAP auf Details-Block kollabiert, RETROSPECTIVE um v1.9 erweitert, REQUIREMENTS.md per git rm entfernt, Debug-Session ss64 mit CI-Nachweis auf resolved gestempelt. Kein nacktes v1.9-Git-Tag (Präzedenz seit v1.0: nur Release-Tags im Repo). Phasenordner 47 bleibt unter .planning/phases/ (Präzedenz seit v1.6)"
-state_head: 55771dd6b6e889ede6675850c5c2bfa2f75b136a
+state_head: 51aa3f1e301cb7c4f999686583b00cb867987259
 progress:
   total_phases: 1
   completed_phases: 1
@@ -45,16 +45,17 @@ Progress: [██████████] 100%
 
 ### Offene Punkte (über den Milestone hinaus)
 
-- PR #60 (foolfitz, body_zh): rebased auf 4010cbe0, mergefähig; Owner hat Merge als 1.8.0 zugesagt. Reihenfolge beachten: solange der Tag v1.7.2 auf ci_head 4010cbe0 sitzt, ist die Reihenfolge egal; bei neuem Tag-Datum erst taggen, dann mergen
-- PR #76 (Arbeitsbestand je Art, Fix zu #61): 54 Checks grün, wartet auf Merge (Owner)
-- PR #70 (Dependabot, 8 Python-Pakete): CI grün nach THIRD-PARTY.md-Reparatur; NICHT vor 1.7.2 mergen (bricht die Abhängigkeitsbindung des Messberichts); Achtung: durch unseren Push aktualisiert Dependabot den Branch nicht mehr selbst
+- PR #60 (foolfitz, body_zh): gemergt am 14.12.2026 als 94e1920d (Schema 3 auf 4 ohne erzwungenen Umbau), auf main und noch in keinem Release; reist mit 1.8.0
+- PR #76 (Arbeitsbestand je Art, zu #61): gemergt am 14.12.2026 als 7c26191c, auf main und noch in keinem Release; reist mit 1.8.0
+- PR #70 (Dependabot, 8 Python-Pakete): am 14.12.2026 ohne Merge geschlossen; die Python-Gruppe kam stattdessen über PR #78 (8f8236d5, 14.12.) und PR #85 (2b22230f, 22.12.) auf main
 - Issue #59: Kern in 1.7.0 behoben, Melder hat nie bestätigt; Rückfrage sinnvoll (Owner)
-- Issue #61: offen bis der Stillstand vom 22.11. erklärt ist; OCR-Fix liegt auf dem nicht gepushten Branch fix/261207-harp-cert-race
+- Issue #61: offen; letzte Antwort des Owners am 09.12., seither keine Rückmeldung des Melders. Der Stillstand vom 22.11. ist weiter unerklärt, zwei Rückfragen stehen aus (Logs, falls er wiederkommt; Gründe der 1473 Fehler). Den Branch fix/261207-harp-cert-race gibt es nicht mehr: sein Inhalt (Start wartet auf die Client-Zertifikate) ist als PR #69 gemergt (e393e565, 07.12.) und steckt in 1.7.2; die Zählung je Art aus PR #76 liegt auf main. Nächste Antwort im Issue erst nach dem Store-Release von 1.8.0
 - Issue #25 (E-47-12): Nenner der Abdeckung, bewusst offen
 - Issues #43, #53, #58: Wünsche, offen und so gewollt
 - Nachbesserungen ohne Eile: deploy-harp trennt HEAD-Fehler nicht von "Tag existiert nicht" (DNS-Fall 10.12.); shared_storage_64.sh zählt Aufrufe statt Job-Ausführungen beim Wartebudget (seit 47-18 vermerkt)
 - Teststapel der Dev-Instanz GESTOPPT, nicht abgebaut (Volumes findling-vt47_harp-certs, findling-vt47_nextcloud, nc_app_findling_backend_data); wird für nichts mehr gebraucht, kann bei Platzbedarf weg
 - Befund B-47-19-01 (groupfolders stellt an der Node-Schicht vorbei wieder her, abgekündigter Hook post_restore): Behebung per Owner-Entscheid in 1.8.0
+- Stand 23.12.2026: PR #85 bis #90 sind gemergt, offen ist allein PR #84 (foolfitz, zh_TW, 18 Texte neu gefasst). pip-audit trägt eine benannte Ausnahme für CVE-2026-137940 (Pillow), gehalten von einem Wächtertest (PR #89, 1e6c2016). Der Zeitgrenzen-Fall tiff-of-100000-ifds misst gegen eine Kontrolldatei statt gegen die Engine (PR #90, 6d9ccb3a)
 - v1.7-Merkliste aus deferred-items.md der Phase 40 (Satz D bei Häufung, Endverdikt gateway_error, Kaltstart-Satz G1, Tombstones in indexed) beim new-milestone sichten
 - Kill-Kriterium weiter aktiv: kündigt Nextcloud eine Elasticsearch-freie Volltextsuche mit OCR an, wird neu bewertet (quartalsweise searchvox und files_fulltextsearch_tesseract beobachten)
 
@@ -157,7 +158,7 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 | # | Description | Date | Commit | Status | Directory |
 | --- | ------------- | ------ | -------- | -------- | ----------- |
 | 261214-jci | Beschreibung: PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen · Datum: 2026-12-14 | — | 97a72f52 auf fix/work-stock-per-kind | — | — |
-| 2 | Backlog: Fundstellen-Ansicht auf erstes Feature nach 1.8.0 hochgestuft (Astrolabe hat seinen Chunk-Viewer am 02.12. entfernt) | 2026-12-21 | 15cfa77f | — | — |
+| 2 | Backlog: Fundstellen-Ansicht auf erstes Feature nach 1.8.0 hochgestuft (Astrolabe hat seinen Chunk-Viewer am 02.12. entfernt) | 2026-12-21 | 1f5a65ad | — | — |
 | 3 | OCR-Sprachzahl nach PR 81 in allen drei READMEs auf elf gezogen und Traditionelles Chinesisch ergaenzt | 2026-12-22 | 55771dd6 | — | — |
 
 ## Session Continuity
