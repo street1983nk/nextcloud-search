@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v1.10
 status: planning
-last_updated: "2026-12-22T23:36:07.885Z"
+last_updated: "2026-12-22T23:46:26.000Z"
 last_activity: 2026-12-23
-state_head: 8dcdbf29e861f1e0ca228d1ccfedcf942774bc49
+state_head: fd4028ca06e57a386246eb953859a44770bad0ec
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -25,10 +25,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 48 (Wiederherstellung in Team Folders), noch nicht geplant
 Plan: -
-Status: Defining requirements
-Last activity: 2026-12-23, Milestone v1.10 gestartet (in Vertretung des Owners, Umfang nach Owner-Entscheid vom 22.12.2026)
+Status: Roadmap vorgeschlagen, wartet auf die Freigabe durch die Vertretung des abwesenden Owners (Phasen 48 bis 51, 19/19 Anforderungen zugeordnet); danach /gsd-plan-phase 48 und, parallel möglich, /gsd-plan-phase 49
+Last activity: 2026-12-23, Roadmap v1.10 als Vorschlag erstellt (vier Phasen 48 bis 51)
 
 ## Performance Metrics
 
@@ -38,6 +38,10 @@ Last activity: 2026-12-23, Milestone v1.10 gestartet (in Vertretung des Owners, 
 - Ältere Werte je Plan: Git-Historie dieser Datei (Stand vor dem v1.9-Close)
 
 ## Accumulated Context
+
+### Roadmap Evolution
+
+- Roadmap v1.10 (2026-12-23, Vorschlag bis zur Freigabe): Phase 48 Wiederherstellung in Team Folders (IDX-16 bis 18), Phase 49 Feldsuche mit Umlaut und Antwortentwürfe (SRCH-05, RUECK-01/02), Phase 50 zh_TW-Texte aus PR #84 (KAT-05/06), Phase 51 Findling 1.8.0 (DOCS-03/04, STORE-05/06, REL-10 bis 16). 48 und 49 hängen an nichts und dürfen nebeneinander laufen; 50 folgt auf 48, weil beide PHP_TREE_HASH_TODAY verschieben und Docker brauchen; 51 hängt an 48, 49 und 50. Owner-Kontrollpunkte: Sichtprüfung PR #84 (50), Textentwürfe und Launch-Härtung (51), je eigene Freigabe für Push, Merge, Signatur, Tag, Store und jeden Kommentar; die Antwort in #61 erst nach dem Store-Release
 
 ### Offene Punkte (über den Milestone hinaus)
 
@@ -159,6 +163,6 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-22T23:37:00.000Z
-Stopped at: Milestone v1.10 Findling 1.8.0 gestartet; als Nächstes Anforderungen und Roadmap
-Resume file: .planning/PROJECT.md (Current Milestone v1.10)
+Last session: 2026-12-22T23:46:26.000Z
+Stopped at: Roadmap v1.10 als Vorschlag erstellt (Phasen 48 bis 51); als Nächstes Freigabe der Roadmap durch die Vertretung des Owners, danach /gsd-plan-phase 48 und /gsd-plan-phase 49
+Resume file: .planning/ROADMAP.md (Abschnitt v1.10 Findling 1.8.0)

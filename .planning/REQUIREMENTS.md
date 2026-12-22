@@ -86,13 +86,32 @@ Diese Punkte sind beim Milestone-Start aufgefallen. Sie stehen in keiner Phase u
 
 ## Traceability
 
-Wird beim Erstellen der Roadmap gefüllt.
+Zuordnung aus der Roadmap v1.10 vom 23.12.2026 (Vorschlag bis zur Freigabe durch die Vertretung des Owners). REL-15 steht bei Phase 51, weil dort beide Konstanten am Tag-Kopf geprüft werden; die Regel dahinter gilt als Erfolgskriterium auch in den Phasen 48, 49 und 50, die unter php/ oder backend/src/findling ändern. Die Vorschläge V-01 bis V-05 sind nicht zugeordnet.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| IDX-16 | Phase 48 | Pending |
+| IDX-17 | Phase 48 | Pending |
+| IDX-18 | Phase 48 | Pending |
+| SRCH-05 | Phase 49 | Pending |
+| RUECK-01 | Phase 49 | Pending |
+| RUECK-02 | Phase 49 | Pending |
+| KAT-05 | Phase 50 | Pending |
+| KAT-06 | Phase 50 | Pending |
+| DOCS-03 | Phase 51 | Pending |
+| DOCS-04 | Phase 51 | Pending |
+| STORE-05 | Phase 51 | Pending |
+| STORE-06 | Phase 51 | Pending |
+| REL-10 | Phase 51 | Pending |
+| REL-11 | Phase 51 | Pending |
+| REL-12 | Phase 51 | Pending |
+| REL-13 | Phase 51 | Pending |
+| REL-14 | Phase 51 | Pending |
+| REL-15 | Phase 51 | Pending |
+| REL-16 | Phase 51 | Pending |
 
-**Coverage:** 19 Anforderungen, Zuordnung offen
+**Coverage:** 19 Anforderungen, 19 zugeordnet (Phase 48: 3, Phase 49: 3, Phase 50: 2, Phase 51: 11), keine doppelt, keine ohne Phase
 
 ---
 *Requirements defined: 2026-12-23 (Umfang: Owner-Entscheid 22.12.2026)*
-*Last updated: 2026-12-23, Erstfassung beim Milestone-Start*
+*Last updated: 2026-12-23, Traceability nach der Roadmap v1.10 (Phasen 48 bis 51) gefüllt*
