@@ -32,7 +32,7 @@ from typing import Any, NamedTuple
 
 import pytest
 
-from findling.config import ARCHIVE_MAX_RATIO
+from findling.config import ARCHIVE_MAX_RATIO, settings
 from findling.extract import sandbox
 from findling.extract.errors import Reason, State
 from hostile import (
@@ -303,6 +303,25 @@ def test_every_xml_bomb_of_the_corpus_ends_in_a_named_verdict(
 # cap. Since plan 36-09 the walk ends at the page cap (F-36-07-1): frames are
 # asked for one by one with a probe, up to ocr_max_pages and one beyond, and
 # n_frames is never read (measured on 2026-10-21 in the child: 0.20 s).
+#
+# What the five seconds are held against (2026-12-22). They were set as a bound
+# on the whole run of the case, on the day the job of python.yml carried no OCR
+# engine: the case ended in failed(ocr_unavailable) right behind the walk, and
+# the run was the walk. Since 2026-12-18 that job installs tesseract (issue
+# #82), the case reads every page up to the cap through the real engine and
+# ends in skipped(empty_text), and its run is the walk plus thirty pages of
+# OCR: 5.46 s, 5.50 s, 5.61 s and 5.76 s on four runners that day, each of them
+# red, on a file whose walk had not changed. The bound had become a bound on
+# the speed of the engine, which no hostile file sets.
+#
+# So the walk is measured the way it is defined, as what the hundred thousand
+# IFDs cost beyond the page cap: the same pages in a file that ends one frame
+# behind the cap give the control (same decoding, same OCR, same probe beyond
+# the cap), and the hostile file may take the five seconds more than that and
+# no longer. Whatever the engine costs is on both sides and falls out. The run
+# as a whole keeps the bound every case has (CASE_SECONDS, named_and_quick).
+# The count of the frames asked for is held in the process by test_ocr.py
+# (test_a_tiff_of_40000_ifds_costs_the_page_cap_and_not_the_chain).
 _FRAME_WALK_SECONDS = 5.0
 
 _IMAGE_CASES: dict[str, Case] = {
@@ -314,9 +333,7 @@ _IMAGE_CASES: dict[str, Case] = {
     # Pillow refuses a zTXt chunk over MAX_TEXT_CHUNK (1 MiB) with a ValueError.
     "png-text-bomb": Case(png_text_bomb, PNG, CORRUPT, None, "A3: a named verdict"),
     "tiff-ifd-cycle": Case(tiff_ifd_cycle, TIFF, READABLE, None, "A3: Pillow sees the cycle"),
-    "tiff-of-100000-ifds": Case(
-        tiff_many_ifds, TIFF, READABLE, None, "A3: frame walk under the deadline", seconds=_FRAME_WALK_SECONDS
-    ),
+    "tiff-of-100000-ifds": Case(tiff_many_ifds, TIFF, READABLE, None, "A3: frame walk under the deadline"),
 }
 
 # Every case of this table runs (plan 36-09, D-36-17, F-36-07-1).
@@ -328,6 +345,49 @@ def test_every_picture_of_the_corpus_ends_in_a_named_verdict(
     case: str, worker: sandbox.ExtractionWorker, tmp_path: Path
 ) -> None:
     _check(_IMAGE_CASES[case], worker, tmp_path)
+
+
+def walk_cost(hostile: float, controls: tuple[float, ...]) -> float:
+    """What the hostile file took beyond its control, against the mean of the control runs."""
+    return hostile - sum(controls) / len(controls)
+
+
+def test_a_hundred_thousand_ifds_cost_no_more_than_the_page_cap(
+    worker: sandbox.ExtractionWorker, tmp_path: Path
+) -> None:
+    """The frame walk ends at the page cap: the chain behind it costs under five seconds, engine or not.
+
+    The control ends one frame behind the cap, so it gets the same pages, the same probe
+    beyond the cap and the same verdict; it runs before and after the hostile file, and the
+    mean of the two takes a drift of the runner out. Before plan 36-09 the difference was
+    27 s (n_frames walked the whole chain).
+    """
+    behind_the_cap = settings().ocr_max_pages + 1
+    runs = []
+    for name, count in (("before", behind_the_cap), ("hostile", 100_000), ("after", behind_the_cap)):
+        folder = tmp_path / name
+        folder.mkdir()
+        ran, _ = corpus_case(worker, folder, _JOB, tiff_many_ifds(count), TIFF)
+        runs.append(ran)
+    before, hostile, after = runs
+
+    verdicts = {(ran.outcome.state, ran.outcome.reason) for ran in runs}
+    assert len(verdicts) == 1, verdicts
+    assert verdicts <= READABLE
+    cost = walk_cost(hostile.seconds, (before.seconds, after.seconds))
+    assert cost < _FRAME_WALK_SECONDS, (before.seconds, hostile.seconds, after.seconds)
+
+
+def test_the_walk_cost_is_what_the_file_took_beyond_its_control() -> None:
+    """The arithmetic of the bound, with the numbers of both days."""
+    # 2026-12-22, a runner with an engine: thirty pages of OCR on both sides, the walk on one.
+    assert walk_cost(5.76, (5.40, 5.60)) == pytest.approx(0.26)
+    assert walk_cost(5.76, (5.40, 5.60)) < _FRAME_WALK_SECONDS
+    # Before plan 36-09: the chain is walked whole, with or without an engine.
+    assert walk_cost(27.8, (0.2, 0.2)) > _FRAME_WALK_SECONDS
+    assert walk_cost(33.2, (5.4, 5.6)) > _FRAME_WALK_SECONDS
+    # A walk of 40 000 IFDs (5.51 s) stays under the bound of a whole case and is still seen.
+    assert walk_cost(11.0, (5.4, 5.6)) > _FRAME_WALK_SECONDS
 
 
 # -- mails ---------------------------------------------------------------------------------------
