@@ -18,6 +18,20 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 
 **Shipped:** Findling 1.7.0 im Nextcloud App Store (beide Apps, eingereicht 26.11.2026, store-submit 45898491529, 2x HTTP 201, Tag v1.7.0 auf 22f98ef2, Store-API 27.11. beide Apps 1.7.0). Milestone v1.7 am 27.11.2026 geschlossen und archiviert (.planning/milestones/v1.7-*): Phasen 44 und 45, 37 Pläne, alle 15 Anforderungen erfüllt. Antworten in #45, #53, #59, #25 und PRs #56, #57, #60 gepostet 27.11. Kein v1.7-MILESTONE-AUDIT; Nachweise: 44-SECURITY.md, 45-SECURITY.md (91 IDs, threats_open 0), 45-AUDIT.md, 45-ABNAHME.md, 45-VOLLTEST.md, docs/store-listing.md. Nächster Schritt: /gsd:new-milestone (Owner-Entscheid offen).
 
+## Current Milestone: v1.10 Findling 1.8.0
+
+**Goal:** Findling 1.8.0 bringt die vier schon gemergten, noch nicht veröffentlichten Änderungen (Chinesisch-Suche über body_zh, Pfad-Attribut der Treffer, Arbeitsbestand je Art, OCR für Traditionelles Chinesisch) mit vollständigen Release-Texten in den Store, dazu die Wiederherstellung aus dem Papierkorb eines Team Folders ohne Warten auf den nächtlichen Abgleich (Befund B-47-19-01), die neu gefassten zh_TW-Texte aus PR #84 und die Korrektur zu BL-F05.
+
+**Target features (Owner-Entscheid 22.12.2026):**
+- Listener auf den abgekündigten Hook post_restore: eine in einem Team Folder wiederhergestellte Datei ist nach dem nächsten Poller-Durchgang wieder auffindbar (B-47-19-01, groupfolders stellt an der Node-Schicht vorbei wieder her; Behebung laut Owner-Entscheid vom 10.12.2026 in 1.8.0)
+- PR #84 von foolfitz (zh_TW, 18 Texte neu gefasst): Merge als Squash ohne Co-Authored-By-Zeile, erst nach gemeinsamer Sichtprüfung mit dem Owner per Playwright bei 320 und 375 px
+- Release-Texte für das, was schon auf main liegt (#60 body_zh, #77 Pfad-Attribut, #76 Arbeitsbestand je Art, #81 chi_tra): CHANGELOG EN/DE/FR, Suchsprachen-Zeile der drei READMEs, backend/appinfo/info.xml (zh und chi_tra fehlen dort), Store-Listing; alles als Entwurf, den der Owner vor dem Release sieht
+- BL-F05: ein ausgeschriebener Umlaut unter einem unbekannten Feld (`notiz:kuendigung`) findet nichts statt alles
+- Antwortentwürfe für Issue #58 (bis heute ohne Antwort) und Issue #61 (Antwort erst nach dem Store-Release), nur als Entwurfsdateien im Planungsordner
+- Release 1.8.0 nach den Hausregeln: Volltest DE/EN/FR, README-Faktencheck aller Sprachen, Umlaut-Audit aller nutzersichtbaren Texte, kurze Store-Texte mit Link auf die GitHub-Doku, GitHub-Release mit englischer Faktenliste, Launch-Härtung vor der Store-Abgabe, Baumhash-Konstanten bei jeder Änderung unter backend/src/findling oder php/
+
+**Key context:** Umfang vom Owner am 22.12.2026 festgelegt; der Milestone-Start lief am 23.12.2026 in Vertretung des abwesenden Owners, die Roadmap ist ein Vorschlag bis zur Freigabe. Keine Domain-Recherche: kein neues Fachgebiet; was zum Hook post_restore zu wissen ist, steht in Phase 47 (47-VOLLTEST.md Befund B-47-19-01, 47-19-SUMMARY.md) und wird bei der Phasenplanung vertieft. Schema 4 kommt aus PR #60 ohne erzwungenen Umbau, Upgrade ab 1.7.2. Nicht in 1.8.0: die Fundstellen-Ansicht (erstes Feature nach 1.8.0, BACKLOG-fundstellen-ansicht-2026-12-21.md) und die Pro-Schiene. Phasen ab 48; die Phasenordner 37 bis 47 bleiben unter .planning/phases/ (Tests, CI und Doku verweisen darauf). Push, Merge, Tag, Store und jeder Kommentar je mit eigener Owner-Freigabe. Docker nur seriell und mit mindestens 4 GiB frei.
+
 ## Vorheriger Milestone: v1.9 Findling 1.7.2 (geliefert 10.12.2026)
 
 Hotfix Issue #64 (Team Folders auf einem Storage, Abgleich je Mount-Wurzel, Selbstheilung nach dem Update), Phase 47, 23 Pläne; Archiv: .planning/milestones/v1.9-*.
@@ -27,6 +41,8 @@ Hotfix Issue #64 (Team Folders auf einem Storage, Abgleich je Mount-Wurzel, Selb
 Fünf kleine Befunde aus Phase 45 (I-45-10-04, I-45-10-06, I-45-10-08, I-45-10-07, I-45-12-01) plus #63, Phase 46.
 
 ## Next Milestone Goals (Kandidaten nach v1.9, Owner entscheidet)
+
+Stand 23.12.2026: Punkt 1 ist im Milestone v1.10 aufgegangen (PR #60 gemergt als 94e1920d, chi_tra über PR #81 als 98290c1d, BL-F05 im Umfang). Punkt 2 ist erledigt: PR #76 gemergt (7c26191c), PR #70 ohne Merge geschlossen (die Python-Gruppe kam über PR #78 und PR #85), der Inhalt des Branches fix/261207-harp-cert-race ist als PR #69 gemergt (e393e565, in 1.7.2). Die Punkte 3 bis 5 stehen unverändert; die Liste darunter ist der Stand vom 10.12.2026.
 
 1. **Findling 1.8.0 mit body_zh (#53):** PR #60 von foolfitz ist auf 4010cbe0 rebased und mergefähig, Owner hat den Merge als 1.8.0 zugesagt (Schema 3 auf 4); danach OCR chi_tra und Messbericht. Issue #74-Befund liegt als BL-F05 im Backlog (rewrite.py, erst nach dem Merge von #60 anfassen).
 2. **Offene PRs und Zweige:** PR #76 (Arbeitsbestand je Art, Fix zu #61) mergen; PR #70 (Dependabot, 8 Python-Pakete) erst nach 1.7.2 mergen, weil es die Abhängigkeiten des Messberichts erneut bricht; Branch fix/261207-harp-cert-race (OCR-Fix zu #61) pushen oder verwerfen.
@@ -130,11 +146,11 @@ Damalige Ziele v1.7:
 
 ### Active
 
-Kein aktiver Milestone (v1.9 geschlossen 10.12.2026); der nächste startet mit /gsd:new-milestone.
+Milestone v1.10 Findling 1.8.0 (.planning/REQUIREMENTS.md): Wiederherstellung in Team Folders (B-47-19-01), PR #84, Release-Texte für #60, #77, #76 und #81, BL-F05, Antwortentwürfe #58 und #61, Release nach den Hausregeln; Phasen ab 48.
 
 Kandidaten danach:
-- Findling 1.8.0: body_zh (#53, PR #60 von foolfitz, rebased und mergefähig, Merge vom Owner zugesagt), danach OCR chi_tra und Messbericht
-- Dedup Weg B (vertagt aus v1.6, D-39-02); Merkliste aus deferred-items.md der Phase 40 sichten
+- Fundstellen-Ansicht: erstes Feature nach 1.8.0 (Owner-Entscheid 21.12.2026, .planning/BACKLOG-fundstellen-ansicht-2026-12-21.md)
+- Dedup Weg B (vertagt aus v1.6, D-39-02); Merkliste aus deferred-items.md der Phase 40 (am 23.12.2026 gesichtet, nicht im Umfang von 1.8.0)
 
 Vorlaeufig spaeter: granite-Wechsel (nur mit Bedingung, Verdikt 35-11), kleiner Reranker, CLIP-Bildsuche (SigLIP2, Lizenz je Modell), whisper.cpp-Transkription als Opt-in.
 
@@ -153,6 +169,7 @@ Weiter in der Wiedervorlage: Sortierung nach Name/Groesse (Schema-Sprung), Mimet
 
 ## Context
 
+- Stand 23.12.2026: Milestone v1.10 (Findling 1.8.0) gestartet. Seit 1.7.2 liegen vier nutzersichtbare Änderungen ohne Release auf main: Chinesisch-Suche über body_zh (#60, 94e1920d, Schema 3 auf 4), Pfad-Attribut der Treffer (#77, 37c2e579), Arbeitsbestand je Art in occ findling:index (#76, 7c26191c) und OCR für Traditionelles Chinesisch (#81, 98290c1d). Offen ist allein PR #84 (foolfitz, zh_TW).
 - Stand 10.12.2026: zehn Milestones geliefert, v1.9 mit Findling 1.7.2 (Hotfix #64, Team Folders auf einem Storage, Abgleich je Mount-Wurzel); neue CI-Strecke shared-storage-64 (10 Team Folders auf einem Storage) plus Upgrade-Strecke ab 1.7.1 mit gesätem #64-Zustand; Messbericht docs/measurements/2026-12-dauerlauf-teamfolders/.
 - Stand 27.11.2026: acht Milestones geliefert, v1.7 mit Findling 1.7.0 (26.11. eingereicht, PHP-Sicherheits-Gates, #45, #59, #25, zh_TW); foolfitz liefert body_zh als PR #60. Stand 21.11.2026: sieben Milestones geliefert, v1.6 mit sechs Store-Releases 1.6.0 bis 1.6.5 (29.10. bis 16.11.); Community-Beiträge von foolfitz (zh_TW, Locale-Fix) als Fork-PRs offen; PHPUnit läuft lokal über scripts/dev/phpunit_docker.sh (Phase 42).
 - Stand 28.10.2026: sechs Milestones geliefert (v1.0 am 07.09., v1.1 am 11.09., v1.2 am 21.09., v1.3 am 27.09., v1.4 am 06.10., v1.5 am 21.10. eingereicht / 28.10. geschlossen), Backend Python 3.13/Tantivy (onnxruntime/tokenizers direkt), Companion PHP, ~6.400 Python-Tests + PHP-Suite (846 Tests), 8 CI-Workflows inkl. Fremdinstallations- und Upgrade-Strecke (deploy-harp), Messberichte unter docs/measurements/.
@@ -222,6 +239,8 @@ Weiter in der Wiedervorlage: Sortierung nach Name/Groesse (Schema-Sprung), Mimet
 | #59: erneutes Öffnen als Besitzer nur bei belegter Secure-View-Ablehnung, sonst policy_blocked (E1, E2) | Lesen ja, Sperre umgehen nie | ✓ Good, live über den Update-Weg 1.6.5 auf 1.7.0 belegt |
 | #25 F3 eingedämmt vor den Melder-Daten (OCR_HANDOVER_LIMIT 3, Owner 24.11.) | Schutz gegen endloses Kreisen, harmlos für gesunde Dateien | , Pending, Logs zeigten echten OCR-Rückstand, Sicherung bleibt |
 | Tag-Kopf = CI-geprüfter Kopf 22f98ef2 statt Code-Commit c1cb767c | CI läuft nur auf gepushten Köpfen, Code identisch | ✓ Good, sieben Gates grün auf dem Tag-Kopf |
+| 1.8.0 bündelt die gemergten Änderungen (#60, #77, #76, #81) mit dem post_restore-Listener, PR #84 und BL-F05; die Fundstellen-Ansicht folgt erst danach (Owner 21. und 22.12.2026) | Vier nutzersichtbare Änderungen liegen ohne Release auf main, und die Behebung von B-47-19-01 ist seit dem 10.12.2026 für 1.8.0 entschieden | Pending (v1.10) |
+| PR #84 erst nach gemeinsamer Sichtprüfung bei 320 und 375 px, Squash ohne Co-Authored-By-Zeile (Owner 22.12.2026) | Die 18 Texte hat niemand im Browser gesehen; im Verlauf stehen nur der Owner und der Beitragende | Pending (v1.10) |
 
 <details>
 <summary>Archiv: Milestone-Beschreibung v1.7 (abgeschlossen 2026-11-27)</summary>
@@ -345,4 +364,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-10 after v1.9 milestone (geschlossen und archiviert, 1.7.2 im Store)*
+*Last updated: 2026-12-23, Milestone v1.10 Findling 1.8.0 gestartet (Umfang: Owner-Entscheid 22.12.2026)*

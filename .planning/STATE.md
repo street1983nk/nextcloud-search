@@ -1,38 +1,34 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.9
-current_phase_name: Milestone v1.9 geschlossen am 2026-12-10, Phase 47 komplett, Archiv .planning/milestones/v1.9-*
-status: milestone-complete
-stopped_at: "Milestone v1.9 am 2026-12-10 geschlossen und archiviert (.planning/milestones/v1.9-*). Nächster Schritt: /gsd:new-milestone (Owner)"
-last_updated: "2026-12-23T09:00:00.000Z"
-last_activity: 2026-12-10
-last_activity_desc: "/gsd:complete-milestone v1.9: v1.9-ROADMAP.md und v1.9-REQUIREMENTS.md archiviert, MILESTONES.md-Eintrag kuratiert, PROJECT.md-Evolution (4 Validated-Zeilen, 4 Key-Decision-Zeilen, Kandidaten nach v1.9), ROADMAP auf Details-Block kollabiert, RETROSPECTIVE um v1.9 erweitert, REQUIREMENTS.md per git rm entfernt, Debug-Session ss64 mit CI-Nachweis auf resolved gestempelt. Kein nacktes v1.9-Git-Tag (Präzedenz seit v1.0: nur Release-Tags im Repo). Phasenordner 47 bleibt unter .planning/phases/ (Präzedenz seit v1.6)"
-state_head: 51aa3f1e301cb7c4f999686583b00cb867987259
+milestone: v1.10
+status: planning
+last_updated: "2026-12-22T23:36:07.885Z"
+last_activity: 2026-12-23
+state_head: 8dcdbf29e861f1e0ca228d1ccfedcf942774bc49
 progress:
-  total_phases: 1
-  completed_phases: 1
-  total_plans: 23
-  completed_plans: 23
-  percent: 100
-milestone_name: Findling 1.7.2
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+milestone_name: Findling 1.8.0
 ---
 
 # Project State
 
 ## Project Reference
 
-Siehe .planning/PROJECT.md (Stand 10.12.2026, nach v1.9) und .planning/MILESTONES.md (v1.0 bis v1.9).
+Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.2026) und .planning/MILESTONES.md (v1.0 bis v1.9).
 
 **Core Value:** Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inklusive gescannter PDFs), ohne dass der Admin irgendetwas konfigurieren muss.
-**Current focus:** Kein aktiver Milestone. Nächster Schritt: /gsd:new-milestone (Owner); Kandidat Findling 1.8.0 mit PR #60 (body_zh).
+**Current focus:** Milestone v1.10 Findling 1.8.0 (Umfang: Owner-Entscheid 22.12.2026): Wiederherstellung in Team Folders über den Hook post_restore (B-47-19-01), PR #84 nach gemeinsamer Sichtprüfung, Release-Texte für #60, #77, #76 und #81, BL-F05, Antwortentwürfe #58 und #61, Release nach den Hausregeln
 
 ## Current Position
 
-Phase: keine (Milestone v1.9 geschlossen am 2026-12-10, Phase 47 komplett, Archiv .planning/milestones/v1.9-*)
-Plan: keiner
-Status: Zwischen den Milestones; Findling 1.7.2 steht im Store (beide Hälften, Tag v1.7.2 auf 4010cbe0)
-Last activity: 2026-12-10 -- /gsd:complete-milestone v1.9: v1.9-ROADMAP.md und v1.9-REQUIREMENTS.md archiviert, MILESTONES.md-Eintrag kuratiert, PROJECT.md-Evolution (4 Validated-Zeilen, 4 Key-Decision-Zeilen, Kandidaten nach v1.9), ROADMAP auf Details-Block kollabiert, RETROSPECTIVE um v1.9 erweitert, REQUIREMENTS.md per git rm entfernt, Debug-Session ss64 mit CI-Nachweis auf resolved gestempelt. Kein nacktes v1.9-Git-Tag (Präzedenz seit v1.0: nur Release-Tags im Repo). Phasenordner 47 bleibt unter .planning/phases/ (Präzedenz seit v1.6)
-Progress: [██████████] 100%
+Phase: Not started (defining requirements)
+Plan: -
+Status: Defining requirements
+Last activity: 2026-12-23, Milestone v1.10 gestartet (in Vertretung des Owners, Umfang nach Owner-Entscheid vom 22.12.2026)
 
 ## Performance Metrics
 
@@ -56,7 +52,7 @@ Progress: [██████████] 100%
 - Teststapel der Dev-Instanz GESTOPPT, nicht abgebaut (Volumes findling-vt47_harp-certs, findling-vt47_nextcloud, nc_app_findling_backend_data); wird für nichts mehr gebraucht, kann bei Platzbedarf weg
 - Befund B-47-19-01 (groupfolders stellt an der Node-Schicht vorbei wieder her, abgekündigter Hook post_restore): Behebung per Owner-Entscheid in 1.8.0
 - Stand 23.12.2026: PR #85 bis #90 sind gemergt, offen ist allein PR #84 (foolfitz, zh_TW, 18 Texte neu gefasst). pip-audit trägt eine benannte Ausnahme für CVE-2026-137940 (Pillow), gehalten von einem Wächtertest (PR #89, 1e6c2016). Der Zeitgrenzen-Fall tiff-of-100000-ifds misst gegen eine Kontrolldatei statt gegen die Engine (PR #90, 6d9ccb3a)
-- v1.7-Merkliste aus deferred-items.md der Phase 40 (Satz D bei Häufung, Endverdikt gateway_error, Kaltstart-Satz G1, Tombstones in indexed) beim new-milestone sichten
+- v1.7-Merkliste aus deferred-items.md der Phase 40 (Satz D bei Häufung, Endverdikt gateway_error, Kaltstart-Satz G1, Tombstones in indexed): beim new-milestone am 23.12.2026 gesichtet, nicht im Owner-Umfang von 1.8.0, bleibt in der Wiedervorlage
 - Kill-Kriterium weiter aktiv: kündigt Nextcloud eine Elasticsearch-freie Volltextsuche mit OCR an, wird neu bewertet (quartalsweise searchvox und files_fulltextsearch_tesseract beobachten)
 
 ### Regeln (dauerhaft)
@@ -163,6 +159,6 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-14T13:10:00.000Z
-Stopped at: Milestone v1.9 geschlossen und archiviert; nächster Schritt /gsd:new-milestone (Owner)
-Resume file: .planning/MILESTONES.md (Eintrag v1.9)
+Last session: 2026-12-22T23:37:00.000Z
+Stopped at: Milestone v1.10 Findling 1.8.0 gestartet; als Nächstes Anforderungen und Roadmap
+Resume file: .planning/PROJECT.md (Current Milestone v1.10)
