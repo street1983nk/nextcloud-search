@@ -5,16 +5,16 @@ milestone_name: Findling 1.8.0 (Phasen 48-51) -- In Arbeit
 current_phase: 48
 current_phase_name: Wiederherstellung in Team Folders
 status: ready_to_execute
-stopped_at: Completed 48-02-PLAN.md
-last_updated: "2026-12-23T11:13:33.920Z"
+stopped_at: Completed 48-04-PLAN.md
+last_updated: "2026-12-23T12:12:45.814Z"
 last_activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
-state_head: 8d6b261bfd6d4de27169e12b14116d05714e235a
+state_head: 6536b02a7c10476df4defe63ef19f034315a31a7
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 10
-  completed_plans: 2
-  percent: 20
+  completed_plans: 3
+  percent: 25
 ---
 
 # Project State
@@ -29,7 +29,7 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 ## Current Position
 
 Phase: 48 (Wiederherstellung in Team Folders), geplant: 8 Pläne in 6 Wellen, Checker bestanden
-Plan: 48-01 und 48-02 abgeschlossen (48-02: enqueueRestored hebt die wartende delete-Zeile, Listener-Schalter restored, Baumhash 96c6dafc); in Welle 2 laufen noch 48-04 und 48-05
+Plan: 48-01, 48-02 und 48-04 abgeschlossen (48-04: groupfolders-pin in setup-test-nc, restore-probe.yml mit sechs Beinen, Hook-Wächter); in Welle 2 läuft noch 48-05
 Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); der Entscheid F-1 48-01 ist gefallen (weiter, 2026-12-23 10:25 UTC), 48-08 wartet auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
 Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 
@@ -46,6 +46,7 @@ Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 |------|----------|-------|-------|
 | Phase 48 P01 | 95min | 3 tasks | 4 files |
 | Phase 48 P02 | 39min | 2 tasks | 6 files |
+| Phase 48 P04 | 94min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -176,11 +177,12 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-23T11:13:33.643Z
-Stopped at: Completed 48-02-PLAN.md
+Last session: 2026-12-23T12:12:45.671Z
+Stopped at: Completed 48-04-PLAN.md
 Resume file: None
 
 ## Decisions
 
 - [Phase 48]: Entscheid F-1 48-01: weiter; F-1 traegt in beiden Lagen (gewoehnlicher Papierkorb und Team Folder mit Ereignis), Grenze D-04 mit groupfolders 22.0.8 gemessen
 - [Phase 48]: 48-02: enqueueRestored hebt wartende delete-Zeile auf content; KIND_RANK und enqueue unveraendert; Listener-Schalter restored hinter allen Waechtern
+- [Phase 48]: 48-04: groupfolders-Stand als Pin-Eingabe in setup-test-nc (event per Commit, release per sha256-Tarball); restore-probe.yml ohne concurrency-Gruppe, damit kein Push eine Messung abbricht
