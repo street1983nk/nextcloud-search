@@ -5,16 +5,16 @@ milestone_name: Findling 1.8.0 (Phasen 48-51) -- In Arbeit
 current_phase: 48
 current_phase_name: Wiederherstellung in Team Folders
 status: ready_to_execute
-stopped_at: Completed 48-01-PLAN.md
-last_updated: "2026-12-23T10:26:39.064Z"
+stopped_at: Completed 48-02-PLAN.md
+last_updated: "2026-12-23T11:13:33.920Z"
 last_activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
-state_head: a330531972596cb527ed90562bc003a1f92cadb7
+state_head: 8d6b261bfd6d4de27169e12b14116d05714e235a
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 10
-  completed_plans: 1
-  percent: 10
+  completed_plans: 2
+  percent: 20
 ---
 
 # Project State
@@ -29,7 +29,7 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 ## Current Position
 
 Phase: 48 (Wiederherstellung in Team Folders), geplant: 8 Pläne in 6 Wellen, Checker bestanden
-Plan: 48-01 abgeschlossen (F-1 an 1.7.2 gemessen, Entscheid: weiter); als nächste dürfen 48-02, 48-04 und 48-05 starten (Welle 2)
+Plan: 48-01 und 48-02 abgeschlossen (48-02: enqueueRestored hebt die wartende delete-Zeile, Listener-Schalter restored, Baumhash 96c6dafc); in Welle 2 laufen noch 48-04 und 48-05
 Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); der Entscheid F-1 48-01 ist gefallen (weiter, 2026-12-23 10:25 UTC), 48-08 wartet auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
 Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 
@@ -45,6 +45,7 @@ Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 48 P01 | 95min | 3 tasks | 4 files |
+| Phase 48 P02 | 39min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -169,16 +170,17 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 | # | Description | Date | Commit | Status | Directory |
 | --- | ------------- | ------ | -------- | -------- | ----------- |
-| 261214-jci | Beschreibung: PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen · Datum: 2026-12-14 | — | 97a72f52 auf fix/work-stock-per-kind | — | — |
-| 2 | Backlog: Fundstellen-Ansicht auf erstes Feature nach 1.8.0 hochgestuft (Astrolabe hat seinen Chunk-Viewer am 02.12. entfernt) | 2026-12-21 | 1f5a65ad | — | — |
-| 3 | OCR-Sprachzahl nach PR 81 in allen drei READMEs auf elf gezogen und Traditionelles Chinesisch ergaenzt | 2026-12-22 | 55771dd6 | — | — |
+| 261214-jci | Beschreibung: PR #76 auf main 94e1920d umgesetzt, PHP_TREE_HASH_TODAY neu (65b995f8), zwei Positivkontrollen, Gates gruen · Datum: 2026-12-14 | , | 97a72f52 auf fix/work-stock-per-kind | , | , |
+| 2 | Backlog: Fundstellen-Ansicht auf erstes Feature nach 1.8.0 hochgestuft (Astrolabe hat seinen Chunk-Viewer am 02.12. entfernt) | 2026-12-21 | 1f5a65ad | , | , |
+| 3 | OCR-Sprachzahl nach PR 81 in allen drei READMEs auf elf gezogen und Traditionelles Chinesisch ergaenzt | 2026-12-22 | 55771dd6 | , | , |
 
 ## Session Continuity
 
-Last session: 2026-12-23T10:26:38.990Z
-Stopped at: Completed 48-01-PLAN.md
+Last session: 2026-12-23T11:13:33.643Z
+Stopped at: Completed 48-02-PLAN.md
 Resume file: None
 
 ## Decisions
 
 - [Phase 48]: Entscheid F-1 48-01: weiter; F-1 traegt in beiden Lagen (gewoehnlicher Papierkorb und Team Folder mit Ereignis), Grenze D-04 mit groupfolders 22.0.8 gemessen
+- [Phase 48]: 48-02: enqueueRestored hebt wartende delete-Zeile auf content; KIND_RANK und enqueue unveraendert; Listener-Schalter restored hinter allen Waechtern
