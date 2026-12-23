@@ -26,7 +26,7 @@
 #
 # Optional:
 #   ROUNDS          signal setup base waiting verdict
-#   CELLS           home-file
+#   CELLS           home-file team-file
 #   STATE_DIR       numbers this script keeps (${RUNNER_TEMP}/restore-probe)
 #   GF_DIR          groupfolders below the server root (apps/groupfolders)
 #   GF_SHELL        command prefix that runs grep in the server root (none)
@@ -89,8 +89,8 @@ for round in ${ROUNDS}; do
 done
 for cell in ${CELLS}; do
 	case "${cell}" in
-		home-file) ;;
-		*) usage "unknown cell '${cell}', expected home-file" ;;
+		home-file | team-file) ;;
+		*) usage "unknown cell '${cell}', expected home-file or team-file" ;;
 	esac
 done
 
@@ -133,12 +133,14 @@ name_of() {  # $1 round, $2 cell; the file name, unique so the trash bin shows w
 dir_of() {  # $1 cell; where the file of the cell lives, below the files of member a
 	case "$1" in
 		home-file) printf '' ;;
+		team-file) printf '%s/' "${PROBE_FOLDER}" ;;
 	esac
 }
 
 viewers_of() {  # $1 cell; every member who has to find the file
 	case "$1" in
 		home-file) printf '%s' "${MEMBERS[0]}" ;;
+		team-file) printf '%s %s' "${MEMBERS[0]}" "${MEMBERS[1]}" ;;
 	esac
 }
 
@@ -480,6 +482,11 @@ expected() {  # $1 round, $2 cell; found or lost, the table of 48-01-PLAN.md
 		'base home-file '*) printf 'found' ;;
 		'waiting home-file swallowed '*) printf 'lost' ;;
 		'waiting home-file fixed '*) printf 'found' ;;
+		'base team-file '*' event') printf 'found' ;;
+		'base team-file '*' release') printf 'lost' ;;
+		'waiting team-file swallowed '*) printf 'lost' ;;
+		'waiting team-file fixed event') printf 'found' ;;
+		'waiting team-file fixed release') printf 'lost' ;;
 		*) printf 'undefined' ;;
 	esac
 }
