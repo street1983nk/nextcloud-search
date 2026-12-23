@@ -1,86 +1,128 @@
 # Phase 48: Wiederherstellung in Team Folders - Research
 
-> **Entscheid vom 23.12.2026 (Owner): Weg B.** Geplant wird ohne Listener auf den Hook `post_restore`; Kern ist der Befund F-1. Die Abschnitte zu Weg A und die Liste „Locked Decisions“ unter „User Constraints“ stammen aus der Zeit vor dem Entscheid und gelten nicht mehr; maßgeblich für die Entscheidungen ist `48-CONTEXT.md` in der Fassung nach dem Entscheid. Alle übrigen Abschnitte (gemeinsame Befunde, F-1, Weg B, Gates, Baumhash, Probe, Doku, Security, Validation) gelten.
+> **Entscheid vom 23.12.2026 (Owner): Weg B.** Geplant wird ohne Listener auf den Hook `post_restore`; Kern ist der Befund F-1. Die Abschnitte zu Weg A stammen aus der Zeit vor dem Entscheid und gelten nicht mehr; maßgeblich für die Entscheidungen ist `48-CONTEXT.md` in der Fassung nach dem Entscheid. Alle übrigen Abschnitte (gemeinsame Befunde, F-1, Weg B, Gates, Baumhash, Probe, Doku, Security, Validation) gelten.
+
+> **Berichtigt am 23.12.2026 für Weg B.** Die Liste „User Constraints“ und die Tabelle „Phase Requirements“ sind aus `48-CONTEXT.md` und `REQUIREMENTS.md` in der Fassung nach dem Entscheid neu übernommen. Die Abschnitte zu Weg A bleiben als Hintergrund für die Wiedervorlage am Release-Tor der Phase 51 stehen und sind als verworfen gekennzeichnet: sie sind kein Bauauftrag. Im übrigen Text stehen die Entscheidungsnummern noch in der Zählung vor dem Entscheid; die Zuordnung zur heutigen Zählung in `48-CONTEXT.md`:
+>
+> | Im Text dieser Datei (alt) | Heute in 48-CONTEXT.md |
+> |---|---|
+> | D-01, D-02 (Listener auf den Hook) | entfallen; D-01 heißt jetzt Weg B, D-02 ist der Kern F-1 |
+> | D-03 (keine zweite Zeile, keine zweite Extraktion) | D-03 |
+> | D-04 (ohne Signal wie 1.7.2) | D-04 |
+> | D-05 (Rechteprüfung, Negativprobe) | D-07 |
+> | D-06 (Pfad als Eingabe von außen) | D-08 (nur ein lebend aufgelöster Knoten hebt eine Lösch-Zeile) |
+> | D-07 (Bedrohungsmodell) | D-09 |
+> | D-08 (Probe mit echter groupfolders-App) | D-10 |
+> | D-09 (Zwischenzustand aus 47-19) | D-11 |
+> | D-10 (Probe dauerhaft in der CI) | D-12 |
+> | D-11 (Rot vor Grün) | D-13 |
+> | D-12 (Doku) | D-15 |
+> | D-13 (Baumhash) | D-17 |
+> | D-14 (Gates) | D-18, ohne benannte Ausnahme |
+> | D-15 (keine Außenwirkung ohne Freigabe) | D-19 |
+> | D-16 (Docker seriell, Worktree) | D-20 |
+> | D-17 (Commits) | D-21 |
+> | D-18 (Tausch mit Phase 50) | steht nur noch in der Roadmap |
+> | D-19 (Signal je Version messen) | D-14 |
+> | D-20 (Upstream-Prüfung, Anhalten) | erledigt mit dem Entscheid |
+> | A-03 (Rotlauf an 1.7.2) | A-05 |
+> | A-04 (Paarungen 33/21, 34/22, 35/23) | bestätigt, keine eigene Nummer mehr |
+> | A5 im Assumptions Log (Release-Pakete) | A-04 |
+> | A6 im Assumptions Log (Zweigkopf ohne Frontend) | A-03 |
+>
+> Neu und in dieser Datei noch ohne eigene Nummer: D-05 (Ordner, IDX-19; Stoff unter „F-1“, Punkt „Restrisiko Ordner“) und D-06 (F-1 zuerst messen; Stoff unter „F-1“, Absatz „Folge“, und unter „Die Probe“, Teil (b) und (e)).
 
 **Researched:** 2026-12-23
 **Domain:** Nextcloud-Legacy-Hooks (`OC_Hook`), `NodeRestoredEvent`, groupfolders-Papierkorb, Warteschlange der Companion-App, CI-Strecke shared-storage-64
 **Confidence:** HIGH für alle Quelltextbefunde (Upstream und Repo, je mit Datei und Zeile gelesen); MEDIUM für den Zuschnitt der CI-Probe (Entwurf, noch nicht gelaufen)
 
-**Stand der Planung:** angehalten nach D-20, bis die Vertretung des Owners zwischen Weg A (Brücke über den Hook) und Weg B (kein Hook-Listener, Ereignis aus groupfolders) wählt. Diese Datei liefert für beide Wege getrennt, was die Planung braucht; der neutrale Vergleich steht am Ende.
+**Stand der Planung:** Weg B ist entschieden (Owner, 23.12.2026). Der Halt aus der Zeit vor dem Entscheid ist aufgehoben, die Planung läuft. Diese Datei wurde für beide Wege geschrieben; für die Planung gelten die gemeinsamen Befunde, „F-1“, „Doppelte Auslösung“, „Weg B“, „Gates“, „Die Baumhash-Regel“, „Die Probe“, „docs/reconcile.md“, „Security Domain“ und „Validation Architecture“, jeweils ohne die Zeilen, die nur Weg A betreffen.
 
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
 
+> Neu übernommen am 23.12.2026 aus `48-CONTEXT.md` in der Fassung nach dem Entscheid für Weg B. Die frühere Liste (D-01 als Listener auf den Hook `post_restore`) ist entfernt. Weicht etwas ab, gilt `48-CONTEXT.md`.
+
 ### Locked Decisions
 
-#### Weg der Behebung (Owner)
+#### Weg (Owner)
 
-- **D-01:** Die Behebung läuft über einen Listener auf den Hook `post_restore` (`\OCA\Files_Trashbin\Trashbin`, wiederhergestellter Pfad in `filePath`). Quelle: Owner-Entscheid vom 10.12.2026 in 47-FREIGABEN.md („1.7.2 wie geplant, Behebung in 1.8.0“, der Hook als Behebungsweg belegt); Befund B-47-19-01 in 47-VOLLTEST.md; Umfang 1.8.0 laut Owner-Entscheid vom 22.12.2026.
-- **D-02:** Der Listener reiht dieselbe Arbeit ein wie der vorhandene Zweig für `NodeRestoredEvent` (`FileEventListener::queueRestore`): eine Datei als Inhaltsaufgabe, einen Ordner als Teilbaum-Job mit dem Ordner als Wurzel und `kind=content`. Quelle: IDX-16 in REQUIREMENTS.md; docs/reconcile.md, Abschnitt „Die Wiederherstellung aus dem Papierkorb“.
-- **D-03:** Der gewöhnliche Papierkorb sendet Hook und Ereignis für dieselbe Wiederherstellung. Dass daraus weder eine zweite Zeile in der Warteschlange noch eine zweite Extraktion wird, ist an der Warteschlange und am Worker-Protokoll zu messen und nicht aus dem Konfliktzweig des QueueMapper zu folgern; Löschen und Wiederherstellen im gewöhnlichen Papierkorb wirkt weiter wie in 1.7.2 (Positivkontrolle). Quelle: IDX-17.
-- **D-04:** Fehlt die Hook-Schnittstelle auf einer Instanz oder kommt der Hook nicht, startet die Companion-App fehlerfrei und verhält sich wie 1.7.2: die nächtliche Selbstheilung holt die Datei zurück. Geprüft gegen Nextcloud 33, 34 und 35 und mit abgeschalteter Papierkorb-App. Quelle: IDX-18.
+- **D-01:** Weg B. Es gibt keinen Listener auf den abgekündigten Hook `post_restore` und keinen Aufruf von `connectHook`. Das Ereignis der Wiederherstellung in Team Folders kommt über groupfolders selbst, sobald dessen nächstes Release die Backports enthält; die Companion-App hört auf `NodeRestoredEvent` schon (`php/lib/AppInfo/Application.php`, Zeile 85). Quelle: Owner-Entscheid vom 23.12.2026 („Ok Go Empfehlung“ zur Empfehlung Weg B); 48-UPSTREAM-PRUEFUNG.md, Abschnitte „Folgen für Phase 48“ und „Urteil“. Der frühere Entscheid vom 10.12.2026 (Behebung in 1.8.0 über den Hook, 47-FREIGABEN.md) ist damit im Weg ersetzt, im Ziel nicht.
+- **D-02:** Kern der Phase ist F-1: ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken. Heute gewinnt `delete` (`KIND_RANK` in `php/lib/Db/QueueMapper.php`: delete Rang 3, content Rang 2, „delete absorbs everything“), der Worker schreibt den Grabstein, und die Datei bleibt bis zum nächtlichen Abgleich verloren. Nach der Phase gewinnt die Wiederherstellung, und zwar nur sie: für Abgleich, Ausschluss und echtes Löschen gilt die bisherige Rangfolge unverändert weiter. Quelle: Owner-Entscheid vom 23.12.2026 (Weg B, Kern F-1); 48-RESEARCH.md, Abschnitt „F-1“.
+- **D-03:** F-1 gilt für jeden Papierkorb, auch für den gewöhnlichen: die Verbesserung soll gelten. Dort gibt es keinen Rückschritt gegenüber 1.7.2, und der Zwischenzustand ist auch dort behoben. Eine Wiederherstellung erzeugt weder eine zweite Zeile in der Warteschlange noch eine zweite Extraktion derselben Datei; das wird an Warteschlange und Worker gemessen und nicht aus dem Code gefolgert. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen; IDX-17.
+- **D-04:** Mit dem heute veröffentlichten groupfolders (21.0.17, 22.0.8, 23.0.3: nur der Hook, kein Ereignis) verhält sich der Kandidat bei einer Wiederherstellung im Team Folder wie 1.7.2: die Datei kommt mit dem nächtlichen Abgleich zurück. Das wird gemessen und als Grenze festgehalten. Die Companion-App startet fehlerfrei auf Nextcloud 33, 34 und 35 und mit abgeschalteter Papierkorb-App, und ein Wächter hält fest, dass unter php/ kein `connectHook` steht. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen; IDX-18.
+- **D-05:** Ordner: wird ein Ordner wiederhergestellt, während Lösch-Aufträge für seine Nachkommen oder ein noch nicht gelaufener Lösch-Teilbaum-Auftrag desselben Ordners warten, werden diese mitbehandelt und nicht als Restrisiko liegen gelassen, sofern es dafür einen Weg gibt, der die Sicherheitsaussagen hält (Rechteprüfung der Suche unberührt, Mount-Allowlist, Ausschlüsse, Größe). Findet die Planung keinen sauberen Weg, wird es als benanntes Restrisiko mit eigenem Test für das heutige Verhalten geführt und der Hauptsitzung gemeldet. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen; IDX-19.
+
+#### Reihenfolge (Hauptsitzung in Vertretung)
+
+- **D-06:** F-1 ist bisher Codelesung. Der erste Plan der Phase stellt den Fall nach, bevor irgendetwas geändert wird: am Stand 1.7.2, im gewöhnlichen Papierkorb, die Warteschlange zwischen Löschen und Wiederherstellen NICHT geleert; erwartet ist rot (die Datei bleibt verloren, an der Warteschlange steht die Zeile als `delete`). Erst danach kommt die Behebung. Trägt die Messung die Lesung nicht, hält die Ausführung an und meldet es; das ist ein eigener Kontrollpunkt. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen.
 
 #### Sicherheit (Owner-Regel, höchste Priorität)
 
-- **D-05:** Die Rechteprüfung der Suche wird durch die Wiederherstellung nie umgangen. Ein Nutzer ohne Recht auf den Team Folder findet die wiederhergestellte Datei nicht; diese Negativprobe ist Pflicht und einmal rot gesehen (Kontrolle der Kontrolle: derselbe Aufbau findet die Datei als Mitglied). Quelle: Erfolgskriterium 1 der Phase 48 in ROADMAP.md, bestätigt mit der Roadmap-Freigabe vom 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen); Owner-Regel „Security höchste Prio, offene Threats blockieren“.
-- **D-06:** Der Hook liefert einen Pfad von außen. Der Listener behandelt ihn als nicht vertrauenswürdige Eingabe: er löst ihn über die Dateischicht von Nextcloud zu einem Knoten auf und stellt nur ein, was diese Auflösung ergibt; ein Pfad, der sich nicht auflösen lässt, führt zu keiner Arbeit und zu keinem Fehler beim Nutzer. Im Protokoll steht der Typ des Fehlers, nie der Pfad. Quelle: vorhandenes Muster im `catch` von `FileEventListener::handle` (nur der Klassenname wird geloggt); Owner-Regel Security.
-- **D-07:** Jeder Plan trägt ein Bedrohungsmodell; offene Threats blockieren den Abschluss. Quelle: Owner-Regel; Dauerregel in STATE.md (secure-phase vor dem Tag).
+- **D-07:** Die Rechteprüfung der Suche wird durch die Wiederherstellung nie umgangen. Ein Nutzer ohne Recht auf den Team Folder findet die wiederhergestellte Datei nicht; diese Negativprobe ist Pflicht, und sie hat ihre eigene Positivkontrolle (derselbe Nutzer findet seine eigene Datei, das Mitglied findet die wiederhergestellte). Quelle: Erfolgskriterium 2 der Phase 48; Owner-Regel „Security höchste Prio, offene Threats blockieren“.
+- **D-08:** Die Wiederherstellung hebt einen wartenden Lösch-Auftrag nur für einen Knoten, den die Dateischicht von Nextcloud als lebend aufgelöst hat (das Ziel des Ereignisses), und sie durchläuft dieselben Wächter wie jede andere Einreihung: Mount-Allowlist, Ausschlüsse, Größengrenze. Ein Ziel, das sich nicht auflösen lässt (`NonExistingFile`, `NonExistingFolder`), führt zu keiner Arbeit und zu keinem Fehler beim Nutzer. Im Protokoll steht der Typ des Fehlers, nie ein Pfad. Quelle: 48-RESEARCH.md, Abschnitte „F-1“ und „Das Ziel des groupfolders-Ereignisses“; vorhandenes Muster im `catch` von `FileEventListener::handle`.
+- **D-09:** Jeder Plan trägt ein Bedrohungsmodell; offene Threats blockieren den Abschluss. Quelle: Owner-Regel; Dauerregel in STATE.md.
 
 #### Nachweis (Owner-Regeln „nie Happy Path“ und „echte Messung“)
 
-- **D-08:** Die Probe läuft mit echter groupfolders-App: am Stand 1.7.2 nachweislich rot (die wiederhergestellte Datei bleibt ohne Abgleich unauffindbar), am Kandidaten grün, gemessen als Nutzer über die Suchschnittstelle. Quelle: IDX-16; Erfolgskriterium 1.
-- **D-09:** Der Zwischenzustand aus 47-19 gehört zur Probe: die Lösch-Zeile derselben Datei ist beim Wiederherstellen noch nicht verarbeitet, und am Ende ist die Datei trotzdem auffindbar und bleibt es, belegt mit Zeitstempeln aus dem Worker-Protokoll. Quelle: Erfolgskriterium 2, bestätigt mit der Roadmap-Freigabe vom 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen); 47-19-SUMMARY.md, Abschnitt „Ein Zwischenzustand“.
-- **D-10:** Die Probe läuft dauerhaft in der CI-Strecke shared-storage-64 und nicht nur einmal von Hand; sie ist dort einmal rot gesehen, wird nicht übersprungen (kein skipif, das in CI schläft), und die Negativprobe ohne Recht gehört zur Strecke. Die Strecke stellt heute schon in T04 wieder her, wartet aber über einen Abgleich auf den Treffer und ist deshalb an 1.7.2 grün; die neue Probe darf den Abgleich nicht zu Hilfe nehmen. Quelle: PRUEF-08 (aufgenommen am 23.12.2026, Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen); scripts/ci/shared_storage_64.sh, Phase `realchange`.
-- **D-11:** Jede Kontrolle ist einmal rot gesehen, bevor ihr Grün zählt; keine Prüfung nur des guten Wegs. Quelle: Owner-Regel vom 29.11.2026 (oberste Regel).
+- **D-10:** Die Probe im Team Folder läuft mit echter groupfolders-App an einem festen Commit der Zweigköpfe, die das Ereignis senden (stable33 `ee4447ac`, stable34 `df8b7e9a`, stable35 `ae94cacc`): ein Mitglied findet die wiederhergestellte Datei nach dem nächsten Poller-Durchgang über die Suchschnittstelle, ohne Abgleich. Der Zwischenzustand mit wartendem Lösch-Auftrag ist an 1.7.2 rot und am Kandidaten grün. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen; IDX-16.
+- **D-11:** Der Zwischenzustand aus 47-19 wird mit Zeitpunkten aus dem Worker belegt und zweimal mit Abstand beurteilt, erst nachdem die Zeile aus der Warteschlange verschwunden ist: in dieser Lage zeigt die Suche kurz einen Scheintreffer, der nicht als Grün zählen darf. Quelle: 47-19-SUMMARY.md, Abschnitt „Ein Zwischenzustand“; 48-RESEARCH.md, Abschnitt „Die Probe“.
+- **D-12:** Die Probe läuft dauerhaft in der CI und nicht nur einmal von Hand. Sie nagelt die groupfolders-Version fest (Zweigkopf per Commit für den Stand mit Ereignis, festes Release für den Stand ohne), damit die Rot-Kontrolle nicht mit dem nächsten Release von selbst grün wird; sie ist nicht überspringbar (kein skipif, das in CI schläft, dazu ein Wächter). Nextcloud 33, 34 und 35 sind abgedeckt; stable34 kommt als leichter eigener Auftrag dazu, wenn die schwere Strecke shared-storage-64 dadurch nicht länger wird. Quelle: PRUEF-08; Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen.
+- **D-13:** Jede Kontrolle ist einmal rot gesehen, bevor ihr Grün zählt; keine Prüfung nur des guten Wegs. Quelle: Owner-Regel vom 29.11.2026 (oberste Regel).
+- **D-14:** Die Ausführung hält fest, welches Signal welche groupfolders-Version bei einer Wiederherstellung sendet, so dass es ohne Findling nachvollziehbar ist (Version, Fundstelle im installierten Quelltext, Zeitpunkt). Das fließt in die Notiz zu RUECK-03 und in die Doku. Quelle: Zusatzauftrag des Owners vom 23.12.2026 („Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“).
 
-#### Doku
+#### Doku und Notiz
 
-- **D-12:** docs/reconcile.md beschreibt im Abschnitt zur Wiederherstellung aus dem Papierkorb, was nach einer Wiederherstellung in einem Team Folder geschieht und was auf einer Instanz gilt, auf der der Hook fehlt; jede Angabe ist am Code oder an der Messung dieser Phase belegt. Quelle: DOCS-05 (aufgenommen am 23.12.2026, Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen).
+- **D-15:** docs/reconcile.md sagt Betreibern ehrlich und mit Versionsangabe, was gilt: mit einem groupfolders, das das Ereignis sendet, nach dem nächsten Durchgang; mit 21.0.17, 22.0.8 und 23.0.3 erst nach dem nächtlichen Abgleich. Dazu der Zwischenzustand und der Ordnerfall. Jede Angabe ist am Code oder an der Messung dieser Phase belegt. Quelle: DOCS-05; Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen.
+- **D-16:** Zu groupfolders entsteht kein Fehlerbericht: groupfolders #5218 ist gemeldet und behoben, ein eigener Bericht wäre ein Duplikat. Im Planungsordner dieser Phase liegt stattdessen eine kurze Notiz mit den Fundstellen aus 48-UPSTREAM-PRUEFUNG.md und dem Ergebnis der Messung. Quelle: Owner-Entscheid vom 23.12.2026 (Weg B); RUECK-03.
 
 #### Gates und Ablauf (Owner-Regeln)
 
-- **D-13:** Jeder Commit, der etwas unter php/ ändert, zieht `PHP_TREE_HASH_TODAY` im selben Commit nach, und `PHP_FILES_TODAY`, wenn eine Datei hinzukommt; jede Änderung unter backend/src/findling zieht `PACKAGE_TREE_HASH_TODAY` nach. Quelle: Dauerregel in STATE.md; REL-15; Erfolgskriterium 7.
-- **D-14:** Die PHP-Gates (Psalm mit Taint-Analyse gegen OCP 33, 34 und 35, php-cs-fixer, Routen-Attribut-Gate) und die Python-Gates (ruff-Vollregelsatz, pyright basic mit `PYRIGHT_PYTHON_FORCE_VERSION=latest`, vulture) sind lokal grün vor jedem Commit. Eine Ausnahme, die die abgekündigte Schnittstelle nötig macht, ist benannt und auf diese eine Stelle begrenzt, keine pauschale Unterdrückung. Quelle: IDX-18; Qualitätsgates in PROJECT.md.
-- **D-15:** Kein Push, kein Merge, kein Workflow-Dispatch, kein Rerun und kein Kommentar ohne eigene Owner-Freigabe; jede Freigabe ist ein eigener Kontrollpunkt im Plan mit eigener Zeile in der Freigaben-Datei der Phase, unmittelbar vor der Ausführung. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung. Quelle: Freigabe-Granularität in 47-CONTEXT.md (Owner-Regel, bestätigt); Owner-Regeln vom 05.11. und 09.11.2026.
-- **D-16:** Docker läuft nur, wenn kein anderer Strang es gerade benutzt, seriell und mit mindestens 4 GiB frei; das steht in jedem Plan, der Docker braucht, als Vorbedingung, und die Ausführung klärt es mit der Hauptsitzung. Ausführer arbeiten im eigenen Worktree. Quelle: Dauerregel in STATE.md; Vorgabe der Hauptsitzung vom 23.12.2026.
-- **D-17 [informational]:** Commits als street1983nk ohne KI- und Session-Zeilen, englische Betreffzeilen in der Form des Repos, nie ein close/fix/resolve-Wort direkt vor einer Issue-Nummer. Quelle: Dauerregel in STATE.md.
-- **D-18 [informational]:** Die Phase darf mit Phase 50 tauschen, sobald der Owner für die Sichtprüfung von PR #84 da ist; beide verschieben `PHP_TREE_HASH_TODAY`, die Konstante wird dann auf dem jeweils letzten Stand berechnet. Quelle: Roadmap-Freigabe vom 23.12.2026.
+- **D-17:** Jeder Commit, der etwas unter php/ ändert, zieht `PHP_TREE_HASH_TODAY` im selben Commit nach, und `PHP_FILES_TODAY`, wenn eine Datei hinzukommt; jede Änderung unter backend/src/findling zieht `PACKAGE_TREE_HASH_TODAY` nach. Die Konstante wird auf dem Stand berechnet, auf dem der Ausführer arbeitet, nie aus dem Plan übernommen. Quelle: Dauerregel in STATE.md; REL-15.
+- **D-18:** Die PHP-Gates (Psalm mit Taint-Analyse gegen OCP 33, 34 und 35, php-cs-fixer, Routen-Attribut-Gate) und die Python-Gates (ruff-Vollregelsatz, pyright basic mit `PYRIGHT_PYTHON_FORCE_VERSION=latest`, vulture) sind lokal grün vor jedem Commit. Kein `@psalm-suppress`. Quelle: Qualitätsgates in PROJECT.md; 48-RESEARCH.md, Abschnitt „Gates“.
+- **D-19:** Kein Push, kein Merge, kein Workflow-Dispatch, kein Rerun und kein Kommentar ohne eigene Owner-Freigabe; jede Freigabe ist ein eigener Kontrollpunkt im Plan mit eigener Zeile in der Freigaben-Datei der Phase, unmittelbar vor der Ausführung. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung. Quelle: Freigabe-Granularität in 47-CONTEXT.md (Owner-Regel, bestätigt).
+- **D-20:** Docker läuft nur, wenn kein anderer Strang es gerade benutzt, seriell und mit mindestens 4 GiB frei; das steht in jedem Plan, der Docker braucht, als Vorbedingung, und die Ausführung klärt es mit der Hauptsitzung. Ausführer arbeiten im eigenen Worktree. Quelle: Dauerregel in STATE.md; Vorgabe der Hauptsitzung vom 23.12.2026.
+- **D-21 [informational]:** Commits als street1983nk ohne KI- und Session-Zeilen, englische Betreffzeilen in der Form des Repos, nie ein close/fix/resolve-Wort direkt vor einer Issue-Nummer. Quelle: Dauerregel in STATE.md.
+- **D-22 [informational]:** Ob groupfolders die Backports veröffentlicht hat, prüft das Release-Tor der Phase 51 vor dem Tag; ist es dann nicht veröffentlicht, bekommt der Owner die Frage nach der Brücke über den Hook (Weg A) erneut vorgelegt. Quelle: Entscheidung der Hauptsitzung in Vertretung vom 23.12.2026, vom Owner zu bestätigen; REL-16.
+- **D-23 [informational]:** Die lokale Instanz `findling-harp-nextcloud` steht seit dem 23.12.2026 auf Findling 1.7.2 und groupfolders 22.0.8, also auf dem Stand mit dem alten Verhalten (nur Hook); sie ist für die Messung zu D-04 und D-06 brauchbar. Docker war am 23.12.2026 laut Hauptsitzung wieder frei; D-20 gilt trotzdem vor jedem Lauf. Quelle: Hinweis der Hauptsitzung vom 23.12.2026.
 
-#### Upstream (Zusatzauftrag des Owners vom 23.12.2026: „Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“)
+#### Annahmen (aus der Forschung, noch nicht gemessen; die Ausführung bestätigt oder widerlegt sie)
 
-- **D-19:** Die Ausführung dieser Phase misst das Verhalten an aktuellen Versionen (das neueste groupfolders je Nextcloud 33, 34 und 35) und hält es so fest, dass es ohne Findling nachvollziehbar ist: welches Signal bei einer Wiederherstellung im Team Folder kommt und welches nicht, mit Version und Zeitpunkt. Diese Messung ist neben der Upstream-Prüfung die zweite Vorbedingung für den Entwurf zu RUECK-03 (Phase 49): erst messen, dann Entwurf. Quelle: Zusatzauftrag des Owners vom 23.12.2026; RUECK-03 in REQUIREMENTS.md.
-- **D-20 [informational]:** Die Upstream-Prüfung selbst steht in `48-UPSTREAM-PRUEFUNG.md` (Teil der Forschung dieser Phase, nur aus Primärquellen mit Repo, Tag oder Commit, Datei, Zeile und wörtlichem Zitat). Ergibt sie, dass der Hook im Team-Folder-Weg gar nicht kommt oder dass ein neueres groupfolders das Ereignis schon sendet, ändert das den Zuschnitt der Phase: dann hält die Planung an und berichtet zuerst. Der Satz aus 47-19 „streng genommen ist das ein Fehler dort“ ist eine Wertung und kein Beleg; er gilt nicht als entschieden. Quelle: Zusatzauftrag des Owners vom 23.12.2026.
-
-#### Annahmen (selbst getroffen, mit Beleg; die Forschung bestätigt oder widerlegt sie)
-
-- **A-01:** Die Änderung liegt allein in der Companion-App (php/); Backend, Protokoll, Schema und Kataloge bleiben unverändert, es gibt keine neue Route und keine Migration. Beleg: der Zweig für `NodeRestoredEvent` in `php/lib/Listener/FileEventListener.php` stellt schon heute über `queueRestore` und den `QueueService` ein, und 47-VOLLTEST.md hält fest, dass der Container die eingereihte Inhaltsaufgabe verarbeitet (`claimed=1 indexed=1`). Widerlegt die Forschung das, gilt die Forschung.
-- **A-02:** Es braucht keine Oberfläche und keinen neuen Katalogtext; deshalb kein UI-SPEC. Beleg: die Anforderungen nennen kein sichtbares Element, die Wirkung zeigt sich in der vorhandenen Suche.
-- **A-03:** Die Probe am Stand 1.7.2 lässt sich wie in Phase 47 über den Release-Stand der Companion-App fahren (Vorbild: Job `upgrade-from-1-7-1` in .github/workflows/shared-storage-64.yml und scripts/ci/upgrade_64_from_1_7_1.sh). Beleg: `php/lib` war zwischen v1.7.1 und v1.7.2 unverändert (47-VOLLTEST.md), der Fehler steckt also in beiden Ständen gleich.
-- **A-04:** Die drei Paarungen sind Nextcloud 33 mit groupfolders 21, 34 mit 22 und 35 mit 23. Beleg: Kopfkommentar von .github/workflows/shared-storage-64.yml („groupfolders 21 to 23“, „Nextcloud 35.0.3, groupfolders 23.0.2“) und 47-VOLLTEST.md („groupfolders 22.0.8 auf Nextcloud 34.0.3“). Die genauen Fundstellen des Hooks je Version liefert die Forschung aus dem Quelltext.
+- **A-01:** Die Behebung von F-1 liegt allein in php/ (QueueMapper, QueueService, FileEventListener, SubtreeExpandJob); der Container, das Protokoll, das Schema und die Kataloge bleiben unverändert. Beleg: 48-RESEARCH.md, Abschnitt „F-1“ (Codelesung von poller.py und repo.py). D-06 prüft die Lesung zuerst.
+- **A-02:** Es braucht keine Oberfläche und keinen neuen Katalogtext; deshalb kein UI-SPEC. Beleg: die Anforderungen nennen kein sichtbares Element.
+- **A-03:** groupfolders lässt sich in der CI vom Zweigkopf per festem Commit installieren, ohne gebautes Frontend, weil die Strecke nur occ und WebDAV nutzt. Beleg: 48-RESEARCH.md, Abschnitt „groupfolders vom Branch-Kopf installieren“ (Dateien gelesen, Verhalten ohne Bau nicht geprüft). Der erste CI-Lauf belegt oder widerlegt es; der Plan nennt, was dann gilt.
+- **A-04:** Die Release-Stände 21.0.17, 22.0.8 und 23.0.3 lassen sich als feste Pakete beziehen. Beleg: Muster in der Action `setup-test-nc`; für genau diese drei Versionen nicht geprüft.
+- **A-05:** Der Rotlauf an 1.7.2 lässt sich über `findling_ref=v1.7.2` fahren. Beleg: 48-RESEARCH.md, Abschnitt „Rotlauf“ (`git diff v1.7.1 v1.7.2 -- php/lib` leer, seither keine Änderung an den betroffenen Stellen).
 
 ### Claude's Discretion
 
-- Ob der Listener in `FileEventListener` wohnt oder in einer eigenen Klasse, und wie die Registrierung in `Application.php` aussieht.
-- Wie die App erkennt, ob die Hook-Schnittstelle vorhanden ist (die Forschung nennt die belegbaren Wege).
-- Zuschnitt und Reihenfolge der Pläne, solange Rot vor Grün steht und die Owner-Kontrollpunkte eigene Schritte sind.
+- Der Mechanismus der Behebung von F-1 (die Forschung empfiehlt eine eigene Einreihung für Wiederherstellungen, die eine wartende `delete`-Zeile auf `content` hebt und `storage_id` und `root_id` setzt, während `KIND_RANK` und `enqueue()` bleiben), solange D-02, D-03 und D-08 gelten.
+- Der Weg für D-05 und ob es dafür einen sauberen gibt.
+- Zuschnitt und Reihenfolge der Pläne, solange D-06 zuerst steht, Rot vor Grün steht und die Owner-Kontrollpunkte eigene Schritte sind.
+- Ob die Probe eine neue Phase in `scripts/ci/shared_storage_64.sh` wird, ein eigenes Skript oder beides, und wie der leichte Auftrag für 33, 34 und 35 aussieht.
 
 ### Deferred Ideas (OUT OF SCOPE)
 
-- Fehlerbericht an groupfolders, dass die Wiederherstellung kein `NodeRestoredEvent` auslöst: RUECK-03 in Phase 49, nur als Entwurfsdatei; den Bericht sendet allein der Owner
+- Brücke über den Hook `post_restore` für Instanzen mit altem groupfolders (Weg A): verworfen am 23.12.2026; wird dem Owner am Release-Tor der Phase 51 erneut vorgelegt, falls groupfolders die Backports bis dahin nicht veröffentlicht hat
+- Fehlerbericht an groupfolders: entfällt, Duplikat von #5218
 - CHANGELOG-Eintrag zur Wiederherstellung in EN, DE und FR: DOCS-03 in Phase 51
-- Nachbesserung am Wartebudget von `shared_storage_64.sh` (zählt Aufrufe statt Job-Ausführungen): bleibt unter Future Requirements, solange PRUEF-08 sie nicht braucht
+- Nachbesserung am Wartebudget von `shared_storage_64.sh` für die alten Phasen der Strecke: bleibt unter Future Requirements; die neue Probe zählt von Anfang an nach Jobzeilen und Zeit
 </user_constraints>
 
 <phase_requirements>
 ## Phase Requirements
 
+Wortlaut der Anforderungen: `REQUIREMENTS.md` in der Fassung vom 23.12.2026 (Weg B). Die Tabelle nennt, wo diese Datei den Stoff dazu hat.
+
 | ID | Description | Research Support |
 |----|-------------|------------------|
-| IDX-16 | Team-Folder-Wiederherstellung nach dem nächsten Poller-Durchgang auffindbar; heute formuliert als Listener auf `post_restore` | Weg A: Abschnitte „Anmelden am Hook“, „Vom Pfad zum Knoten“. Weg B: „Das Ziel des groupfolders-Ereignisses“. **Für beide: F-1, ohne Änderung am QueueMapper scheitert der Zwischenzustand von Kriterium 2.** Unter Weg B müsste der Wortlaut von IDX-16 („hört zusätzlich ... auf den Hook“) geändert werden; das ist eine Owner-Entscheidung |
-| IDX-17 | Gewöhnlicher Papierkorb: keine zweite Zeile, keine zweite Extraktion, gemessen | „Doppelte Auslösung“ (heute schon drei Signale: `NodeTouchedEvent`, Hook, Ereignis); Messweg über Warteschlange, `oc_jobs`, `attempts` und `indexedAt` aus GET /diagnose; gilt unter A und B |
-| IDX-18 | Abgekündigter Hook: App startet auf 33, 34, 35 und ohne Papierkorb fehlerfrei, Gates grün, benannte Ausnahme an einer Stelle | Weg A: Nextcloud 36 wirft beim Anmelden, Schutz nötig; Psalm im Taint-Modus verwirft jede Nicht-Taint-Meldung; `@psalm-suppress` ist im Repo verboten. Weg B: keine abgekündigte Schnittstelle, Startprobe bleibt |
-| PRUEF-08 | Probe dauerhaft in shared-storage-64, einmal rot, Wächter gegen Überspringen, Negativprobe | „Die Probe in shared-storage-64“ mit Varianten je Weg; Fallen: groupfolders aus dem Store, Scheintreffer, Protokoll ohne Zeitstempel |
-| DOCS-05 | docs/reconcile.md, Fall Team Folder, Fall ohne Hook oder ohne Ereignis | „docs/reconcile.md“ mit Textbausteinen je Weg; nur deutsche Seite vorhanden |
+| IDX-16 | Wiederhergestellte Datei nach dem nächsten Poller-Durchgang auffindbar, auch mit wartendem Lösch-Auftrag (F-1); im Team Folder mit einem groupfolders, das `NodeRestoredEvent` sendet; kein Listener auf `post_restore` | „F-1“ (Ursache und Behebung in php/), „Das Ziel des groupfolders-Ereignisses“, „Weg B“, „Rot und Grün unter Weg B“. F-1 ist Codelesung und wird zuerst gemessen (D-06) |
+| IDX-17 | Gewöhnlicher Papierkorb: kein Rückschritt gegen 1.7.2, Zwischenzustand auch dort behoben, keine zweite Zeile, keine zweite Extraktion, gemessen | „Doppelte Auslösung“ (Messweg über Warteschlange, `oc_jobs`, `attempts` und `indexedAt` aus GET /diagnose), „Die Probe“, Teil (e) |
+| IDX-18 | Mit groupfolders 21.0.17, 22.0.8, 23.0.3 wie 1.7.2 (Abgleich), gemessen und als Grenze festgehalten; kein abgekündigter Hook (Wächter); Start auf 33, 34, 35 und ohne Papierkorb-App | „Signale je Version“, „Rot und Grün unter Weg B“ (Zeile „Kandidat B, Release“), „Die Probe“, Teil (f); Muster für den Wächter in `48-PATTERNS.md` |
+| IDX-19 | Wiederhergestellter Ordner mit wartenden Lösch-Aufträgen der Nachkommen oder wartendem Lösch-Teilbaum-Auftrag; sonst benanntes Restrisiko mit Test | „F-1“, Punkte „Alle Wiederherstellungswege“ und „Restrisiko Ordner“; „Die Probe“, Teil (d); offen ist der Weg über `IJobList` (`48-PATTERNS.md`, „No Analog Found“) |
+| PRUEF-08 | Probe dauerhaft in der CI, groupfolders festgenagelt (Zweigkopf per Commit, Release fest), einmal rot gesehen, Wächter gegen Überspringen, Negativprobe mit Positivkontrolle, 33, 34 und 35 | „Die Probe in shared-storage-64“, „groupfolders vom Branch-Kopf installieren“, „Rotlauf: Wege und Kosten“, „Fallen“ |
+| DOCS-05 | docs/reconcile.md mit Versionsangabe, Zwischenzustand und Ordnerfall, jede Angabe belegt | „docs/reconcile.md“, „Doku unter Weg B“; nur die deutsche Seite existiert |
+| RUECK-03 | Notiz im Planungsordner statt eines Fehlerberichts, mit Fundstellen und gemessenem Signal je Version | „Signale je Version“, Signal-Detektor unter „Die Probe“; Fundstellen in `48-UPSTREAM-PRUEFUNG.md` |
 </phase_requirements>
 
 ## Project Constraints (from CLAUDE.md)
@@ -100,7 +142,7 @@ Die veröffentlichten groupfolders-Versionen 21.0.17, 22.0.8 und 23.0.3 (alle vo
 
 **Weg A** braucht die Anmeldung in `register()` (geprüft für 33, 34, 35: `remote.php` bootet Apps ohne `<types>` nie, `register()` läuft in jedem Request), die Emitter-Zeichenkette mit führendem Backslash (exakter Vergleich in `OC_Hook` auf 33 bis 35) und einen Schutz, weil `OC_Hook::connect` auf Server master für `post_restore` eine `RuntimeException` wirft. **Weg B** braucht keinen Produktcode für das Signal: der vorhandene `NodeRestoredEvent`-Zweig verarbeitet das Ziel der stable-Branches richtig, auch den Fall `NonExistingFile`/`NonExistingFolder` (dann keine Arbeit, Abgleich trägt). Für den Nachweis muss die CI-Strecke groupfolders vom Branch-Kopf statt aus dem Store installieren können; für einen reinen WebDAV- und occ-Test braucht groupfolders keine Composer-Laufzeitabhängigkeit, das Frontend wird nur für die Weboberfläche gebaut.
 
-**Primary recommendation:** Unabhängig von der Wahl zuerst F-1 beheben und am Zwischenzustand messen; die Probe so bauen, dass sie mit beiden groupfolders-Ständen (Release, Branch-Kopf) fährt und die Signale der installierten Version im Quelltext zählt. Ob zusätzlich der Hook-Listener (A) kommt, entscheidet die Vertretung des Owners.
+**Primary recommendation (Fassung für Weg B):** Zuerst F-1 messen, bevor etwas geändert wird (D-06): am Stand 1.7.2 im gewöhnlichen Papierkorb, die Warteschlange zwischen Löschen und Wiederherstellen nicht geleert, erwartet rot. Trägt die Messung die Lesung, F-1 in php/ beheben und am Zwischenzustand messen; die Probe so bauen, dass sie mit beiden groupfolders-Ständen (Release, Zweigkopf) fährt und die Signale der installierten Version im Quelltext zählt. Einen Hook-Listener gibt es nicht.
 
 ## Architectural Responsibility Map
 
@@ -243,7 +285,7 @@ Im Container: `describe()` gibt für `KIND_DELETE` nur `fileId`, `storageId`, `k
 - Sicher, weil der Aufrufer einen lebenden Knoten aufgelöst hat. Freie `delete`-Zeile wird `content`: der Container hat nie gelöscht, Schnellausfahrt (`is_unchanged`, `replace_acl`, `refresh_meta`, poller.py:1880-1897), keine zweite Extraktion. Beanspruchte `delete`-Zeile wird `content` und `dirty`: der Container löscht noch, die Quittung gibt eine freie `content`-Zeile zurück, der nächste Durchgang extrahiert und hebt den Grabstein. Nebenwirkung: `revocableFileIds` liest die Art zur Quittungszeit („extraction kinds only“, QueueService.php:546-578) und kann ein altes `failed`-Urteil einen Durchgang früher zurücknehmen; harmlos, im Plan benennen. [VERIFIED]
 - Alle Wiederherstellungswege nutzen sie: `queueRestore()` (für Ereignis und, unter A, Hook) und `SubtreeExpandJob` mit `kind=content`; dieser Job wird nur von der Wiederherstellung mit `content` geplant (Docblock `EXPANDABLE_KINDS`, SubtreeExpandJob.php:93-100; Erzeuger: FileEventListener.php:296 `KIND_CONTENT`, GroupEventListener.php:285 und ShareEventListener.php:193 `KIND_ACL`, ExclusionService.php:1082 `KIND_DELETE`). [VERIFIED]
 - Restrisiko Ordner: ein noch nicht gelaufener Lösch-Teilbaum-Job desselben Ordners kann nach dem Inhalts-Job laufen und Nachkommen wieder auf `delete` setzen; bei mehr als 250 Nachkommen verschränken sich die Bänder (`BATCH_SIZE = 250`, `INTERVAL = 5`, SubtreeExpandJob.php:50, 65). Optionen: wartende Lösch-Teilbaum-Jobs derselben `storage_id` und `ancestor_id` vor dem Planen entfernen, oder als Restrisiko benennen. Ob ein Lösch-Teilbaum im Team Folder Nachkommen findet, hängt am Speicher des groupfolders-Papierkorbs; in shared-storage-64 liegt er auf demselben Speicher (`__groupfolders/trash/%` in `LIVING_SHARED`, shared_storage_64.sh:346). [ASSUMED für getrennte Speicher; Messung an der Warteschlange]
-- Unter Weg A und B gleichermaßen ändert sich damit auch der gewöhnliche Papierkorb im Zwischenzustand (heute verloren, danach gefunden). Das ist eine Verbesserung gegen 1.7.2; ob sie zu Kriterium 3 („wirkt weiter wie in 1.7.2“) passt, bestätigt der Owner.
+- Unter Weg A und B gleichermaßen ändert sich damit auch der gewöhnliche Papierkorb im Zwischenzustand (heute verloren, danach gefunden). Das ist eine Verbesserung gegen 1.7.2; ob sie zu Kriterium 3 („wirkt weiter wie in 1.7.2“) passt, bestätigt der Owner. [Aufgenommen am 23.12.2026 als D-03 und IDX-17: Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen.]
 
 ## Doppelte Auslösung (IDX-17, beide Wege)
 
@@ -253,6 +295,8 @@ Im Container: `describe()` gibt für `KIND_DELETE` nur `fileId`, `storageId`, `k
 - **Messweg (D-03):** Backend anhalten, wiederherstellen, zählen: `SELECT COUNT(*) FROM oc_findling_queue WHERE file_id = <id>` gleich 1 und Art `content`; `SELECT COUNT(*) FROM oc_jobs WHERE class = 'OCA\Findling\BackgroundJobs\SubtreeExpandJob' AND argument LIKE '%"ancestor_id":<id>%'` gleich 1; Backend starten; `attempts` aus GET /diagnose vorher und nachher (Extraktion erhöht über `record()`, Schnellausfahrt nicht); `pass finished, claimed=... indexed=...` zwischen zwei Marken summieren. Kontrolle der Kontrolle: zwei echte Schreibvorgänge auf eine Datei müssen zwei Extraktionen zählen. [VERIFIED: Felder `attempts`, `indexedAt`, `deletedAt` in backend/src/findling/api/diagnose.py:98-110]
 
 ## Weg A: Brücke über den Hook
+
+> **Verworfen (Owner-Entscheid vom 23.12.2026, Weg B).** Dieser Abschnitt mit allen Unterabschnitten bis „Was Weg A der Probe zusätzlich abverlangt“ ist kein Bauauftrag: kein `connectHook`, kein Slot, keine benannte Ausnahme, kein `test_restore_hook.py`. Er bleibt als Hintergrund stehen, weil das Release-Tor der Phase 51 dem Owner die Frage erneut vorlegt, falls groupfolders die Backports bis dahin nicht veröffentlicht hat (REL-16, D-22).
 
 ### Die Schnittstelle
 
@@ -420,7 +464,7 @@ Namen `onPostRestore`, `restoredPath` sind Vorschläge [ASSUMED]. `\OCP\Server::
 - Kein neuer Signalweg: `\OCA\Files_Trashbin\Events\NodeRestoredEvent::class` ist registriert (Application.php:85), der Zweig ruft `queueRestore($event->getTarget())` (FileEventListener.php:138-149). Das Ziel der stable-Köpfe ist im Regelfall der echte Knoten, im Fehlerfall ein `NonExisting*`, das ohne Arbeit endet (siehe oben). [VERIFIED]
 - Keine abgekündigte Schnittstelle, keine Ausnahme, nichts, was auf Nextcloud 36 brechen kann.
 - F-1 muss trotzdem in php/ (QueueMapper, QueueService, SubtreeExpandJob), sonst bleibt Kriterium 2 rot, auch mit dem neuen groupfolders.
-- IDX-16 und D-01 sind heute als Hook-Listener formuliert; unter B müssten Anforderung und Entscheidung neu gefasst werden (Owner).
+- IDX-16 und D-01 sind heute als Hook-Listener formuliert; unter B müssten Anforderung und Entscheidung neu gefasst werden (Owner). [Erledigt am 23.12.2026: IDX-16 und D-01 sind für Weg B neu gefasst.]
 
 ### Wie die CI groupfolders heute installiert
 - Workflow-Eingabe `install-groupfolders: 'true'` an der Composite-Action `./findling-harness/.github/actions/setup-test-nc` (shared-storage-64.yml:113-120). [VERIFIED]
@@ -437,7 +481,7 @@ Namen `onPostRestore`, `restoredPath` sind Vorschläge [ASSUMED]. `\OCP\Server::
 - **Rot:** groupfolders-Release (Hook only) mit dem Kandidaten: Team-Folder-Wiederherstellung bleibt ohne Abgleich verloren. Das ist der erwartete Zustand für Nutzer alter groupfolders-Versionen; die Probe hält ihn fest (D-11), statt ihn zu beheben.
 - **Grün:** groupfolders-Branch-Kopf mit dem Kandidaten: gefunden nach dem nächsten Durchgang.
 - **F-1 rot und grün:** Branch-Kopf mit 1.7.2 im Zwischenzustand rot (Lösch-Zeile verschluckt das Ereignis), mit dem Kandidaten grün.
-- Ein Rot von Findling am Stand 1.7.2 für den Grundfall gibt es unter B nicht mehr, weil 1.7.2 das Ereignis schon verarbeitet; Kriterium 1 („am Stand 1.7.2 nachweislich rot und am Kandidaten grün“) müsste neu gefasst werden (Rot an groupfolders-Release, Grün an groupfolders mit Ereignis). Owner-Entscheidung.
+- Ein Rot von Findling am Stand 1.7.2 für den Grundfall gibt es unter B nicht mehr, weil 1.7.2 das Ereignis schon verarbeitet; Kriterium 1 („am Stand 1.7.2 nachweislich rot und am Kandidaten grün“) müsste neu gefasst werden (Rot an groupfolders-Release, Grün an groupfolders mit Ereignis). Owner-Entscheidung. [Erledigt am 23.12.2026: die Kriterien 1 und 2 der Roadmap sind so gefasst.]
 
 ### Doku unter Weg B
 docs/reconcile.md müsste die Mindestversion nennen: „ab dem ersten groupfolders-Release nach 21.0.17, 22.0.8 und 23.0.3, das die Backports #5325, #5326, #5327 trägt“; die Versionsnummern stehen erst mit dem Release fest (voraussichtlich 21.0.18, 22.0.9, 23.0.4, [ASSUMED]). Darunter: die Wiederherstellung im Team Folder kommt über den nächtlichen Abgleich zurück (Stunde 2 UTC, höchstens einmal je 24 Stunden, `RECONCILE_HOUR = 2`, `RECONCILE_MIN_INTERVAL_HOURS = 24`, backend/src/findling/config.py:682, 686). [VERIFIED: Konstanten]
@@ -501,6 +545,8 @@ files_trashbin TrashManager::restoreItem
 ```
 
 ### Betroffene Dateien
+
+Unter Weg B entfallen die Zeilen mit „nur Weg A“ (`Application.php`, `app-surface.json`, `RouteSecurity`, `test_restore_hook.py`) und der Slot in `FileEventListener.php`. Dazu kommen ein Wächter „kein `connectHook` unter php/“ (D-04) und im Planungsordner die Notiz zu RUECK-03 und die Freigaben-Datei; die Zuordnung steht in `48-PATTERNS.md`.
 
 ```
 php/lib/Db/QueueMapper.php                   # beide Wege: enqueueRestored
@@ -595,6 +641,8 @@ Bausteine:
 
 ### Erwartungen je Kombination
 
+Unter Weg B entfallen die beiden Zeilen „Kandidat A“. Es gelten die Zeilen für v1.7.2 (mit Release und mit Zweigkopf) und für „Kandidat B“ (mit Zweigkopf: Grün; mit Release: die dokumentierte Grenze aus D-04).
+
 | findling | groupfolders | (a) Grundfall TF | (b) Zwischenzustand TF | (e) gew. Papierkorb (a)/(b) | Rolle |
 |----------|--------------|------------------|------------------------|-----------------------------|-------|
 | v1.7.2 | Release (Hook only) | verloren | verloren | gefunden / verloren | Rot für A; Ist-Zustand |
@@ -633,6 +681,8 @@ Am Rotlauf zusätzlich `one_round` und `wait_found`: die nächtliche Selbstheilu
 - Weg B: Mindestversion von groupfolders (erstes Release mit den Backports), darunter Abgleich als Weg zurück.
 
 ## Security Domain
+
+Unter Weg B entfallen die Bedrohungen, die nur Weg A betreffen (T-1 bis T-4, T-6, T-8, T-11, T-12), und in der ASVS-Tabelle die Zeile V5 zu `filePath`. Es gelten T-5, T-7, T-9, T-10 und T-13.
 
 `security_enforcement` nicht gesetzt, gilt als an; ASVS Level 1, Block bei hoch.
 
@@ -678,6 +728,8 @@ Nur in CI: die Probe mit echter groupfolders-App, die Matrix 33, 34, 35. Lokal: 
 
 ## Validation Architecture
 
+Unter Weg B entfallen die Zeilen mit Weg „A“ (Hook mit Datei- und Ordnerpfad, `connectHook` zuletzt und im `try`, `register()` meldet den einen Hook an). An ihre Stelle tritt für IDX-18 ein Wächter, dass unter php/ kein `connectHook` steht (D-04), mit eigener Positivkontrolle. Für IDX-19 (Ordner mit wartenden Lösch-Aufträgen) und für die Messung von F-1 vor der Behebung (D-06) fehlen hier eigene Zeilen; die Planung ergänzt sie.
+
 `workflow.nyquist_validation` steht auf `false`; der Abschnitt steht hier, weil der Auftrag ihn verlangt.
 
 | Property | Value |
@@ -702,7 +754,7 @@ Nur in CI: die Probe mit echter groupfolders-App, die Matrix 33, 34, 35. Lokal: 
 | SC7 | Baumhash | A, B | static | `-k tree_hash` auf Spiegel | vorhanden |
 
 **Sampling:** je Commit gefilterter PHPUnit-Lauf, betroffene Wächter, ruff, pyright, vulture, Baumhash; je Welle volle Suiten und PHP-Gates; Phasentor die CI-Läufe mit Freigabe.
-**Wave 0 Gaps:** Phase `restore` und Wächter; `diag()` mit `indexedAt`, `attempts`; dritter Nutzer; groupfolders-Pin in der Action; unter A `test_restore_hook.py`.
+**Wave 0 Gaps:** Phase `restore` und Wächter; `diag()` mit `indexedAt`, `attempts`; dritter Nutzer; groupfolders-Pin in der Action; unter Weg B statt `test_restore_hook.py` der Wächter „kein `connectHook` unter php/“.
 
 ## Assumptions A-01 bis A-04
 
@@ -794,11 +846,11 @@ hits() {  # $1 user, $2 term; the number of findling entries, "error" on failure
 
 ## Open Questions
 
-1. **Weg A oder B** (Vertretung des Owners). Unter B sind IDX-16, D-01 und Kriterium 1 neu zu fassen.
-2. **Gehört der Zwischenzustand des gewöhnlichen Papierkorbs und der Ordner in diese Phase?** Gleiche Ursache, gleiche Behebung; Empfehlung aufnehmen, Owner bestätigt die geänderte Wirkung gegen 1.7.2.
-3. **Wartende Lösch-Teilbaum-Jobs eines wiederhergestellten Ordners entfernen oder als Restrisiko benennen?**
-4. **stable34 in der schweren Strecke oder leichter eigener Job?**
-5. **Unter A: Owner-Kennung für die benannte Ausnahme?**
+1. **Weg A oder B** (Vertretung des Owners). Unter B sind IDX-16, D-01 und Kriterium 1 neu zu fassen. [Entschieden am 23.12.2026: Weg B, Owner; die Neufassungen liegen vor.]
+2. **Gehört der Zwischenzustand des gewöhnlichen Papierkorbs und der Ordner in diese Phase?** Gleiche Ursache, gleiche Behebung; Empfehlung aufnehmen, Owner bestätigt die geänderte Wirkung gegen 1.7.2. [Ja: D-03 und D-05, IDX-17 und IDX-19; Vertretung, vom Owner zu bestätigen.]
+3. **Wartende Lösch-Teilbaum-Jobs eines wiederhergestellten Ordners entfernen oder als Restrisiko benennen?** [D-05: mitbehandeln, wenn es einen sauberen Weg gibt; sonst benanntes Restrisiko mit eigenem Test und Meldung an die Hauptsitzung. Den Weg findet die Planung.]
+4. **stable34 in der schweren Strecke oder leichter eigener Job?** [D-12: leichter eigener Auftrag, wenn die schwere Strecke dadurch nicht länger wird.]
+5. **Unter A: Owner-Kennung für die benannte Ausnahme?** [Entfällt unter Weg B.]
 6. **Wann erscheinen 21.0.18, 22.0.9, 23.0.4?** Nicht ermittelbar; bestimmt, wie lange A Nutzen stiftet und wann B ohne Branch-Kopf auskommt.
 
 ## Sources
@@ -828,6 +880,8 @@ hits() {  # $1 user, $2 term; the number of findling entries, "error" on failure
 **Valid until:** bis zum nächsten groupfolders-Patch-Release, dann Signale neu messen; sonst 30 Tage
 
 ## Vergleich der Wege A und B (neutral, ohne Entscheidung)
+
+Entschieden am 23.12.2026: Weg B (Owner). Die Tabelle bleibt als Grundlage des Entscheids und für die Wiedervorlage am Release-Tor der Phase 51 stehen.
 
 | Gesichtspunkt | Weg A: Brücke über den Hook | Weg B: nur Ereignis aus groupfolders |
 |---------------|-----------------------------|--------------------------------------|
