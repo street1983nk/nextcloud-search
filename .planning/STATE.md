@@ -1,20 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.10
-milestone_name: Findling 1.8.0
+milestone_name: Findling 1.8.0 (Phasen 48-51) -- In Arbeit
 current_phase: 48
 current_phase_name: Wiederherstellung in Team Folders
 status: ready_to_execute
-stopped_at: "Phasen 48 (8 Pläne) und 49 (2 Pläne) geplant, Checker beider Phasen bestanden"
-last_updated: "2026-12-23T05:26:21.000Z"
-last_activity: 2026-12-23
-state_head: 196e270c56ef2555c02d4a7007a5be025d2e3f27
+stopped_at: Completed 48-01-PLAN.md
+last_updated: "2026-12-23T10:26:39.064Z"
+last_activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
+state_head: a330531972596cb527ed90562bc003a1f92cadb7
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 10
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 10
 ---
 
 # Project State
@@ -29,8 +29,8 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 ## Current Position
 
 Phase: 48 (Wiederherstellung in Team Folders), geplant: 8 Pläne in 6 Wellen, Checker bestanden
-Plan: 48-01 als nächster (misst F-1 an 1.7.2 und hält am Haltepunkt an)
-Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); 48-01 wartet auf den Entscheid der Hauptsitzung, 48-08 auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
+Plan: 48-01 abgeschlossen (F-1 an 1.7.2 gemessen, Entscheid: weiter); als nächste dürfen 48-02, 48-04 und 48-05 starten (Welle 2)
+Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); der Entscheid F-1 48-01 ist gefallen (weiter, 2026-12-23 10:25 UTC), 48-08 wartet auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
 Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 
 ## Performance Metrics
@@ -39,6 +39,12 @@ Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 - v1.8: 1 Phase, 12 Pläne in 2 Tagen (Patch-Release)
 - v1.9: 1 Phase, 23 Pläne in 9 Tagen (Hotfix mit Testaufbau, 24-h-Dauerlauf und Melder-Tor; 163 Commits)
 - Ältere Werte je Plan: Git-Historie dieser Datei (Stand vor dem v1.9-Close)
+
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 48 P01 | 95min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -169,6 +175,10 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-23T01:37:00.000Z
-Stopped at: Phasen 48 und 49 geplant; als Nächstes 48-01 (Docker) ausführen, 49-01 und 49-02 (ohne Docker) dürfen daneben laufen, jeder Ausführer im eigenen Worktree
-Resume file: .planning/phases/48-wiederherstellung-in-team-folders/48-01-PLAN.md
+Last session: 2026-12-23T10:26:38.990Z
+Stopped at: Completed 48-01-PLAN.md
+Resume file: None
+
+## Decisions
+
+- [Phase 48]: Entscheid F-1 48-01: weiter; F-1 traegt in beiden Lagen (gewoehnlicher Papierkorb und Team Folder mit Ereignis), Grenze D-04 mit groupfolders 22.0.8 gemessen
