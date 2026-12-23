@@ -173,6 +173,10 @@ class QueueMapper extends QBMapper {
 	 * one the OCR track uses, and it is deliberately the only way onto both
 	 * trailing tracks.
 	 *
+	 * The one exception to "delete absorbs everything" is enqueueRestored: its
+	 * caller holds a node the file layer resolved as alive, so a waiting delete
+	 * row is provably about a file that is back, and only that path may lift it.
+	 *
 	 * @var array<string, int>
 	 */
 	private const KIND_RANK = [
@@ -240,6 +244,75 @@ class QueueMapper extends QBMapper {
 			}
 
 			if ($this->refreshExisting($fileId, $size, $isUpdate, $kind)) {
+				return;
+			}
+		}
+
+		throw new \RuntimeException('the queue row for this file keeps appearing and disappearing');
+	}
+
+	/**
+	 * Queue a file a user just restored from the trash bin, and let that win
+	 * over a deletion of the same file that is still waiting (F-1, phase 48).
+	 *
+	 * The ordinary enqueue must never lift a delete row: KIND_RANK makes delete
+	 * absorbing because a file that is gone has nothing left to extract. The
+	 * caller of THIS method holds a node the file layer resolved as alive and
+	 * that has passed every guard of the listener, so here, and only here, a
+	 * waiting delete row is provably stale and is lifted to content. The lift
+	 * is one conditional statement the database decides, no read beforehand:
+	 * storage_id and root_id come from the call because a restored team folder
+	 * file can surface under another mount than the one the deletion saw.
+	 *
+	 * Both states of the row are covered. A free delete row becomes a free
+	 * content row and the next pass extracts the file. A claimed delete row
+	 * keeps its claim, becomes content and is marked dirty by refreshExisting,
+	 * so the acknowledgement of the tombstone trades it for a fresh, free
+	 * content row instead of deleting it (the same trade as any write during a
+	 * claim). The reverse order stays intact: a deletion AFTER this call goes
+	 * through enqueue, whose KIND_RANK lifts content back to delete.
+	 *
+	 * One harmless side effect is accepted and named: revocableFileIds reads
+	 * the kind at acknowledgement time, so a row lifted during a running delete
+	 * claim can take an old failed verdict back one pass early.
+	 */
+	public function enqueueRestored(int $fileId, int $storageId, int $rootId, int $size): void {
+		// The same two attempts as enqueue, and for the same reason: the
+		// conflict branch can find the row already deleted by a concurrent
+		// acknowledgement, in which case the insert is simply right again.
+		for ($attempt = 0; $attempt < 2; $attempt++) {
+			$inserted = $this->db->insertIgnoreConflict(self::TABLE_NAME, [
+				'file_id' => $fileId,
+				'storage_id' => $storageId,
+				'root_id' => $rootId,
+				'is_update' => 1,
+				'size' => $size,
+				'kind' => self::KIND_CONTENT,
+				'locked_at' => $this->freeMark()->format('Y-m-d H:i:s'),
+			]);
+			if ($inserted > 0) {
+				return;
+			}
+
+			// The lift, before the ordinary refresh: kind, storage and root in
+			// one statement, only where the present kind is below or equal to
+			// content in cost and not content's own track. content and ocr
+			// keep their kind, so a scanned PDF is not thrown back from ocr.
+			$lift = $this->db->getQueryBuilder();
+			$lift->update(self::TABLE_NAME)
+				->set('kind', $lift->createNamedParameter(self::KIND_CONTENT))
+				->set('storage_id', $lift->createNamedParameter($storageId, IQueryBuilder::PARAM_INT))
+				->set('root_id', $lift->createNamedParameter($rootId, IQueryBuilder::PARAM_INT))
+				->where($lift->expr()->eq('file_id', $lift->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)))
+				->andWhere($lift->expr()->in('kind', $lift->createNamedParameter([
+					self::KIND_ACL,
+					self::KIND_EMBED,
+					self::KIND_METADATA,
+					self::KIND_DELETE,
+				], IQueryBuilder::PARAM_STR_ARRAY)));
+			$lift->executeStatement();
+
+			if ($this->refreshExisting($fileId, $size, true, self::KIND_CONTENT)) {
 				return;
 			}
 		}

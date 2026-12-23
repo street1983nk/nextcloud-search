@@ -372,6 +372,19 @@ class QueueService {
 	}
 
 	/**
+	 * The work stock for a file a user just restored from the trash bin.
+	 *
+	 * The one difference to enqueueFile is that this path may lift a waiting
+	 * delete row of the same file to content (F-1, phase 48): the caller holds
+	 * a node the file layer resolved as alive, so that deletion is provably
+	 * stale. Always content and always an update, which is why there is no
+	 * kind parameter here.
+	 */
+	public function enqueueRestoredFile(int $fileId, int $storageId, int $rootId, int $size): void {
+		$this->queueMapper->enqueueRestored($fileId, $storageId, $rootId, max(0, $size));
+	}
+
+	/**
 	 * Acknowledge a batch: remove what was processed, record a reason for
 	 * everything the container could not process, and record the decisions it
 	 * made on its own.

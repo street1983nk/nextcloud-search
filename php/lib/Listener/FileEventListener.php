@@ -144,6 +144,13 @@ class FileEventListener implements IEventListener {
 				// makes this work at all: without it the unchanged content hash
 				// would let the container acknowledge the row without writing
 				// anything, and the restored file would stay lost.
+				//
+				// Since phase 48 this branch also closes the in-between state of
+				// F-1: a delete row of the same file that is still waiting in the
+				// queue used to absorb this enqueue, the worker then wrote the
+				// tombstone over the restored file, and it stayed unfindable
+				// until the nightly reconcile. The restore path below lifts that
+				// waiting deletion instead.
 				$this->queueRestore($event->getTarget());
 				return;
 			}
@@ -286,10 +293,18 @@ class FileEventListener implements IEventListener {
 	 * here: this job has its band, its wall clock ceiling, its cursor and its
 	 * self planned successor, so the subtree of a restored archive folder cannot
 	 * become an unbounded amount of work inside a user's click.
+	 *
+	 * **A file takes the restore path of the queue (F-1, phase 48).** The same
+	 * method with the same guards in the same order, and only the final enqueue
+	 * differs: it may lift a delete row of this very file that is still waiting,
+	 * because this caller holds a node the file layer resolved as alive. Without
+	 * the lift the waiting deletion absorbed the restore, the worker wrote the
+	 * tombstone over the file the user just brought back, and it stayed lost
+	 * until the nightly reconcile.
 	 */
 	private function queueRestore(Node $node): void {
 		if (!$node instanceof Folder) {
-			$this->queue($node, true);
+			$this->queue($node, true, QueueMapper::KIND_CONTENT, true);
 			return;
 		}
 
@@ -352,8 +367,14 @@ class FileEventListener implements IEventListener {
 	 * where it does for that reason: after the mount question, which is a
 	 * request cached lookup, and before the size check, which is the one that
 	 * writes a verdict.
+	 *
+	 * $restored switches the final enqueue and nothing above it: a restored
+	 * file answers every guard exactly like a written one, and only the row it
+	 * writes may lift a waiting deletion of the same file (D-08, phase 48).
+	 * A switch rather than a second method, so a fifth caller cannot arrive
+	 * with four of the five questions.
 	 */
-	private function queue(Node $node, bool $isUpdate, string $kind = QueueMapper::KIND_CONTENT): void {
+	private function queue(Node $node, bool $isUpdate, string $kind = QueueMapper::KIND_CONTENT, bool $restored = false): void {
 		// 1. A file, never a folder. A folder operation is exactly one event
 		// over a whole subtree, so queueing the folder node would queue one row
 		// for something that has no content and none of the rows that actually
@@ -487,6 +508,11 @@ class FileEventListener implements IEventListener {
 		// would let a handful of large deletions fill a whole batch. The zero is
 		// set where the size is read, one branch above, so this line has one
 		// meaning for every kind of job.
+		if ($restored) {
+			$this->queueService->enqueueRestoredFile($fileId, $storageId, $rootId, $size);
+			return;
+		}
+
 		$this->queueService->enqueueFile($fileId, $storageId, $rootId, $size, $isUpdate, $kind);
 	}
 }
