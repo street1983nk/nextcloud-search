@@ -22,8 +22,8 @@
 
 ### Kataloge (KAT)
 
-- [ ] **KAT-05**: Die 18 neu gefassten zh_TW-Texte aus PR #84 (foolfitz) liegen auf main, als ein Squash-Commit ohne Co-Authored-By-Zeile; `php/l10n/zh_TW.json`, `php/l10n/zh_TW.js` und die Tabelle in `docs/l10n-chinese.md` stimmen überein, die Katalog-Gates sind grün, und die Baumhash-Konstante der PHP-Seite passt nach dem Merge
-- [ ] **KAT-06**: Vor dem Merge von PR #84 hat der Owner die geänderten Texte GEMEINSAM per Playwright unter zh_TW bei 320 und 375 px gesehen (Admin-Seite mit Statussätzen, Abhilfen und Ausschluss-Hinweisen, Ergebnisseite mit dem Dateityp-Filter und dem Link „Ähnliche Dokumente“): kein waagerechtes Scrollen, kein abgeschnittener oder mitten im Wort umbrochener Text; die Freigabe steht als eigene Zeile in der Freigaben-Datei der Phase. Das ist ein Owner-Kontrollpunkt: kein Ausführer schließt ihn allein ab, und der Merge selbst braucht die eigene Owner-Freigabe
+- [x] **KAT-05**: Die 18 neu gefassten zh_TW-Texte aus PR #84 (foolfitz) liegen auf main, als ein Squash-Commit ohne Co-Authored-By-Zeile; `php/l10n/zh_TW.json`, `php/l10n/zh_TW.js` und die Tabelle in `docs/l10n-chinese.md` stimmen überein, die Katalog-Gates sind grün, und die Baumhash-Konstante der PHP-Seite passt nach dem Merge
+- [x] **KAT-06**: Vor dem Merge von PR #84 hat der Owner die geänderten Texte GEMEINSAM per Playwright unter zh_TW bei 320 und 375 px gesehen (Admin-Seite mit Statussätzen, Abhilfen und Ausschluss-Hinweisen, Ergebnisseite mit dem Dateityp-Filter und dem Link „Ähnliche Dokumente“): kein waagerechtes Scrollen, kein abgeschnittener oder mitten im Wort umbrochener Text; die Freigabe steht als eigene Zeile in der Freigaben-Datei der Phase. Das ist ein Owner-Kontrollpunkt: kein Ausführer schließt ihn allein ab, und der Merge selbst braucht die eigene Owner-Freigabe
 
 ### Suche (SRCH)
 
@@ -116,8 +116,8 @@ Zuordnung aus der Roadmap v1.10 vom 23.12.2026, freigegeben am 23.12.2026 (Entsc
 | RUECK-01 | Phase 49 | Pending |
 | RUECK-02 | Phase 49 | Pending |
 | RUECK-04 | Phase 49 | Pending |
-| KAT-05 | Phase 50 | Pending |
-| KAT-06 | Phase 50 | Pending |
+| KAT-05 | Phase 50 | Complete |
+| KAT-06 | Phase 50 | Complete |
 | DOCS-03 | Phase 51 | Pending |
 | DOCS-04 | Phase 51 | Pending |
 | STORE-05 | Phase 51 | Pending |

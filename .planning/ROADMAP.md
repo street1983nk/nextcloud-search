@@ -149,7 +149,7 @@ Details im Archiv: .planning/milestones/v1.9-ROADMAP.md
 
 - [ ] **Phase 48: Wiederherstellung in Team Folders** - Befund B-47-19-01 und F-1: eine wiederhergestellte Datei ist nach dem nächsten Poller-Durchgang wieder auffindbar, auch wenn ihr Lösch-Auftrag noch wartet; im Team Folder mit einem groupfolders, das das Ereignis sendet, ohne Listener auf den abgekündigten Hook (Weg B); die Probe läuft dauerhaft in der CI, docs/reconcile.md nennt die Versionen, und statt eines Fehlerberichts liegt eine Notiz vor
 - [ ] **Phase 49: Feldsuche mit Umlaut und Antwortentwürfe** - BL-F05: ein ausgeschriebener Umlaut unter einem unbekannten Feld findet nichts statt alles; dazu die Antwortentwürfe für #58 und #61 und die Antwort an foolfitz zu PR #84, alle nur als Entwurfsdateien
-- [ ] **Phase 50: zh_TW-Texte aus PR #84** - die 18 neu gefassten zh_TW-Texte von foolfitz auf main, erst nach gemeinsamer Sichtprüfung mit dem Owner bei 320 und 375 px, Squash ohne Co-Authored-By-Zeile
+- [x] **Phase 50: zh_TW-Texte aus PR #84** - die 18 neu gefassten zh_TW-Texte von foolfitz auf main, erst nach gemeinsamer Sichtprüfung mit dem Owner bei 320 und 375 px, Squash ohne Co-Authored-By-Zeile
 - [ ] **Phase 51: Findling 1.8.0** - Release-Texte als Entwurf mit Owner-Freigabe, Volltest DE/EN/FR, Faktencheck, Umlaut-Audit, Launch-Härtung mit Owner-Abnahme, secure-phase vor dem Tag, beide Apps 1.8.0 im Store
 
 Reihenfolge: Phase 48 und Phase 49 hängen an nichts und können sofort nebeneinander laufen; Phase 49 ändert nur unter backend/ (eigene Konstante PACKAGE_TREE_HASH_TODAY), braucht kein Docker und keine PHP-Seite. Phase 50 folgt auf Phase 48, nicht wegen des Inhalts, sondern weil beide unter php/ ändern und damit dieselbe Konstante PHP_TREE_HASH_TODAY verschieben und weil beide eine Nextcloud in Docker brauchen, das auf der Entwicklungsmaschine nur seriell und mit mindestens 4 GiB frei läuft. Phase 51 beginnt erst, wenn die Ergebnisse der Phasen 48 bis 50 auf main liegen: erst dann ist das CHANGELOG endgültig, und Volltest, Faktencheck, Umlaut-Audit und Härtung brauchen den Kandidaten mit allen Texten. Phase 50 darf mit Phase 48 tauschen, sobald der Owner für die Sichtprüfung da ist; dann wechselt nur die Zeile Depends on, und PHP_TREE_HASH_TODAY wird auf dem jeweils letzten Stand berechnet. Nicht in 1.8.0: die Fundstellen-Ansicht, die Pro-Schiene, eine Tippfehler-Toleranz zu #58 und ein Listener auf den abgekündigten Hook post_restore (Weg A, wird am Release-Tor der Phase 51 erneut vorgelegt, falls groupfolders die Backports bis dahin nicht veröffentlicht hat).
@@ -212,6 +212,7 @@ Plans:
 **Goal**: Die 18 von foolfitz neu gefassten zh_TW-Texte aus PR #84 stehen auf main, und zwar erst, nachdem der Owner sie gemeinsam im Browser bei 320 und 375 px gesehen hat. Die Sichtprüfung ist ein Owner-Kontrollpunkt vor dem Merge, den kein Ausführer allein abschließt, und der Merge selbst braucht eine eigene Owner-Freigabe. Die Phase darf mit Phase 48 tauschen, sobald der Owner für die Sichtprüfung da ist.
 **Depends on**: Phase 48
 **Requirements**: KAT-05, KAT-06
+**Erledigt**: 23.12.2026 mit dem Merge fdb6c1b7, vor Phase 48; Freigaben, Belege und Abweichungen in 50-FREIGABEN.md
 **Success Criteria** (what must be TRUE):
 
   1. Owner-Kontrollpunkt: vor dem Merge hat der Owner die geänderten Texte GEMEINSAM per Playwright unter zh_TW bei 320 und 375 px gesehen, auf der Admin-Seite (Statussätze, Abhilfen, Ausschluss-Hinweise) und auf der Ergebnisseite (Dateityp-Filter, Link „Ähnliche Dokumente“); die Freigabe steht als eigene Zeile in der Freigaben-Datei der Phase.
@@ -253,7 +254,7 @@ Plans:
 | 47 (Archiv) | v1.9 | 23/23 | Complete | 2026-12-10 |
 | 48. Wiederherstellung in Team Folders | v1.10 | 0/8 | Planned | - |
 | 49. Feldsuche mit Umlaut und Antwortentwürfe | v1.10 | 0/2 | Planned | - |
-| 50. zh_TW-Texte aus PR #84 | v1.10 | 0/TBD | Not started | - |
+| 50. zh_TW-Texte aus PR #84 | v1.10 | ohne Plan | Complete | 2026-12-23 |
 | 51. Findling 1.8.0 | v1.10 | 0/TBD | Not started | - |
 
 ## Nach v1.3 (Wiedervorlage)
