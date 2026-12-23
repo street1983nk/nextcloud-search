@@ -195,13 +195,17 @@ Plans:
 **Requirements**: SRCH-05, RUECK-01, RUECK-02, RUECK-04
 **Success Criteria** (what must be TRUE):
 
-  1. `notiz:kuendigung` antwortet mit null Treffern statt mit allen sichtbaren Dokumenten; ein Test mit der Fixture aus backend/tests/test_han_variants.py ist am Stand vor der Korrektur nachweislich rot und danach grün, und auch Ausschnitte und Diagnose (die beiden übrigen Aufrufer von build_query) liefern für diese Zeile nichts.
+  1. `notiz:kuendigung` antwortet mit null Treffern statt mit allen sichtbaren Dokumenten; ein Test mit der Fixture aus backend/tests/test_han_variants.py ist am Stand vor der Korrektur nachweislich rot und danach grün, und auch Ausschnitte und Diagnose (die beiden übrigen Aufrufer von build_query) liefern für diese Zeile nichts. [Präzisiert bei der Planung am 23.12.2026, vom Owner zu bestätigen: bei der Diagnose gilt das für die lexikalische Hälfte; hat die Datei Vektoren, meldet sie richtig nur semantic. Die Ausschnitte waren schon vor der Korrektur leer, dort hält der Test fest und belegt kein Rot vor Grün.]
   2. Die Positivkontrollen halten: `kuendigung` ohne Feld findet weiter das Dokument mit „Kündigung“, die getippte Ausschlusszeile `-kuendigung` antwortet weiter mit allen Dokumenten ohne das Wort, und `notiz:台灣` sowie die übrigen Han-Fälle aus #53 antworten unverändert.
   3. Schema, Protokoll, PHP-Seite und Kataloge bleiben unverändert; die Änderung unter backend/src/findling zieht PACKAGE_TREE_HASH_TODAY im selben Commit nach (Regel aus REL-15).
   4. Im Planungsordner der Phase liegen drei Entwürfe auf Englisch, kurz und menschlich: zu #58 ohne Zusage, die der Owner nicht gegeben hat (eine Tippfehler-Toleranz wird in 1.8.0 nicht gebaut); zu #61 mit dem, was 1.8.0 bringt (Arbeitsbestand je Art, #76), und dem, was offen bleibt (der Stillstand vom 22.11., die Gründe der 1473 Fehler); eine Antwort an foolfitz zu PR #84 (Dank, Hinweis auf den Squash ohne Co-Authored-By-Zeile).
   5. Owner-Kontrollpunkt: gepostet wird in dieser Phase nichts. Den Entwurf zu #58 sendet der Owner oder gibt ihn einzeln frei; der Entwurf zu #61 geht erst nach dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe hinaus; die Antwort an foolfitz braucht ebenfalls die eigene Owner-Freigabe.
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 49-01-PLAN.md: Korrektur in build_query, Tests, Baumhash, Backlog
+- [ ] 49-02-PLAN.md: Drei Antwortentwürfe mit Prüfskript und Owner-Kontrollpunkt
 
 ### Phase 50: zh_TW-Texte aus PR #84
 
@@ -248,7 +252,7 @@ Plans:
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
 | 47 (Archiv) | v1.9 | 23/23 | Complete | 2026-12-10 |
 | 48. Wiederherstellung in Team Folders | v1.10 | 0/8 | Planned | - |
-| 49. Feldsuche mit Umlaut und Antwortentwürfe | v1.10 | 0/TBD | Not started | - |
+| 49. Feldsuche mit Umlaut und Antwortentwürfe | v1.10 | 0/2 | Planned | - |
 | 50. zh_TW-Texte aus PR #84 | v1.10 | 0/TBD | Not started | - |
 | 51. Findling 1.8.0 | v1.10 | 0/TBD | Not started | - |
 

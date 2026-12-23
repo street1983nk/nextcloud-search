@@ -288,10 +288,10 @@ Python 3.13 mit uv; Code und Kommentare englisch, Projektkommunikation deutsch m
 | A2 | [ASSUMED] Mit dem echten Modell kann die Diagnose für `notiz:kuendigung` `semantic` melden; gemessen nur mit dem Stellvertreter `_Model` | keins für die Tests, sie nutzen `_Model` |
 | A3 | [ASSUMED] 1.8.0 erscheint mit dem heutigen Wortlaut von `occ findling:index` | Entwurf #61 vor dem Senden gegen den Tag prüfen |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Q1: D-06 wörtlich?** In 18 von 120.000 verschachtelten Zufallszeilen bringt B Treffer, die das falsche „alles“ unter einer Verneinung vorher verdeckt hat. Alle bleiben hinter der Rechteprüfung. Empfehlung: B ohne Schnittmenge, D-06 als Aussage über Rechte und über die Zeilen von SRCH-05 lesen, die Ausnahme in SUMMARY nennen. Die Hauptsitzung bestätigt das; B+ wäre wörtlich, aber in der Sache falsch.
-2. **Q2: zwei tote Klauseln.** `notiz:wort notiz:sache`, `notiz:kündigung notiz:müller` und `notiz:kuendigung notiz:台灣` antworten heute mit allen Dokumenten und tun es mit B weiter, **auch ganz ohne Umlaut**. Das ist nicht der Fall aus SRCH-05, und der Maßstab A-01 hält. Empfehlung: nicht ausweiten, als Eintrag in BACKLOG.md festhalten und in SUMMARY offen nennen.
+1. **Q1: D-06 wörtlich?** In 18 von 120.000 verschachtelten Zufallszeilen bringt B Treffer, die das falsche „alles“ unter einer Verneinung vorher verdeckt hat. Alle bleiben hinter der Rechteprüfung. Empfehlung: B ohne Schnittmenge, D-06 als Aussage über Rechte und über die Zeilen von SRCH-05 lesen, die Ausnahme in SUMMARY nennen. Die Hauptsitzung bestätigt das; B+ wäre wörtlich, aber in der Sache falsch. [Geklärt: B ohne Schnittmenge, Annahme A-06 in 49-CONTEXT.md, vom Owner zu bestätigen.]
+2. **Q2: zwei tote Klauseln.** `notiz:wort notiz:sache`, `notiz:kündigung notiz:müller` und `notiz:kuendigung notiz:台灣` antworten heute mit allen Dokumenten und tun es mit B weiter, **auch ganz ohne Umlaut**. Das ist nicht der Fall aus SRCH-05, und der Maßstab A-01 hält. Empfehlung: nicht ausweiten, als Eintrag in BACKLOG.md festhalten und in SUMMARY offen nennen. [Geklärt: Annahme A-07 in 49-CONTEXT.md, Eintrag BL-F06 in Plan 49-01, vom Owner zu bestätigen.]
 
 ## Sources
 

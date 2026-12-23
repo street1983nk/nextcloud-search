@@ -5,14 +5,14 @@ milestone_name: Findling 1.8.0
 current_phase: 48
 current_phase_name: Wiederherstellung in Team Folders
 status: ready_to_execute
-stopped_at: "Phase 48 geplant (8 Pläne in 6 Wellen, Checker bestanden); Phase 49 in Planung"
-last_updated: "2026-12-23T05:07:28.000Z"
+stopped_at: "Phasen 48 (8 Pläne) und 49 (2 Pläne) geplant, Checker beider Phasen bestanden"
+last_updated: "2026-12-23T05:26:21.000Z"
 last_activity: 2026-12-23
 state_head: 196e270c56ef2555c02d4a7007a5be025d2e3f27
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 8
+  total_plans: 10
   completed_plans: 0
   percent: 0
 ---
@@ -31,7 +31,7 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 Phase: 48 (Wiederherstellung in Team Folders), geplant: 8 Pläne in 6 Wellen, Checker bestanden
 Plan: 48-01 als nächster (misst F-1 an 1.7.2 und hält am Haltepunkt an)
 Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); 48-01 wartet auf den Entscheid der Hauptsitzung, 48-08 auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
-Last activity: 2026-12-23, Phase 48: acht Pläne geschrieben und geprüft; Phase 49 wird geplant
+Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 
 ## Performance Metrics
 
@@ -170,5 +170,5 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 ## Session Continuity
 
 Last session: 2026-12-23T01:37:00.000Z
-Stopped at: Phase 48 geplant; als Nächstes 48-01 ausführen, Phase 49 fertig planen
+Stopped at: Phasen 48 und 49 geplant; als Nächstes 48-01 (Docker) ausführen, 49-01 und 49-02 (ohne Docker) dürfen daneben laufen, jeder Ausführer im eigenen Worktree
 Resume file: .planning/phases/48-wiederherstellung-in-team-folders/48-01-PLAN.md
