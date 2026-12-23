@@ -844,14 +844,14 @@ hits() {  # $1 user, $2 term; the number of findling entries, "error" on failure
 | A13 | Erwartungstabelle der Kombinationen | Probe | genau das misst die Probe |
 | A14 | Protokollstufe `debug` beim Scheitern der Anmeldung | Weg A | Lärm oder fehlender Hinweis |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Weg A oder B** (Vertretung des Owners). Unter B sind IDX-16, D-01 und Kriterium 1 neu zu fassen. [Entschieden am 23.12.2026: Weg B, Owner; die Neufassungen liegen vor.]
 2. **Gehört der Zwischenzustand des gewöhnlichen Papierkorbs und der Ordner in diese Phase?** Gleiche Ursache, gleiche Behebung; Empfehlung aufnehmen, Owner bestätigt die geänderte Wirkung gegen 1.7.2. [Ja: D-03 und D-05, IDX-17 und IDX-19; Vertretung, vom Owner zu bestätigen.]
-3. **Wartende Lösch-Teilbaum-Jobs eines wiederhergestellten Ordners entfernen oder als Restrisiko benennen?** [D-05: mitbehandeln, wenn es einen sauberen Weg gibt; sonst benanntes Restrisiko mit eigenem Test und Meldung an die Hauptsitzung. Den Weg findet die Planung.]
+3. **Wartende Lösch-Teilbaum-Jobs eines wiederhergestellten Ordners entfernen oder als Restrisiko benennen?** [D-05: mitbehandeln, wenn es einen sauberen Weg gibt; sonst benanntes Restrisiko mit eigenem Test und Meldung an die Hauptsitzung. Gefunden: Lebensprüfung im Teilbaum-Job, 48-03-PLAN.md.]
 4. **stable34 in der schweren Strecke oder leichter eigener Job?** [D-12: leichter eigener Auftrag, wenn die schwere Strecke dadurch nicht länger wird.]
 5. **Unter A: Owner-Kennung für die benannte Ausnahme?** [Entfällt unter Weg B.]
-6. **Wann erscheinen 21.0.18, 22.0.9, 23.0.4?** Nicht ermittelbar; bestimmt, wie lange A Nutzen stiftet und wann B ohne Branch-Kopf auskommt.
+6. **Wann erscheinen 21.0.18, 22.0.9, 23.0.4?** Nicht ermittelbar; bestimmt, wie lange A Nutzen stiftet und wann B ohne Branch-Kopf auskommt. [Abgefangen über D-22: das Release-Tor der Phase 51 prüft es.]
 
 ## Sources
 
