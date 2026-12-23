@@ -1,0 +1,164 @@
+name: Restore probe
+
+# Phase 48 (PRUEF-08, IDX-16 to IDX-19): is a file a user takes back out of the
+# trash bin found again, also when the delete job of the same file still waits
+# in the queue at that moment? scripts/ci/restore_probe.sh measures it in the
+# home and in a Team Folder, on Nextcloud 33, 34 and 35, each against TWO fixed
+# groupfolders states: "event" is the branch head commit that sends
+# NodeRestoredEvent, "release" is the published tarball that only fires the
+# legacy hook. The states are pinned in setup-test-nc (groupfolders-pin, read
+# on 2026-12-23) on purpose: the next groupfolders release carries the event
+# backports, and an unpinned run would turn the red control green on its own.
+#
+# The red run is the positive control: findling_ref v1.7.2 with expect
+# swallowed must show the swallowed restore with the scripts of today, and a
+# candidate with expect fixed must not. Two checkouts for that reason, exactly
+# as in shared-storage-64.yml: the scripts and the composite action always come
+# from the commit that runs this workflow (findling-harness), both app halves
+# come from findling_ref (findling-src).
+#
+# No concurrency group on purpose: a push to main must never cancel a running
+# measurement (the lesson of 2026-12-19, feedback_push_bricht_laufende_messung_ab).
+on:
+  workflow_dispatch:
+    inputs:
+      findling_ref:
+        description: Ref both app halves are taken from (empty for the commit that runs this workflow)
+        required: false
+        type: string
+        default: ''
+      expect:
+        description: fixed for a candidate, swallowed for the positive control at v1.7.2
+        required: false
+        type: choice
+        options:
+          - fixed
+          - swallowed
+        default: fixed
+  push:
+    branches:
+      - main
+    paths:
+      - 'php/lib/**'
+      - 'backend/src/findling/worker/**'
+      - 'scripts/ci/restore_probe.sh'
+      - 'scripts/ci/shared_storage_64.sh'
+      - '.github/actions/setup-test-nc/**'
+      - '.github/workflows/restore-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  restore-probe:
+    name: restore-probe (${{ matrix.server-version }}, ${{ matrix.gf-state }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Every server line of the app window, each against both pinned
+          # groupfolders states. stable35 needs PHP 8.3 (lib/versioncheck.php
+          # of stable35, as in shared-storage-64.yml).
+          - server-version: stable33
+            php-version: '8.2'
+            gf-state: event
+          - server-version: stable33
+            php-version: '8.2'
+            gf-state: release
+          - server-version: stable34
+            php-version: '8.2'
+            gf-state: event
+          - server-version: stable34
+            php-version: '8.2'
+            gf-state: release
+          - server-version: stable35
+            php-version: '8.3'
+            gf-state: event
+          - server-version: stable35
+            php-version: '8.3'
+            gf-state: release
+
+    # Job level env takes no runner context (backend/tests/test_workflow_contexts.py).
+    env:
+      EXAPP_SECRET: '12345'
+      EXAPP_PORT: '10035'
+      # The backend the composite action starts runs without the reconcile;
+      # the probe switches it on for its fallback round only.
+      FINDLING_RECONCILE_ENABLED: 'false'
+      FINDLING_EMBED_ENABLED: 'false'
+
+    steps:
+      # The server checkout empties the workspace root, so it comes first.
+      - name: Check out nextcloud/server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step of this job pushes with git; the token stays out of the working tree.
+          persist-credentials: false
+          repository: nextcloud/server
+          ref: ${{ matrix.server-version }}
+          submodules: recursive
+
+      - name: Check out the harness at the commit that runs this workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-harness
+
+      - name: Check out both app halves at findling_ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: findling-src
+          ref: ${{ inputs.findling_ref || github.sha }}
+
+      - name: Set up the test Nextcloud with pinned Team folders and register the ExApp
+        uses: ./findling-harness/.github/actions/setup-test-nc
+        with:
+          server-version: ${{ matrix.server-version }}
+          php-version: ${{ matrix.php-version }}
+          exapp-secret: ${{ env.EXAPP_SECRET }}
+          exapp-port: ${{ env.EXAPP_PORT }}
+          install-groupfolders: 'true'
+          groupfolders-pin: ${{ matrix.gf-state }}
+
+      - name: Empty skeleton
+        run: ./occ config:system:set skeletondirectory --value=''
+
+      # The probe step carries no if and no continue-on-error, and it sets
+      # neither ROUNDS nor CELLS: the defaults of the script cover every round
+      # and cell of the phase, and narrowing them here would be the quiet
+      # shrinking D-12 forbids (backend/tests/test_restore_probe_workflow.py).
+      - name: Delete, restore and judge on both trash bins
+        env:
+          RESTORE_EXPECT: ${{ inputs.expect || 'fixed' }}
+          GF_STATE: ${{ matrix.gf-state }}
+          NC_URL: 'http://localhost:8080'
+          OCC: './occ'
+          SRC: findling-src
+          TAG: 'ci'
+        run: bash findling-harness/scripts/ci/restore_probe.sh
+
+      - name: Everything the failure had to say
+        if: failure()
+        run: |
+          ./occ findling:index || true
+          ./occ groupfolders:list || true
+          # The whole log without the GET /diagnose lines of the sampler, as in
+          # shared-storage-64.yml (run 46928982399).
+          echo "--- exapp, without the sampler ---"
+          if [ -f "${RUNNER_TEMP}/exapp.log" ]; then
+            grep -v 'GET /diagnose' "${RUNNER_TEMP}/exapp.log" || true
+          else
+            echo "no exapp log written"
+          fi
+          echo "--- nextcloud ---"
+          tail -n 200 data/nextcloud.log || echo "no data/nextcloud.log written"
+
+      - name: Stop the ExApp
+        if: always()
+        run: |
+          if [ -f "${RUNNER_TEMP}/exapp.pid" ]; then
+            kill "$(cat "${RUNNER_TEMP}/exapp.pid")" 2>/dev/null || true
+          fi
