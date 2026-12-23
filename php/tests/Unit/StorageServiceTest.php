@@ -10,6 +10,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IFileAccess;
 use OCP\Files\IMimeTypeLoader;
 use OCP\IAppConfig;
@@ -1169,5 +1170,49 @@ final class StorageServiceTest extends TestCase {
 
 		self::assertSame([[11, 14, 15], [21, 22]], $groups);
 		self::assertSame([], $this->service(external: true)->countingKeyGroups([21, 31], $identities));
+	}
+
+	// -- pathOf: the liveness question of the subtree job (plan 48-03) ------
+
+	/** @param array<int, string|null> $paths the file cache of now, path per file id */
+	private function cacheWithPaths(array &$paths): void {
+		$this->fileAccess->method('getByFileIdInStorage')->willReturnCallback(
+			function (int $fileId, int $storageId) use (&$paths): ?ICacheEntry {
+				$path = $paths[$fileId] ?? null;
+				if ($path === null) {
+					return null;
+				}
+				$entry = $this->createMock(ICacheEntry::class);
+				$entry->method('getPath')->willReturn($path);
+
+				return $entry;
+			},
+		);
+	}
+
+	public function testPathOfReadsTheCacheOfNowAndNeverARememberedAnswer(): void {
+		// The whole reason the method has no cache: one cron process runs the
+		// deletion job and the restore job of the same folder in a row, and the
+		// path is exactly what changed between them.
+		$paths = [77 => 'files/Projekte/Urlaub'];
+		$this->cacheWithPaths($paths);
+		$service = $this->service();
+
+		self::assertSame('files/Projekte/Urlaub', $service->pathOf(3, 77));
+
+		$paths[77] = 'files_trashbin/files/Urlaub.d1700000000';
+
+		self::assertSame('files_trashbin/files/Urlaub.d1700000000', $service->pathOf(3, 77));
+	}
+
+	public function testPathOfAnswersNullForAGoneEntryAndForUnusableIds(): void {
+		$paths = [77 => 'files/Projekte/Urlaub'];
+		$this->cacheWithPaths($paths);
+		$service = $this->service();
+
+		self::assertNull($service->pathOf(3, 78), 'an id the cache does not hold is gone');
+		self::assertNull($service->pathOf(0, 77), 'a storage id of nought names no storage');
+		self::assertNull($service->pathOf(3, 0), 'a file id of nought names no node');
+		self::assertNull($service->pathOf(-3, -77), 'negative ids name nothing either');
 	}
 }

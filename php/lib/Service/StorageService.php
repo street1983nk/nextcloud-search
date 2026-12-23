@@ -533,6 +533,36 @@ class StorageService {
 	}
 
 	/**
+	 * The internal path of one file id of one storage, right now, or null.
+	 *
+	 * The liveness question of SubtreeExpandJob (plan 48-03): a subtree job asks
+	 * where its ancestor folder sits at the moment it runs, because that is the
+	 * one fact that decides whether the run is still wanted. A folder the user
+	 * restored moved out of the trash bin between the planning of the job and
+	 * its run, and a folder deleted again moved back in.
+	 *
+	 * No cache, and that is the point of this method rather than an oversight.
+	 * mountRootPath() above caches because a mount root never moves while a
+	 * request runs; this method answers for an ordinary folder, and one cron
+	 * process executes several jobs in a row, so the path is exactly what
+	 * changes between them. A remembered answer would make the second job of a
+	 * run decide on the state the first one saw.
+	 *
+	 * Null for an id that is not a row of this storage any more, and null for
+	 * an id that never was one: the caller reads both as "this node is gone",
+	 * which is the same answer the file cache gives.
+	 */
+	public function pathOf(int $storageId, int $fileId): ?string {
+		if ($storageId <= 0 || $fileId <= 0) {
+			return null;
+		}
+
+		$entry = $this->fileAccess->getByFileIdInStorage($fileId, $storageId);
+
+		return $entry === null ? null : $entry->getPath();
+	}
+
+	/**
 	 * The folder at one internal path of one storage, as a file id, or nought.
 	 *
 	 * The counterpart of mountRootPath(): that one turns a root into a path, this

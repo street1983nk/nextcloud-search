@@ -1658,8 +1658,15 @@ PHP_TREE_HASH = "4a4c6f62598e2db036c0f75bf4dc6c7040c9fdafe4fb36798a8f09bb7509d9e
 # tests tests/Unit/QueueMapperTest.php and tests/Unit/FileEventListenerTest.php hold both halves.
 # No file came or went. The recipe gave 96c6dafc; the recipe over git archive of 1ea7cddd, the
 # last commit on main before this change, gave 65b995f8 with 148 files (positive control).
+# Moved on 2026-12-23 a second time by plan 48-03 (D-05: a restored folder is kept out of the
+# deletion that was still waiting): SubtreeExpandJob asks where its folder sits before it begins
+# and again before every band commits, drops a run the other side overtook and hands a content
+# band to enqueueRestoredFile; StorageService gained the cacheless pathOf for that question, and
+# tests/Unit/SubtreeExpandJobTest.php and tests/Unit/StorageServiceTest.php hold both halves. No
+# file came or went. The recipe gave 47bd0309; the recipe over git archive of 54e5942e, the last
+# commit on main before this change, gave 96c6dafc with 148 files (positive control).
 PHP_FILES_TODAY = 148
-PHP_TREE_HASH_TODAY = "96c6dafc71dd2c83a8b5f26ac078764edbfe6001496b8122e6f671b50001ca85"
+PHP_TREE_HASH_TODAY = "47bd0309efc53ffed3cbf5f82fe9ac1eba0ac0cf6d740c969c40b6748579af18"
 
 # The python package needed no such split until 2026-09-11: nothing under
 # backend/src/findling had changed since the run, so the figure of the run WAS

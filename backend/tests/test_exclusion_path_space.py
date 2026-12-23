@@ -57,6 +57,13 @@ apart:
    the admin keeps out leaves the one mount list in ``getMounts()``, behind the
    one call of the mount query, and ``deselected()`` reports its storages for
    removal; the method that names them asks for admin mounts only.
+9. Since plan 48-03, for the liveness question of the subtree job: the job that
+   decides whether a deletion or a restore subtree is still wanted asks
+   ``isExcluded`` on exactly the path that came out of
+   ``mountRelativePathInStorage`` and compares no prefix of its own. A drop
+   decided on a second path space would disagree with the crawl about the same
+   folder: the clearing of an exclusion would be thrown away as overtaken, and
+   the excluded folder would stay in the index (T-48-11).
 
 **Why this is a textual check and not a PHP test.** There is no PHP test
 environment on the development machine and none in this repository; the PHP side
@@ -122,6 +129,16 @@ RECONCILE_CONTROLLER = PHP_ROOT / "Controller" / "ReconcileController.php"
 # or the sweep would clear what the crawl indexes, or leave in the index what
 # the crawl leaves alone.
 EXCLUSION_SWEEP = PHP_ROOT / "BackgroundJobs" / "ExclusionSweepJob.php"
+
+# The sixth call site, added in plan 48-03. The subtree job runs minutes after
+# the folder operation that planned it, so it asks where its folder sits now
+# and drops a run the other side overtook: a deletion whose folder a restore
+# brought back, a restore whose folder a later deletion took away. The one
+# exception is a living folder a rule of today covers, which is the clearing of
+# an exclusion and must keep clearing; that question has to be asked through
+# the one helper on the one path space, or the drop and the crawl would judge
+# the same folder differently and the clearing would be thrown away.
+SUBTREE_JOB = PHP_ROOT / "BackgroundJobs" / "SubtreeExpandJob.php"
 
 # The one helper both call paths go through, and the one method that builds the
 # path they hand it.
@@ -401,6 +418,49 @@ def scan_sweep(name: str, source: str) -> list[str]:
     return violations
 
 
+_PATH_FROM_THE_SPACE = re.compile(r"\$(\w+)\s*=\s*\$this->exclusionService->mountRelativePathInStorage\(")
+_SUBTREE_HELPER_CALL = re.compile(r"(?<!function )isExcluded\(\s*\$(\w+)\s*\)")
+
+
+def scan_subtree_job(name: str, source: str) -> list[str]:
+    """Findings of the subtree job (plan 48-03), empty list when it is clean.
+
+    Strict like the sweep, in the shape the job needs: the path has to be the
+    value of ``mountRelativePathInStorage``, held in a variable because its
+    null answer is the trash bin, and every call of the helper has to judge
+    exactly that variable. A path assembled next to the call would be a second
+    path space, and the drop decision would disagree with the crawl.
+    """
+    violations: list[str] = []
+    code = statements(source)
+
+    for number, line in code:
+        for comparison in PREFIX_COMPARISONS:
+            if comparison in line:
+                violations.append(
+                    f"{name}:{number}: compares a path with {comparison} instead of asking "
+                    f"ExclusionService::{HELPER_CALL}, which is a second path space"
+                )
+
+    joined = "\n".join(line for _, line in code)
+    calls = len(_HELPER_CALL_SITE.findall(joined))
+    spaced = set(_PATH_FROM_THE_SPACE.findall(joined))
+    judged = _SUBTREE_HELPER_CALL.findall(joined)
+
+    if calls == 0:
+        violations.append(
+            f"{name}: never calls ExclusionService::{HELPER_CALL}, so a living folder a rule of "
+            "today covers reads as plainly living and the clearing of an exclusion is dropped"
+        )
+    elif len(judged) != calls or not spaced or any(variable not in spaced for variable in judged):
+        violations.append(
+            f"{name}: hands ExclusionService::{HELPER_CALL} a path it built itself instead of "
+            "the one out of ExclusionService::mountRelativePathInStorage, which is a second path space"
+        )
+
+    return violations
+
+
 def _call_sites() -> list[tuple[str, str]]:
     """The two call paths of the exclusion, as (file name, source)."""
     return [(path.name, path.read_text(encoding="utf-8")) for path in (CRAWL, LISTENER)]
@@ -422,11 +482,21 @@ def test_the_four_files_of_the_exclusion_exist() -> None:
             EXCLUSION_SERVICE,
             RECONCILE_CONTROLLER,
             EXCLUSION_SWEEP,
+            SUBTREE_JOB,
         )
         if not path.is_file()
     ]
 
     assert missing == []
+
+
+def test_the_subtree_job_asks_the_helper_on_the_one_path_space() -> None:
+    # Plan 48-03, the sixth call site. The job decides whether a whole subtree
+    # run is still wanted, so a second answer here drops the clearing of an
+    # exclusion or keeps a deletion a restore already won against.
+    source = SUBTREE_JOB.read_text(encoding="utf-8")
+
+    assert scan_subtree_job(SUBTREE_JOB.name, source) == []
 
 
 def test_the_sweep_asks_the_helper_on_the_one_path_space() -> None:
@@ -996,6 +1066,62 @@ def test_a_sweep_with_a_hand_rolled_comparison_is_reported() -> None:
 
     assert len(violations) == 1
     assert "fnmatch" in violations[0]
+
+
+# -- self tests of the subtree job probe (plan 48-03) -------------------------
+
+_CLEAN_SUBTREE_JOB = """<?php
+
+final class ExampleSubtreeJob {
+\tprivate function whereTheFolderSits(int $storageId, int $ancestorId): string {
+\t\t$path = $this->storageService->pathOf($storageId, $ancestorId);
+\t\tif ($path === null) {
+\t\t\treturn self::FOLDER_GONE;
+\t\t}
+
+\t\t$mountRelativePath = $this->exclusionService->mountRelativePathInStorage($storageId, $path);
+\t\tif ($mountRelativePath === null) {
+\t\t\treturn self::FOLDER_GONE;
+\t\t}
+
+\t\treturn $this->exclusionService->isExcluded($mountRelativePath) ? self::FOLDER_LIVES_EXCLUDED : self::FOLDER_LIVES;
+\t}
+}
+"""
+
+
+def test_the_clean_subtree_job_sample_is_clean() -> None:
+    # The counter sample of the two below, in the shape of the real job.
+    assert scan_subtree_job("ExampleSubtreeJob.php", _CLEAN_SUBTREE_JOB) == []
+
+
+def test_a_subtree_job_that_never_asks_the_helper_is_reported() -> None:
+    # The regression T-48-11 is about: the liveness question stops asking the
+    # rules, a living excluded folder reads as plainly living, and the clearing
+    # of the exclusion drops itself.
+    source = _CLEAN_SUBTREE_JOB.replace(
+        "$this->exclusionService->isExcluded($mountRelativePath)",
+        "$this->livesPlainly($mountRelativePath)",
+    )
+
+    violations = scan_subtree_job("ExampleSubtreeJob.php", source)
+
+    assert len(violations) == 1
+    assert f"never calls ExclusionService::{HELPER_CALL}" in violations[0]
+
+
+def test_a_subtree_job_that_builds_its_own_path_is_reported() -> None:
+    # The quiet one: the helper is asked, but on a path assembled next to the
+    # call, so the comparison is shared and the space is not.
+    source = _CLEAN_SUBTREE_JOB.replace(
+        "$mountRelativePath = $this->exclusionService->mountRelativePathInStorage($storageId, $path);",
+        "$mountRelativePath = 'files/' . $path;",
+    )
+
+    violations = scan_subtree_job("ExampleSubtreeJob.php", source)
+
+    assert len(violations) == 1
+    assert "a path it built itself" in violations[0]
 
 
 # -- single admin mounts of external storage kept out (plan 45-02, EXCL-04) --

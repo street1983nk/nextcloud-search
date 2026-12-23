@@ -6,6 +6,7 @@ namespace OCA\Findling\BackgroundJobs;
 
 use OCA\Findling\AppInfo\Application;
 use OCA\Findling\Db\QueueMapper;
+use OCA\Findling\Service\ExclusionService;
 use OCA\Findling\Service\FileStateService;
 use OCA\Findling\Service\QueueService;
 use OCA\Findling\Service\StorageService;
@@ -95,7 +96,20 @@ class SubtreeExpandJob extends QueuedJob {
 	 *
 	 * The caller side is where this stays narrow: the listener asks for content
 	 * on the restore branch and nowhere else, so this kind never expands a
-	 * subtree whose bytes nobody touched.
+	 * subtree whose bytes nobody touched. Since plan 48-03 that has a second
+	 * consequence: a band of kind content hands its descendants to
+	 * enqueueRestoredFile, which lifts a waiting delete row of the same file to
+	 * content, because a subtree of kind content IS a restore and a restore
+	 * wins over the deletion it undoes (D-05).
+	 *
+	 * And since plan 48-03 a run of any kind first asks whether it is still
+	 * wanted, because the job runs minutes after the operation that planned it
+	 * and the folder may have moved the other way in between:
+	 *
+	 *   kind    | folder gone or trashed | alive, excluded today | alive
+	 *   delete  | as before              | as before (clearing)  | dropped
+	 *   content | dropped                | as before             | as before
+	 *   acl     | as before, no lookup   | as before, no lookup  | as before, no lookup
 	 *
 	 * @var list<string>
 	 */
@@ -105,10 +119,20 @@ class SubtreeExpandJob extends QueuedJob {
 		QueueMapper::KIND_CONTENT,
 	];
 
+	/**
+	 * The three places a folder can sit when a run asks whether it is still
+	 * wanted (plan 48-03): not there any more or in a trash bin, living on a
+	 * mount of this app, or living and covered by an exclusion rule of today.
+	 */
+	private const FOLDER_GONE = 'gone';
+	private const FOLDER_LIVES = 'lives';
+	private const FOLDER_LIVES_EXCLUDED = 'lives-excluded';
+
 	public function __construct(
 		ITimeFactory $time,
 		private IJobList $jobList,
 		private StorageService $storageService,
+		private ExclusionService $exclusionService,
 		private QueueService $queueService,
 		private FileStateService $fileStateService,
 		private IAppConfig $appConfig,
@@ -137,6 +161,17 @@ class SubtreeExpandJob extends QueuedJob {
 			return;
 		}
 
+		if (!$this->runStillWanted($kind, $storageId, $ancestorId)) {
+			// The folder moved the other way between the planning of this job
+			// and its run: a restore brought back what the deletion was about to
+			// expand, or a later deletion took away what the restore would have
+			// lifted (plan 48-03, D-05). The run is dropped before any write and
+			// plans no successor; whoever moved the folder planned the job that
+			// is wanted now.
+			$this->dropTheRun($storageId, $ancestorId, $kind);
+			return;
+		}
+
 		$deadline = $this->time->getTime() + self::MAX_SECONDS;
 		$seen = 0;
 		$queued = 0;
@@ -148,6 +183,7 @@ class SubtreeExpandJob extends QueuedJob {
 		// is what makes this safe on PostgreSQL: a caught constraint violation
 		// inside an open transaction would abort the whole band over there.
 		$this->db->beginTransaction();
+		$inBand = true;
 		try {
 			// getFilesInMount asks getByAncestorInStorage, so the second argument
 			// is an ancestor and not necessarily a mount root. Here it is the file
@@ -185,22 +221,47 @@ class SubtreeExpandJob extends QueuedJob {
 				// the lock timeout of its kind.
 				//
 				// Idempotent by the unique index on file_id, and never a
-				// downgrade: KIND_RANK in QueueMapper keeps the more expensive kind
-				// when a row is already waiting, so an expansion cannot throw away
-				// a pending content job.
-				$moves = $kind === QueueMapper::KIND_CONTENT;
-				$this->queueService->enqueueFile(
-					(int)$entry->getId(),
-					$storageId,
-					$rootId,
-					$moves ? max(0, (int)$entry->getSize()) : 0,
-					true,
-					$kind,
-				);
+				// downgrade with one exception since plan 48-03: KIND_RANK in
+				// QueueMapper keeps the more expensive kind when a row is already
+				// waiting, so an expansion cannot throw away a pending content
+				// job. The exception is the restore way below: a subtree of kind
+				// content is a restored folder (see EXPANDABLE_KINDS), and
+				// enqueueRestoredFile deliberately lifts a waiting delete row of
+				// the same file to content, because the restore came after the
+				// deletion and wins (D-05, same statement as in the listener).
+				if ($kind === QueueMapper::KIND_CONTENT) {
+					$this->queueService->enqueueRestoredFile(
+						(int)$entry->getId(),
+						$storageId,
+						$rootId,
+						max(0, (int)$entry->getSize()),
+					);
+				} else {
+					$this->queueService->enqueueFile(
+						(int)$entry->getId(),
+						$storageId,
+						$rootId,
+						0,
+						true,
+						$kind,
+					);
+				}
 				$queued++;
 				$bandIds[] = (int)$entry->getId();
 
 				if (++$band >= self::TX_BAND) {
+					// The second look before a band becomes visible (plan 48-03,
+					// T-48-12): two cron workers can interleave a deletion and a
+					// restore of the same folder, and the band that lost must not
+					// commit. Under READ COMMITTED, which the server sets on every
+					// connection, this read sees what was committed since the
+					// band began.
+					if (!$this->runStillWanted($kind, $storageId, $ancestorId)) {
+						$inBand = false;
+						$this->db->rollBack();
+						$this->dropTheRun($storageId, $ancestorId, $kind);
+						return;
+					}
 					$this->forgetVerdictsOfABand($kind, $bandIds);
 					$bandIds = [];
 					$this->db->commit();
@@ -208,10 +269,24 @@ class SubtreeExpandJob extends QueuedJob {
 					$band = 0;
 				}
 			}
+			// The same look once more before the closing band, so a run of one
+			// band is judged exactly like a run of many.
+			if (!$this->runStillWanted($kind, $storageId, $ancestorId)) {
+				$inBand = false;
+				$this->db->rollBack();
+				$this->dropTheRun($storageId, $ancestorId, $kind);
+				return;
+			}
 			$this->forgetVerdictsOfABand($kind, $bandIds);
 			$this->db->commit();
+			$inBand = false;
 		} catch (\Throwable $e) {
-			$this->db->rollBack();
+			// Only while a band is open: the two drop branches above closed
+			// theirs themselves, and a second rollBack here would throw over
+			// the one that is being reported.
+			if ($inBand) {
+				$this->db->rollBack();
+			}
 			throw $e;
 		}
 
@@ -244,6 +319,78 @@ class SubtreeExpandJob extends QueuedJob {
 			'ancestor_id' => $ancestorId,
 			'kind' => $kind,
 			'last_file_id' => $lastFileId,
+		]);
+	}
+
+	/**
+	 * Where the ancestor folder of this subtree sits right now.
+	 *
+	 * Gone covers both shapes of not being there: the file cache holds no row
+	 * for the id any more, and the row sits outside every mount of this app,
+	 * which is the trash bin in all three of its forms (``files_trashbin`` of a
+	 * home, the trash of the groupfolders root jail, ``trash`` on the own
+	 * storage of a Team Folder) without this class keeping a list of trash
+	 * prefixes. One path space and nothing else: the path of now comes from
+	 * StorageService::pathOf, which deliberately has no cache because one cron
+	 * process runs several jobs of the same folder in a row;
+	 * ExclusionService::mountRelativePathInStorage puts it into the space of
+	 * the rules, and ExclusionService::isExcluded judges it there (gate D in
+	 * backend/tests/test_exclusion_path_space.py holds all three).
+	 */
+	private function whereTheFolderSits(int $storageId, int $ancestorId): string {
+		$path = $this->storageService->pathOf($storageId, $ancestorId);
+		if ($path === null) {
+			return self::FOLDER_GONE;
+		}
+
+		$mountRelativePath = $this->exclusionService->mountRelativePathInStorage($storageId, $path);
+		if ($mountRelativePath === null) {
+			return self::FOLDER_GONE;
+		}
+
+		return $this->exclusionService->isExcluded($mountRelativePath)
+			? self::FOLDER_LIVES_EXCLUDED
+			: self::FOLDER_LIVES;
+	}
+
+	/**
+	 * Is this run still wanted, given where its folder sits now?
+	 *
+	 * The table of plan 48-03, also in the docblock of EXPANDABLE_KINDS. A
+	 * deletion is wanted unless the folder lives and no rule of today covers
+	 * it, because then a restore won and the delete rows would swallow it; a
+	 * living folder a rule covers is the clearing of an exclusion
+	 * (ExclusionService::scheduleCleanup) and must keep clearing (T-48-11). A
+	 * restore is wanted unless the folder is gone again, because then a later
+	 * deletion won; excluded descendants are not this job's business, describe()
+	 * turns them into delete orders as for every other row. An acl run corrects
+	 * the prefilter of files that did not move, so where the folder sits has no
+	 * bearing and it answers without the lookup.
+	 *
+	 * Arguments that 1.7.2 planned before an update carry the same fields, so
+	 * they take these branches like a fresh one.
+	 */
+	private function runStillWanted(string $kind, int $storageId, int $ancestorId): bool {
+		if ($kind === QueueMapper::KIND_ACL) {
+			return true;
+		}
+
+		$place = $this->whereTheFolderSits($storageId, $ancestorId);
+		if ($kind === QueueMapper::KIND_DELETE) {
+			return $place !== self::FOLDER_LIVES;
+		}
+
+		return $place !== self::FOLDER_GONE;
+	}
+
+	/**
+	 * One info line per dropped run: ids and the kind, never a path (T-48-14).
+	 */
+	private function dropTheRun(int $storageId, int $ancestorId, string $kind): void {
+		$this->logger->info('Findling: dropped a subtree job whose folder moved the other way', [
+			'storage_id' => $storageId,
+			'ancestor_id' => $ancestorId,
+			'kind' => $kind,
 		]);
 	}
 
