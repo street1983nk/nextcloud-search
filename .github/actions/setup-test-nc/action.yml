@@ -96,6 +96,21 @@ inputs:
       and because a mount provider that is present changes what the crawl walks.
     required: false
     default: 'false'
+  groupfolders-pin:
+    description: >-
+      Empty, event or release, and only together with install-groupfolders
+      true. Empty keeps the behaviour of today (app store first, then the
+      fallback tarball table). The two named values install groupfolders at a
+      FIXED state for the restore probe of phase 48: event is the branch head
+      commit that sends NodeRestoredEvent, release is the published tarball
+      that only fires the legacy hook, checked against its pinned sha256. The
+      states are fixed on purpose (D-12): the probe claims "with THIS
+      groupfolders the restore behaves like THAT", and a new groupfolders
+      release must not turn the red control green on its own. Tables read from
+      nextcloud/groupfolders and nextcloud-releases/groupfolders on
+      2026-12-23; moving them is a new owner decision, not a refresh.
+    required: false
+    default: ''
   nextcloud-host:
     description: >-
       Address the builtin PHP server binds, localhost or 0.0.0.0, handed to
@@ -130,6 +145,8 @@ runs:
         INSTALL_GROUPFOLDERS: ${{ inputs.install-groupfolders }}
         NEXTCLOUD_HOST: ${{ inputs.nextcloud-host }}
         DATABASE: ${{ inputs.database }}
+        SERVER_VERSION: ${{ inputs.server-version }}
+        GROUPFOLDERS_PIN: ${{ inputs.groupfolders-pin }}
       run: |
         case "${REGISTER_EXAPP}" in
           true|false) ;;
@@ -145,6 +162,28 @@ runs:
             exit 1
             ;;
         esac
+        case "${GROUPFOLDERS_PIN}" in
+          ''|event|release) ;;
+          *)
+            echo "groupfolders-pin has to be empty, event or release, got '${GROUPFOLDERS_PIN}'"
+            exit 1
+            ;;
+        esac
+        if [ -n "${GROUPFOLDERS_PIN}" ]; then
+          # A pin without the install would silently test the wrong thing, and
+          # a server line without a recorded state has no fixed state to pin.
+          if [ "${INSTALL_GROUPFOLDERS}" != "true" ]; then
+            echo "groupfolders-pin needs install-groupfolders true"
+            exit 1
+          fi
+          case "${SERVER_VERSION}" in
+            stable33|stable34|stable35) ;;
+            *)
+              echo "no groupfolders pin is recorded for ${SERVER_VERSION}"
+              exit 1
+              ;;
+          esac
+        fi
         case "${NEXTCLOUD_HOST}" in
           localhost|0.0.0.0) ;;
           *)
@@ -356,9 +395,55 @@ runs:
       shell: bash
       env:
         SERVER_VERSION: ${{ inputs.server-version }}
+        GROUPFOLDERS_PIN: ${{ inputs.groupfolders-pin }}
         RUNNER_TEMP_DIR: ${{ runner.temp }}
       run: |
-        if ./occ app:install groupfolders --force; then
+        # Three ways in, decided by groupfolders-pin and printed rather than
+        # guessed. Empty is the behaviour of today. The two pinned states exist
+        # for the restore probe of phase 48 (D-10, D-12): their tables were
+        # read from nextcloud/groupfolders and nextcloud-releases/groupfolders
+        # on 2026-12-23 and are fixed on purpose, because the probe's red
+        # control at the release state must not turn green with the next
+        # groupfolders release. 48-01 measured that the branch head commits
+        # enable and run without a built frontend (A-03), so there is no npm
+        # step here.
+        if [ "${GROUPFOLDERS_PIN}" = "release" ]; then
+          case "${SERVER_VERSION}" in
+            stable33) tag='v21.0.17' sum='195d5740e36dc9639252ecf4f92d6cf01eeab54e7e050c975fb72918007ad170' ;;
+            stable34) tag='v22.0.8' sum='627c5f0f360c036d2c51ec5cec6a15b800b151338beba215e2ef76334832a01b' ;;
+            stable35) tag='v23.0.3' sum='51311ad40b97d7c12495b865a5e2da7c83d690ecb1cceaa0cd0633be43c076e3' ;;
+            *)
+              echo "no pinned groupfolders release is recorded for ${SERVER_VERSION}"
+              exit 1
+              ;;
+          esac
+          curl -sfSL -o "${RUNNER_TEMP_DIR}/groupfolders.tar.gz" \
+            "https://github.com/nextcloud-releases/groupfolders/releases/download/${tag}/groupfolders-${tag}.tar.gz"
+          echo "${sum}  ${RUNNER_TEMP_DIR}/groupfolders.tar.gz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP_DIR}/groupfolders.tar.gz" -C apps
+          echo "groupfolders came from the pinned tarball ${tag}"
+        elif [ "${GROUPFOLDERS_PIN}" = "event" ]; then
+          case "${SERVER_VERSION}" in
+            stable33) commit='ee4447ac20f78ed572fd37e0856129f5648783f5' ;;
+            stable34) commit='df8b7e9a31004c808d35388ac8b1ba7a9dd3ede3' ;;
+            stable35) commit='ae94cacc8ca51f97d7d264a8372981aefbfbbab4' ;;
+            *)
+              echo "no pinned groupfolders commit is recorded for ${SERVER_VERSION}"
+              exit 1
+              ;;
+          esac
+          git init -q "${RUNNER_TEMP_DIR}/groupfolders-git"
+          git -C "${RUNNER_TEMP_DIR}/groupfolders-git" fetch --depth 1 \
+            https://github.com/nextcloud/groupfolders "${commit}"
+          fetched=$(git -C "${RUNNER_TEMP_DIR}/groupfolders-git" rev-parse FETCH_HEAD)
+          if [ "${fetched}" != "${commit}" ]; then
+            echo "fetched ${fetched} from nextcloud/groupfolders, expected ${commit}"
+            exit 1
+          fi
+          mkdir -p apps/groupfolders
+          git -C "${RUNNER_TEMP_DIR}/groupfolders-git" archive FETCH_HEAD | tar -xf - -C apps/groupfolders
+          echo "groupfolders came from the pinned commit ${commit}"
+        elif ./occ app:install groupfolders --force; then
           echo "groupfolders came from the app store"
         else
           case "${SERVER_VERSION}" in
@@ -382,6 +467,8 @@ runs:
         # whose only job is to hold a mount that belongs to a group.
         ./occ app:enable -f groupfolders
         ./occ app:list | grep -A2 groupfolders || true
+        installed=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' apps/groupfolders/appinfo/info.xml | head -n 1)
+        echo "groupfolders state: pin='${GROUPFOLDERS_PIN:-}' version='${installed}'"
 
     # Everything from here to the end of this file belongs to the host process
     # path and is skipped for register-exapp: false. uv, the locked environment
