@@ -5388,8 +5388,9 @@ def test_the_folder_help_gate_sees_the_old_english_example() -> None:
 # language. The example of a catalogue now stems from the placeholder of the
 # same catalogue: the part before the * is the start of the value of "Backups"
 # ("Sicherung*" next to "Sicherungen", "Sauvegarde*" next to "Sauvegardes").
-# The msgid stays as it is.
-_PATTERN_EXAMPLE = re.compile(r"(\S+)\*")
+# The msgid stays as it is. The stem ends at a space or at a corner bracket:
+# Chinese writes no spaces between words and sets the example in 「」.
+_PATTERN_EXAMPLE = re.compile(r"([^\s「」]+)\*")
 
 
 def wildcard_example_findings(catalogue: Mapping[str, str | list[str]]) -> list[str]:
@@ -5428,6 +5429,15 @@ def test_the_wildcard_example_gate_sees_the_english_example() -> None:
         FOLDER_EXAMPLE: "Sicherungen",
     }
     assert wildcard_example_findings(german) == []
+    # Chinese has no spaces between words, so the example stands in corner
+    # brackets; the stem ends at the bracket, not at the start of the sentence.
+    chinese = {
+        WILDCARD_SENTENCE: "資料夾不支援 * 或 ?。像「備份*」這樣的樣式\uff0c請使用「排除的樣式」。",
+        FOLDER_EXAMPLE: "備份",
+    }
+    assert wildcard_example_findings(chinese) == []
+    wrong = {**chinese, WILDCARD_SENTENCE: chinese[WILDCARD_SENTENCE].replace("備份*", "Backup*")}
+    assert len(wildcard_example_findings(wrong)) == 1
 
 
 # Owner decision "Entscheid Name-Beispiel 46-07": the message for a pattern
@@ -5477,6 +5487,10 @@ def test_the_name_example_gate_sees_the_english_example() -> None:
     assert len(name_example_findings("fr", french)) == 1
     assert name_example_findings("fr", {NO_WILDCARD_SENTENCE: "... ou utiliser un motif comme Nom*."}) == []
     assert len(name_example_findings("xx", {NO_WILDCARD_SENTENCE: "... Name*."})) == 1
+    chinese = "此項目沒有 * 或 ?。整個資料夾請加到「排除的資料夾」\uff0c或使用像「名稱*」這樣的樣式。"
+    assert name_example_findings("zh_TW", {NO_WILDCARD_SENTENCE: chinese}) == []
+    wrong = {NO_WILDCARD_SENTENCE: chinese.replace("名稱*", "Name*")}
+    assert len(name_example_findings("zh_TW", wrong)) == 1
 
 
 def test_the_slots_lines_and_the_row_warning_stand_where_the_ui_spec_puts_them() -> None:
