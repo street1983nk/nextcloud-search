@@ -3275,8 +3275,24 @@ PHP_TREE_HASH_TODAY = "65b995f85849af675d29f33a339a8693082f32a6ae1429603c62f6bc5
 # sort, sed and sha256sum over the CRLF normalised tree: be958450... both ways,
 # and the same pipeline over git archive origin/main gave 1701747e... (positive
 # control).
+#
+# Moved on 2026-11-15 by the Tesseract model chi_tra (issue #53): config.py
+# adds chi_tra to OCR_LANGUAGE_ALLOWLIST, now eleven entries, the default stays
+# at three. No file came or went, so PACKAGE_FILES_TODAY stays at 83. The PHP
+# pair does not move. Recomputed independently with find, sort, sed and
+# sha256sum over the CRLF normalised tree: d3aed153... both ways, and the same
+# pipeline over git archive HEAD before the step gave be958450... (positive
+# control).
+#
+# Moved on 2026-11-15 by zh reading its scans through chi_tra (issue #53):
+# config.py maps zh to chi_tra in TESSERACT_NAME and retires
+# SCANNERLESS_LANGUAGES, main.py asks TESSERACT_NAME alone again. No file came
+# or went, so PACKAGE_FILES_TODAY stays at 83. The PHP pair does not move.
+# Recomputed independently with find, sort, sed and sha256sum over the CRLF
+# normalised tree: c027d6bb... both ways, and the same pipeline over git
+# archive HEAD before the step gave d3aed153... (positive control).
 PACKAGE_FILES_TODAY = 83
-PACKAGE_TREE_HASH_TODAY = "be958450bdae2696af835208cff6f9e1294424708fc4df65b97456ba099bd696"
+PACKAGE_TREE_HASH_TODAY = "c027d6bbf57124fc31d0e3b7231b8eb7747fc1f181b19d8e2629aa6c54263c45"
 
 # The raw reading of the run, so that the constant above cannot drift away from
 # the file it was read out of.

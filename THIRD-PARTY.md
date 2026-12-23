@@ -101,29 +101,31 @@ Two licence files cover five packages, and that is measured, not assumed: on
 identical (`md5 cd5e791f…`), and so were the three of `tesseract-ocr-deu`,
 `-eng` and `-osd` (`md5 63a049f5…`).
 
-Eight more language packs joined the image after that measurement, and they are
+Nine more language packs joined the image after that measurement, and they are
 listed here separately because the table above states what was measured on
 2026-09-01 and this one states what was read out of the Debian package index:
 
 | Item | Value |
 |---|---|
-| Debian packages | `tesseract-ocr-fra` (added 2026-09-06), `tesseract-ocr-spa`, `tesseract-ocr-ita`, `tesseract-ocr-nld`, `tesseract-ocr-por`, `tesseract-ocr-dan`, `tesseract-ocr-est` (the six added 2026-09-21), `tesseract-ocr-ces` (added 2026-10, plan 30-02, issue #26), all version `1:4.1.0-2`, all `Architecture: all`, all component `main` |
+| Debian packages | `tesseract-ocr-fra` (added 2026-09-06), `tesseract-ocr-spa`, `tesseract-ocr-ita`, `tesseract-ocr-nld`, `tesseract-ocr-por`, `tesseract-ocr-dan`, `tesseract-ocr-est` (the six added 2026-09-21), `tesseract-ocr-ces` (added 2026-10, plan 30-02, issue #26), `tesseract-ocr-chi-tra` (added 2026-11-15, issue #53), all version `1:4.1.0-2`, all `Architecture: all`, all component `main` |
 | Source package | `tesseract-lang`, the same one the three above come from, upstream `github.com/tesseract-ocr/tessdata_fast` |
-| Files in the image | `/usr/share/tesseract-ocr/5/tessdata/` plus `fra`, `spa`, `ita`, `nld`, `por`, `dan`, `est` and `ces` `.traineddata` |
+| Files in the image | `/usr/share/tesseract-ocr/5/tessdata/` plus `fra`, `spa`, `ita`, `nld`, `por`, `dan`, `est`, `ces` and `chi_tra` `.traineddata` (`chi_tra.traineddata` 2366642 bytes) |
 | Licence | **Apache-2.0**, the same `debian/copyright` of the same source package (`Upstream-Name: tessdata_fast`) |
 | Licence text in the image | `/usr/local/share/findling/COPYING.tesseract-langdata`, the file already copied for `tesseract-ocr-deu` |
 | Version pin | `1:4.1.0-2`, hard, like the three above |
-| Installed size | `fra` 1119.0 kB, `spa` 2256.0 kB, `ita` 2654.0 kB, `nld` 5924.0 kB, `por` 1952.0 kB, `dan` 2535.0 kB, `est` 4369.0 kB, together 20.8 MB; `ces` 3722.0 kB (download 1411716 bytes) |
-| Verified | 2026-09-21 against `api.ftp-master.debian.org` (suite `stable`) and `packages.debian.org/trixie`: version, component, architecture, source package and both sizes per package; `ces` verified 2026-10-10 the same way (madison and `packages.debian.org/trixie/tesseract-ocr-ces`) |
+| Installed size | `fra` 1119.0 kB, `spa` 2256.0 kB, `ita` 2654.0 kB, `nld` 5924.0 kB, `por` 1952.0 kB, `dan` 2535.0 kB, `est` 4369.0 kB, together 20.8 MB; `ces` 3722.0 kB (download 1411716 bytes); `chi-tra` 2327 kB (download 1587616 bytes) |
+| Verified | 2026-09-21 against `api.ftp-master.debian.org` (suite `stable`) and `packages.debian.org/trixie`: version, component, architecture, source package and both sizes per package; `ces` verified 2026-10-10 the same way (madison and `packages.debian.org/trixie/tesseract-ocr-ces`); `chi-tra` verified 2026-11-15 with `apt-cache show` inside the pinned base image of `backend/Dockerfile` (version, architecture, source package, both sizes, `SHA256` of the `.deb` `b4b08ba6e2b90cf1b6b472ae770a1dea26c03f003183862440e535f74cb7d45d`) |
 
-The licence statement of these eight is an argument about the source package and
+The licence statement of these nine is an argument about the source package and
 not a second byte comparison: `tesseract-lang` carries one `debian/copyright`,
 every binary package it builds carries that one, and the copy the image already
-makes for `tesseract-ocr-deu` is therefore the licence text of all eleven language
+makes for `tesseract-ocr-deu` is therefore the licence text of all twelve language
 packs. A byte comparison inside the image would need a build, and the build is
 in CI, not in this repository. `tesseract-ocr-fra` was missing from this file
 between 2026-09-06 and 2026-09-21; the line above closes that gap rather than
-hiding it.
+hiding it. For `tesseract-ocr-chi-tra` one comparison was made after all, in a
+throwaway image of the same base on 2026-11-15: its `copyright` file and the one
+of `tesseract-ocr-deu` are byte identical (md5 `63a049f5eeaf97ed32fcb2a61e01c016`).
 
 Why the six of 2026-09-21 are in the image although the default reads only three
 languages: they are offered, not switched on. `OCR_DEFAULT_LANGUAGES` in
@@ -160,7 +162,7 @@ plan 31-01 found seven of them one or more releases behind.
 |---|---|---|---|---|
 | `tantivy` | 0.26.2 | MIT | github.com/quickwit-oss/tantivy-py | `/app/.venv/lib/python3.13/site-packages/tantivy` |
 | `pypdfium2` | 5.15.2 | Apache-2.0 or BSD-3-Clause (wrapper), BSD-3-Clause (bundled PDFium) | github.com/pypdfium2-team/pypdfium2 | `/app/.venv/lib/python3.13/site-packages/pypdfium2` |
-| `pypdf` | 7.2.0 | BSD-3-Clause | github.com/py-pdf/pypdf | `/app/.venv/lib/python3.13/site-packages/pypdf` |
+| `pypdf` | 7.3.0 | BSD-3-Clause | github.com/py-pdf/pypdf | `/app/.venv/lib/python3.13/site-packages/pypdf` |
 | `python-docx` | 1.2.0 | MIT | github.com/python-openxml/python-docx | `/app/.venv/lib/python3.13/site-packages/docx` |
 | `python-pptx` | 1.0.2 | MIT | github.com/scanny/python-pptx | `/app/.venv/lib/python3.13/site-packages/pptx` |
 | `openpyxl` | 3.1.5 | MIT | foss.heptapod.net/openpyxl/openpyxl | `/app/.venv/lib/python3.13/site-packages/openpyxl` |
@@ -446,7 +448,7 @@ list of distributed material.
 |---|---|---|---|---|
 | `python:3.13-slim-trixie` base image | digest `sha256:ffb752e1…c6e30a` | Debian base: mixed free licences, per package under `/usr/share/doc/*/copyright`; CPython: PSF-2.0 | docker-library/python | the image itself |
 | `nc-py-api[app]` | 0.31.0 | BSD-3-Clause | github.com/cloud-py-api/nc_py_api | `/app/.venv` |
-| `fastapi` | 0.165.0 | MIT | github.com/fastapi/fastapi | `/app/.venv` |
+| `fastapi` | 0.165.2 | MIT | github.com/fastapi/fastapi | `/app/.venv` |
 | `httpx` | 0.29.0 | BSD-3-Clause | github.com/encode/httpx | `/app/.venv` |
 | `frpc` | frp 0.61.1 | Apache-2.0 | fatedier/frp, fetched from the pinned commit of nextcloud/HaRP that vendors the byte identical tarball | `/usr/local/bin/frpc` |
 

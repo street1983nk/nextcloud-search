@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: reuse lint
         run: uvx --from "reuse[charset-normalizer]" reuse lint
@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       # The runtime set only (--no-dev): an advisory against a dev tool is
       # worth knowing but must not block a release the tool never ships in;
@@ -85,6 +85,22 @@ jobs:
       # installing it; without the flag pip tried to build lxml from source
       # on the runner and the job failed on a missing libxml2, not on an
       # advisory.
+      #
+      # One named exception, and the reason it stands here (owner approval
+      # 2026-12-22). CVE-2026-137940 hits Pillow 13.0.0, and Pillow 13.0.0 is
+      # the newest release there is: the advisory carries no fix version, so
+      # there is nothing to upgrade to. The flaw sits in ImageMath, where
+      # INT32_MIN divided or taken modulo by -1 traps, and it needs a program
+      # that runs an ImageMath divide or modulo over an attacker's image.
+      # Findling does read foreign images, so this was measured and not
+      # assumed: nothing under backend/src names ImageMath, no installed
+      # distribution other than Pillow names it, and inside Pillow only
+      # ImageMath.py and its compiled half do. The path is dead here.
+      # backend/tests/test_audit_exceptions.py repeats those measurements on
+      # every run, pins this list to this one advisory, and fails the day the
+      # lock moves to another Pillow, which is the day to take the line out.
+      # Without it --strict would paint the gate red on every run, and a gate
+      # that is always red no longer reports the next real finding.
       - name: Audit against the advisory databases
         working-directory: backend
-        run: uvx pip-audit --strict --disable-pip -r "${RUNNER_TEMP}/requirements-audit.txt"
+        run: uvx pip-audit --strict --disable-pip --ignore-vuln CVE-2026-137940 -r "${RUNNER_TEMP}/requirements-audit.txt"
