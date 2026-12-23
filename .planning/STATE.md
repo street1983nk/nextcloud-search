@@ -5,15 +5,15 @@ milestone_name: Findling 1.8.0 (Phasen 48-51) -- In Arbeit
 current_phase: 48
 current_phase_name: Wiederherstellung in Team Folders
 status: ready_to_execute
-stopped_at: Completed 48-05-PLAN.md (Welle 2 fertig)
-last_updated: "2026-12-23T14:13:13.070Z"
+stopped_at: Completed 48-03-PLAN.md
+last_updated: "2026-12-23T17:06:43.543Z"
 last_activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
-state_head: "0b5a694a428dda04984746e2cc5ecfb4ca20d9dc"
+state_head: 8e0f805d307b226fb5488064c7cf8508e3c00fed
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 10
-  completed_plans: 4
+  completed_plans: 5
   percent: 25
 ---
 
@@ -29,7 +29,7 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 ## Current Position
 
 Phase: 48 (Wiederherstellung in Team Folders), geplant: 8 Pläne in 6 Wellen, Checker bestanden
-Plan: Welle 2 abgeschlossen: 48-01, 48-02, 48-04 und 48-05 fertig (48-05: Probe mit allen sieben Zellen und elf Runden, Wächter sieht jede falsche Zahl rot); als nächstes Welle 3: 48-03 (braucht 48-02, Docker)
+Plan: Welle 3 abgeschlossen: 48-01 bis 48-05 fertig (48-03: Lebensprüfung im Teilbaum-Job, ein wiederhergestellter Ordner entgeht dem wartenden Lösch-Teilbaum, Räumung eines Ausschlusses unberührt, Isolationsbeleg je Dialekt ohne Restrisiko); als nächstes Welle 4: 48-06 (Messung an der Instanz, Docker)
 Status: Phase 48 bereit zur Ausführung nach Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Docker brauchen 48-01, 48-02, 48-03 und 48-06 (seriell, mind. 4 GiB frei); der Entscheid F-1 48-01 ist gefallen (weiter, 2026-12-23 10:25 UTC), 48-08 wartet auf eigene Owner-Freigaben für Push und Rotlauf. Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
 Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 
@@ -48,6 +48,7 @@ Last activity: 2026-12-23, Phasen 48 und 49 geplant und geprüft
 | Phase 48 P02 | 39min | 2 tasks | 6 files |
 | Phase 48 P04 | 94min | 3 tasks | 5 files |
 | Phase 48 P05 | 115min | 2 tasks | 2 files |
+| Phase 48 P03 | 63min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -178,8 +179,8 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-23T14:13:12.980Z
-Stopped at: Completed 48-05-PLAN.md (Welle 2 fertig)
+Last session: 2026-12-23T17:06:26.310Z
+Stopped at: Completed 48-03-PLAN.md
 Resume file: None
 
 ## Decisions
@@ -188,3 +189,5 @@ Resume file: None
 - [Phase 48]: 48-02: enqueueRestored hebt wartende delete-Zeile auf content; KIND_RANK und enqueue unveraendert; Listener-Schalter restored hinter allen Waechtern
 - [Phase 48]: 48-04: groupfolders-Stand als Pin-Eingabe in setup-test-nc (event per Commit, release per sha256-Tarball); restore-probe.yml ohne concurrency-Gruppe, damit kein Push eine Messung abbricht
 - [Phase 48]: 48-05: Probe deckt alle sieben Zellen und elf Runden; Verdict beurteilt immer die volle Matrix, fallback laeuft als letzte Messrunde vor verdict
+- [Phase 48]: 48-03: Entscheidung je Lauf und je Band nach der Kontext-Tabelle; delete faellt nur bei lebend-und-nicht-ausgeschlossen, content nur bei weg, acl ohne Nachschlag
+- [Phase 48]: 48-03: Nachschlag vor dem Bandabschluss steht vor forgetVerdictsOfABand; inBand-Flag verhindert doppeltes rollBack im catch
