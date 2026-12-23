@@ -23,7 +23,7 @@ Nach der Installation findet die Nextcloud-Suche den Inhalt von Dokumenten (inkl
 **Goal:** Findling 1.8.0 bringt die vier schon gemergten, noch nicht veröffentlichten Änderungen (Chinesisch-Suche über body_zh, Pfad-Attribut der Treffer, Arbeitsbestand je Art, OCR für Traditionelles Chinesisch) mit vollständigen Release-Texten in den Store, dazu die Wiederherstellung aus dem Papierkorb eines Team Folders ohne Warten auf den nächtlichen Abgleich (Befund B-47-19-01), die neu gefassten zh_TW-Texte aus PR #84 und die Korrektur zu BL-F05.
 
 **Target features (Owner-Entscheid 22.12.2026):**
-- Listener auf den abgekündigten Hook post_restore: eine in einem Team Folder wiederhergestellte Datei ist nach dem nächsten Poller-Durchgang wieder auffindbar (B-47-19-01, groupfolders stellt an der Node-Schicht vorbei wieder her; Behebung laut Owner-Entscheid vom 10.12.2026 in 1.8.0)
+- Wiederherstellung aus dem Papierkorb (B-47-19-01): eine wiederhergestellte Datei ist nach dem nächsten Poller-Durchgang wieder auffindbar, auch wenn ihr Lösch-Auftrag noch wartet (Befund F-1); im Team Folder mit einem groupfolders, das das Ereignis sendet. Weg B (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, weil groupfolders das Ereignis upstream schon selbst sendet (noch in keinem Release); mit dem veröffentlichten groupfolders bleibt es beim nächtlichen Abgleich, und die Doku sagt das
 - PR #84 von foolfitz (zh_TW, 18 Texte neu gefasst): Merge als Squash ohne Co-Authored-By-Zeile, erst nach gemeinsamer Sichtprüfung mit dem Owner per Playwright bei 320 und 375 px
 - Release-Texte für das, was schon auf main liegt (#60 body_zh, #77 Pfad-Attribut, #76 Arbeitsbestand je Art, #81 chi_tra): CHANGELOG EN/DE/FR, Suchsprachen-Zeile der drei READMEs, backend/appinfo/info.xml (zh und chi_tra fehlen dort), Store-Listing; alles als Entwurf, den der Owner vor dem Release sieht
 - BL-F05: ein ausgeschriebener Umlaut unter einem unbekannten Feld (`notiz:kuendigung`) findet nichts statt alles
@@ -241,6 +241,7 @@ Weiter in der Wiedervorlage: Sortierung nach Name/Groesse (Schema-Sprung), Mimet
 | #25 F3 eingedämmt vor den Melder-Daten (OCR_HANDOVER_LIMIT 3, Owner 24.11.) | Schutz gegen endloses Kreisen, harmlos für gesunde Dateien | , Pending, Logs zeigten echten OCR-Rückstand, Sicherung bleibt |
 | Tag-Kopf = CI-geprüfter Kopf 22f98ef2 statt Code-Commit c1cb767c | CI läuft nur auf gepushten Köpfen, Code identisch | ✓ Good, sieben Gates grün auf dem Tag-Kopf |
 | 1.8.0 bündelt die gemergten Änderungen (#60, #77, #76, #81) mit dem post_restore-Listener, PR #84 und BL-F05; die Fundstellen-Ansicht folgt erst danach (Owner 21. und 22.12.2026) | Vier nutzersichtbare Änderungen liegen ohne Release auf main, und die Behebung von B-47-19-01 ist seit dem 10.12.2026 für 1.8.0 entschieden | Pending (v1.10) |
+| Phase 48 auf Weg B: kein Listener auf den abgekündigten Hook post_restore, Kern ist F-1 (Owner 23.12.2026) | Die Upstream-Prüfung zeigt: groupfolders sendet das Ereignis auf master und stable33 bis stable35 schon selbst (#5218 behoben, noch kein Release), die Companion-App hört darauf; eine Brücke über den Hook nützte nur bis zum nächsten groupfolders-Release und bräche auf Nextcloud 36 | Pending (v1.10); am Release-Tor erneut geprüft |
 | PR #84 erst nach gemeinsamer Sichtprüfung bei 320 und 375 px, Squash ohne Co-Authored-By-Zeile (Owner 22.12.2026) | Die 18 Texte hat niemand im Browser gesehen; im Verlauf stehen nur der Owner und der Beitragende | Pending (v1.10) |
 
 <details>
@@ -365,4 +366,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23, Milestone v1.10 Findling 1.8.0 gestartet (Umfang: Owner-Entscheid 22.12.2026), Roadmap am selben Tag in Vertretung freigegeben*
+*Last updated: 2026-12-23, Milestone v1.10 Findling 1.8.0 gestartet (Umfang: Owner-Entscheid 22.12.2026), Roadmap in Vertretung freigegeben, Phase 48 auf Weg B (Owner-Entscheid 23.12.2026)*

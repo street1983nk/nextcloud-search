@@ -1,5 +1,7 @@
 # Phase 48: Wiederherstellung in Team Folders - Research
 
+> **Entscheid vom 23.12.2026 (Owner): Weg B.** Geplant wird ohne Listener auf den Hook `post_restore`; Kern ist der Befund F-1. Die Abschnitte zu Weg A und die Liste „Locked Decisions“ unter „User Constraints“ stammen aus der Zeit vor dem Entscheid und gelten nicht mehr; maßgeblich für die Entscheidungen ist `48-CONTEXT.md` in der Fassung nach dem Entscheid. Alle übrigen Abschnitte (gemeinsame Befunde, F-1, Weg B, Gates, Baumhash, Probe, Doku, Security, Validation) gelten.
+
 **Researched:** 2026-12-23
 **Domain:** Nextcloud-Legacy-Hooks (`OC_Hook`), `NodeRestoredEvent`, groupfolders-Papierkorb, Warteschlange der Companion-App, CI-Strecke shared-storage-64
 **Confidence:** HIGH für alle Quelltextbefunde (Upstream und Repo, je mit Datei und Zeile gelesen); MEDIUM für den Zuschnitt der CI-Probe (Entwurf, noch nicht gelaufen)

@@ -5,18 +5,20 @@
 **Milestone-Ziel:** Findling 1.8.0 bringt die vier schon gemergten, noch nicht veröffentlichten Änderungen (#60 Chinesisch-Suche über body_zh, #77 Pfad-Attribut der Treffer, #76 Arbeitsbestand je Art, #81 OCR für Traditionelles Chinesisch) mit vollständigen Release-Texten in den Store, dazu die Wiederherstellung aus dem Papierkorb eines Team Folders ohne Warten auf den nächtlichen Abgleich (Befund B-47-19-01), die neu gefassten zh_TW-Texte aus PR #84 und die Korrektur zu BL-F05.
 **Grundlage:** Owner-Entscheid vom 22.12.2026 zum Umfang; Befund B-47-19-01 aus Phase 47 (47-VOLLTEST.md, 47-19-SUMMARY.md, Owner-Entscheid vom 10.12.2026 in 47-FREIGABEN.md: Behebung in 1.8.0); BACKLOG.md Eintrag BL-F05; Stand der Issues und PRs am 23.12.2026 lesend geprüft. Keine Domain-Recherche: kein neues Fachgebiet, und was zum Hook post_restore zu wissen ist, steht in Phase 47 und wird bei der Phasenplanung vertieft (Owner-Entscheid 22.12.2026).
 **Freigabe:** Anforderungen und Roadmap am 23.12.2026 freigegeben (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen). Mit der Freigabe sind die fünf Vorschläge vom Milestone-Start aufgenommen: PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05. REL-16 bleibt.
+**Entscheid zu Phase 48 (Owner, 23.12.2026): Weg B.** Kein Listener auf den abgekündigten Hook `post_restore`; Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken); das Ereignis der Wiederherstellung in Team Folders kommt über groupfolders selbst, sobald dessen nächstes Release die Backports enthält. Kein Fehlerbericht an groupfolders (groupfolders #5218 ist gemeldet und behoben). Grundlage: `.planning/phases/48-wiederherstellung-in-team-folders/48-UPSTREAM-PRUEFUNG.md` und `48-RESEARCH.md`. Die Neufassungen unten (IDX-16 bis IDX-19, PRUEF-08, DOCS-05, RUECK-03, REL-16) setzen ihn um: Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen.
 
 ## v1.10 Requirements
 
 ### Indexierung und Abgleich (IDX)
 
-- [ ] **IDX-16**: Eine Datei, die ein Nutzer aus dem Papierkorb eines Team Folders wiederherstellt, ist nach dem nächsten Poller-Durchgang wieder auffindbar und nicht erst nach dem nächtlichen Abgleich: die Companion-App hört zusätzlich zu `NodeRestoredEvent` auf den Hook `post_restore` (`\OCA\Files_Trashbin\Trashbin`, wiederhergestellter Pfad in `filePath`) und reiht dieselbe Arbeit ein wie beim Ereignis (Datei: Inhaltsaufgabe; Ordner: Teilbaum-Job mit dem Ordner als Wurzel und `kind=content`); eine Probe mit echter groupfolders-App zeigt den Befund am Stand 1.7.2 (rot) und die Behebung am Kandidaten (grün)
-- [ ] **IDX-17**: Der gewöhnliche Papierkorb sendet Hook und Ereignis für dieselbe Wiederherstellung; die doppelte Auslösung erzeugt weder eine zweite Zeile in der Warteschlange noch eine zweite Extraktion derselben Datei, gemessen an der Warteschlange und am Worker-Protokoll und nicht nur aus dem Konfliktzweig des QueueMapper gefolgert; Löschen und Wiederherstellen im gewöhnlichen Papierkorb wirkt weiter wie in 1.7.2 (Positivkontrolle)
-- [ ] **IDX-18**: Der Hook ist seit Nextcloud 21 abgekündigt: fehlt die Schnittstelle auf einer Instanz oder wird der Hook nicht mehr gesendet, startet die Companion-App fehlerfrei und verhält sich wie 1.7.2 (die nächtliche Selbstheilung holt die Datei zurück); geprüft gegen Nextcloud 33, 34 und 35 und mit abgeschalteter Papierkorb-App; die PHP-Gates (Psalm mit Taint-Analyse, php-cs-fixer, Routen-Attribut-Gate) bleiben grün, eine für die abgekündigte Schnittstelle nötige Ausnahme ist benannt und auf diese eine Stelle begrenzt
+- [ ] **IDX-16**: Eine Datei, die ein Nutzer aus dem Papierkorb wiederherstellt, ist nach dem nächsten Poller-Durchgang wieder auffindbar, auch wenn der Lösch-Auftrag derselben Datei beim Wiederherstellen noch in der Warteschlange wartet (Befund F-1: bisher gewinnt der wartende Lösch-Auftrag, und die Datei bleibt bis zum nächtlichen Abgleich verloren). Für Team Folders gilt das mit einem groupfolders-Stand, der `NodeRestoredEvent` sendet; die Companion-App hört auf dieses Ereignis schon, einen Listener auf den abgekündigten Hook `post_restore` gibt es nicht (Weg B, Owner-Entscheid vom 23.12.2026). Beleg mit echter groupfolders-App am festen Commit der Zweigköpfe (stable33 `ee4447ac`, stable34 `df8b7e9a`, stable35 `ae94cacc`): der Zwischenzustand ist am Stand 1.7.2 nachweislich rot und am Kandidaten grün (neu gefasst am 23.12.2026)
+- [ ] **IDX-17**: Im gewöhnlichen Papierkorb gibt es keinen Rückschritt gegenüber 1.7.2, und der Zwischenzustand ist auch dort behoben: die Verbesserung aus IDX-16 gilt für jeden Papierkorb. Eine Wiederherstellung erzeugt weder eine zweite Zeile in der Warteschlange noch eine zweite Extraktion derselben Datei, gemessen an der Warteschlange und am Worker und nicht aus dem Code gefolgert (neu gefasst am 23.12.2026)
+- [ ] **IDX-18**: Mit dem heute veröffentlichten groupfolders (21.0.17, 22.0.8, 23.0.3: nur der Hook, kein Ereignis) verhält sich die App bei einer Wiederherstellung im Team Folder wie 1.7.2: die Datei kommt mit dem nächtlichen Abgleich zurück. Dieser Stand ist gemessen und als Grenze festgehalten; die Companion-App meldet sich an keinem abgekündigten Hook an (Wächter) und startet fehlerfrei auf Nextcloud 33, 34 und 35 und mit abgeschalteter Papierkorb-App (neu gefasst am 23.12.2026)
+- [ ] **IDX-19**: Wird ein Ordner wiederhergestellt, während Lösch-Aufträge für seine Nachkommen oder ein noch nicht gelaufener Lösch-Teilbaum-Auftrag desselben Ordners warten, sind seine Dateien nach der Abarbeitung wieder auffindbar; die wartenden Aufträge werden mitbehandelt und nicht als Restrisiko liegen gelassen, ohne die Sicherheitsaussagen zu berühren (Rechteprüfung der Suche, Mount-Allowlist, Ausschlüsse, Größe). Findet die Planung dafür keinen sauberen Weg, wird es als benanntes Restrisiko mit eigenem Test für das heutige Verhalten geführt und gemeldet (aufgenommen am 23.12.2026)
 
 ### Prüfung (PRUEF)
 
-- [ ] **PRUEF-08**: Die Probe zu IDX-16 (Löschen und Wiederherstellen in einem Team Folder mit echter groupfolders-App, danach die Suche als Mitglied und als Nutzer ohne Recht) läuft dauerhaft in der CI-Strecke shared-storage-64 und nicht nur einmal von Hand: sie ist dort einmal nachweislich rot gesehen und am Kandidaten grün, und ein Wächter hält fest, dass sie nicht übersprungen wird; ein Beleg, der nur einmal von Hand lief, schützt keinen Nutzer vor dem Rückfall (aufgenommen am 23.12.2026 aus Vorschlag V-03)
+- [ ] **PRUEF-08**: Die Probe zur Wiederherstellung läuft dauerhaft in der CI und nicht nur einmal von Hand: Grundfall und Zwischenzustand im Team Folder und im gewöhnlichen Papierkorb, der Ordnerfall, die Suche als Mitglied und als Nutzer ohne Recht (mit eigener Positivkontrolle). Sie nagelt die groupfolders-Version fest (Zweigkopf per Commit für den Stand mit Ereignis, festes Release für den Stand ohne), damit die Rot-Kontrolle nicht mit dem nächsten Release von selbst grün wird; sie ist einmal nachweislich rot gesehen, und ein Wächter hält fest, dass sie nicht übersprungen wird. Nextcloud 33, 34 und 35 sind abgedeckt, stable34 als leichter eigener Auftrag, wenn die schwere Strecke shared-storage-64 dadurch nicht länger wird (aufgenommen am 23.12.2026 aus Vorschlag V-03, am selben Tag für Weg B neu gefasst)
 
 ### Kataloge (KAT)
 
@@ -31,7 +33,7 @@
 
 - [ ] **DOCS-03**: `CHANGELOG.md`, `CHANGELOG.de.md` und `CHANGELOG.fr.md` führen unter 1.8.0 dieselben Einträge im Gleichstand: Chinesisch-Suche über body_zh (#60, Schema 3 auf 4 ohne erzwungenen Umbau), Pfad-Attribut der Treffer (#77), Arbeitsbestand je Art in `occ findling:index` (#76), OCR für Traditionelles Chinesisch mit chi_tra (#81) und die Änderungen dieses Milestones (IDX-16, KAT-05, SRCH-05); heute nennt die englische Fassung nur #77 und #76, die deutsche und die französische sind unter Unreleased leer. Als Entwurf, den der Owner vor dem Release sieht und freigibt
 - [ ] **DOCS-04**: Die Zeile der Suchsprachen in `README.md` (Zeile 51), `README.en.md` (Zeile 49) und `README.fr.md` (Zeile 53) nennt Chinesisch als verfügbare Suchsprache, mit dem, was der Code dazu trägt (zh ohne Stammformreduktion wie cs, Scans über chi_tra). Als Entwurf, den der Owner vor dem Release sieht und freigibt
-- [ ] **DOCS-05**: `docs/reconcile.md` beschreibt im Abschnitt „Die Wiederherstellung aus dem Papierkorb“ auch den Fall Team Folder: was nach einer Wiederherstellung geschieht (Hook `post_restore`, dieselbe Arbeit wie beim Ereignis) und was auf einer Instanz gilt, auf der der Hook fehlt (der nächtliche Abgleich holt die Datei zurück); wer Team Folders betreibt, kann es dort nachlesen, und jede Angabe ist am Code oder an einer Messung belegt (aufgenommen am 23.12.2026 aus Vorschlag V-02)
+- [ ] **DOCS-05**: `docs/reconcile.md` sagt Betreibern ehrlich und mit Versionsangabe, was bei einer Wiederherstellung gilt: mit einem groupfolders, das das Ereignis sendet (das erste Release mit den Backports #5325 bis #5327), ist die Datei nach dem nächsten Durchgang auffindbar; mit 21.0.17, 22.0.8 und 23.0.3 erst nach dem nächtlichen Abgleich. Dazu stehen dort der Zwischenzustand (eine Wiederherstellung schlägt den wartenden Lösch-Auftrag) und der Ordnerfall; jede Angabe ist am Code oder an der Messung der Phase belegt (aufgenommen am 23.12.2026 aus Vorschlag V-02, am selben Tag für Weg B neu gefasst)
 
 ### Store (STORE)
 
@@ -42,7 +44,7 @@
 
 - [ ] **RUECK-01**: Für Issue #58 (Tippfehler-tolerante Volltextsuche, Manuel-Materazzo, seit dem 21.11.2026 ohne jede Antwort) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: kurz und menschlich, auf Englisch, ohne Zusage, die der Owner nicht gegeben hat. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei
 - [ ] **RUECK-02**: Für Issue #61 (FlattusBlastus) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: er nennt, was 1.8.0 bringt (Arbeitsbestand je Art, #76) und was offen bleibt (der Stillstand vom 22.11., die Gründe der 1473 Fehler). Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe
-- [ ] **RUECK-03**: Ein Fehlerbericht an groupfolders entsteht erst nach genauer Prüfung und nur in dem Umfang, den sie trägt (Zusatzauftrag des Owners vom 23.12.2026: „Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“). Vorbedingungen: die Upstream-Prüfung aus der Forschung der Phase 48 (`48-UPSTREAM-PRUEFUNG.md`: Quelltext von groupfolders und Server je Version mit Fundstelle und Zitat, vorhandene Meldungen upstream, kleinste Nachstellung ohne Findling) und die Messung an aktuellen Versionen aus der Ausführung der Phase 48. Trägt die Prüfung einen Bericht, liegt er als englische Entwurfsdatei im Planungsordner der Phase, mit Version und Fundstelle belegt und ohne Wertung, die kein Beleg deckt; trägt sie keinen (kein Fehler upstream, schon gemeldet oder schon behoben), steht stattdessen die Begründung in einer kurzen Notiz. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung; den Bericht sendet der Owner selbst, wenn überhaupt (aufgenommen am 23.12.2026 aus Vorschlag V-01, am selben Tag nach dem Zusatzauftrag neu gefasst)
+- [ ] **RUECK-03**: Zu groupfolders entsteht kein Fehlerbericht: das Thema ist upstream gemeldet und behoben (groupfolders #5218, geschlossen als erledigt; PR #5287 und die Backports #5325 bis #5327), ein eigener Bericht wäre ein Duplikat. Stattdessen liegt im Planungsordner der Phase 48 eine kurze Notiz mit den Fundstellen aus `48-UPSTREAM-PRUEFUNG.md` und mit dem, was die Messung der Phase an aktuellen Versionen ergeben hat (welches Signal welche Version sendet). In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung (aufgenommen am 23.12.2026 aus Vorschlag V-01; nach dem Zusatzauftrag des Owners „Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“ geprüft, danach als Notiz neu gefasst und nach Phase 48 gelegt)
 - [ ] **RUECK-04**: Für PR #84 liegt ein Antwortentwurf an foolfitz als Datei im Planungsordner der Phase (Dank, Hinweis auf den Squash ohne Co-Authored-By-Zeile), kurz und auf Englisch. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei (aufgenommen am 23.12.2026 aus Vorschlag V-04)
 - [ ] **RUECK-05**: Für Issue #53 liegt ein Antwortentwurf als Datei im Planungsordner der Phase: Chinesisch-Suche und chi_tra sind mit 1.8.0 ausgeliefert. Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe (aufgenommen am 23.12.2026 aus Vorschlag V-05)
 
@@ -54,7 +56,7 @@
 - [ ] **REL-13**: Das GitHub-Release 1.8.0 trägt eine englische Faktenliste (was neu ist, was behoben ist, was beim Update passiert), als Entwurf vom Owner vor dem Release gesehen und freigegeben
 - [ ] **REL-14**: Vor der Store-Abgabe ist die Launch-Härtung gelaufen und vom Owner abgenommen: Fehler- und Randpfade, Rechte-Grenzen, Neustart, Upgrade ab 1.7.2 inklusive Schema 3 auf 4, kaputte und bösartige Dateien, Ressourcengrenzen, Fremdinstallation auf frischer Nextcloud, Store-Vorgaben und alle Audits erneut (Security, Bugs, Performance; MEDIUM und höher behoben, LOW dokumentiert entschieden)
 - [ ] **REL-15**: Jede Änderung unter `backend/src/findling` oder `php/` zieht `PACKAGE_TREE_HASH_TODAY` beziehungsweise `PHP_TREE_HASH_TODAY` im selben Commit nach; am Tag-Kopf stimmen beide Konstanten mit dem Baum überein
-- [ ] **REL-16**: Findling 1.8.0 (findling und findling_backend in gleicher Version) steht im Store: secure-phase vor dem Tag mit threats_open 0, Tag auf dem CI-geprüften Kopf, Release-Threats nach dem Tag, Store-API nennt 1.8.0 für beide Apps; Push, Merge, Signatur, Tag, Store und jeder Kommentar sind je einzeln vom Owner freigegeben
+- [ ] **REL-16**: Findling 1.8.0 (findling und findling_backend in gleicher Version) steht im Store: secure-phase vor dem Tag mit threats_open 0, Tag auf dem CI-geprüften Kopf, Release-Threats nach dem Tag, Store-API nennt 1.8.0 für beide Apps; Push, Merge, Signatur, Tag, Store und jeder Kommentar sind je einzeln vom Owner freigegeben; vor dem Tag ist geprüft, ob groupfolders die Backports veröffentlicht hat (21.0.18, 22.0.9, 23.0.4 oder höher), das Ergebnis steht mit Datum in den Release-Notizen und in der Doku, und ist es nicht veröffentlicht, bekommt der Owner die Frage nach der Brücke über den Hook (Weg A) erneut vorgelegt (ergänzt am 23.12.2026)
 
 ## Einstufung BL-F05 (Owner-Auftrag 22.12.2026: Aufwand bewerten)
 
@@ -72,7 +74,7 @@ Diese fünf Punkte waren beim Milestone-Start aufgefallen und standen zunächst 
 
 | Vorschlag | Worum es ging | Aufgenommen als | Phase |
 |-----------|---------------|-----------------|-------|
-| V-01 | Fehlerbericht an groupfolders, nur als Entwurfsdatei und erst nach der Upstream-Prüfung und der Messung aus Phase 48; der Owner sendet selbst, wenn überhaupt | RUECK-03 | Phase 49 |
+| V-01 | Fehlerbericht an groupfolders: nach der Upstream-Prüfung ein Duplikat von #5218, deshalb eine Notiz statt eines Berichts | RUECK-03 | Phase 48 |
 | V-02 | `docs/reconcile.md` um den Hook und Team Folders ergänzen | DOCS-05 | Phase 48 |
 | V-03 | Die Probe zu IDX-16 dauerhaft in die CI-Strecke shared-storage-64 | PRUEF-08 | Phase 48 |
 | V-04 | Antwortentwurf an foolfitz für PR #84 | RUECK-04 | Phase 49 |
@@ -106,12 +108,13 @@ Zuordnung aus der Roadmap v1.10 vom 23.12.2026, freigegeben am 23.12.2026 (Entsc
 | IDX-16 | Phase 48 | Pending |
 | IDX-17 | Phase 48 | Pending |
 | IDX-18 | Phase 48 | Pending |
+| IDX-19 | Phase 48 | Pending |
 | PRUEF-08 | Phase 48 | Pending |
 | DOCS-05 | Phase 48 | Pending |
+| RUECK-03 | Phase 48 | Pending |
 | SRCH-05 | Phase 49 | Pending |
 | RUECK-01 | Phase 49 | Pending |
 | RUECK-02 | Phase 49 | Pending |
-| RUECK-03 | Phase 49 | Pending |
 | RUECK-04 | Phase 49 | Pending |
 | KAT-05 | Phase 50 | Pending |
 | KAT-06 | Phase 50 | Pending |
@@ -128,8 +131,8 @@ Zuordnung aus der Roadmap v1.10 vom 23.12.2026, freigegeben am 23.12.2026 (Entsc
 | REL-16 | Phase 51 | Pending |
 | RUECK-05 | Phase 51 | Pending |
 
-**Coverage:** 24 Anforderungen, 24 zugeordnet (Phase 48: 5, Phase 49: 5, Phase 50: 2, Phase 51: 12), keine doppelt, keine ohne Phase
+**Coverage:** 25 Anforderungen, 25 zugeordnet (Phase 48: 7, Phase 49: 4, Phase 50: 2, Phase 51: 12), keine doppelt, keine ohne Phase
 
 ---
 *Requirements defined: 2026-12-23 (Umfang: Owner-Entscheid 22.12.2026)*
-*Last updated: 2026-12-23, RUECK-03 nach dem Zusatzauftrag des Owners neu gefasst (erst prüfen und messen, dann Entwurf); 24 Anforderungen*
+*Last updated: 2026-12-23, Weg B für Phase 48: IDX-16 bis IDX-18, PRUEF-08, DOCS-05, RUECK-03 und REL-16 neu gefasst, IDX-19 aufgenommen, RUECK-03 nach Phase 48 gelegt; 25 Anforderungen*

@@ -1,17 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.10
+milestone_name: Findling 1.8.0
+current_phase: 48
+current_phase_name: Wiederherstellung in Team Folders
 status: planning
-last_updated: "2026-12-23T00:39:19.000Z"
+stopped_at: "Phase 48 wird auf Weg B geplant (Owner-Entscheid 23.12.2026)"
+last_updated: "2026-12-23T01:37:00.000Z"
 last_activity: 2026-12-23
-state_head: 8497cdad9c096416545b2125045ebcb4e65dfc43
+state_head: 196e270c56ef2555c02d4a7007a5be025d2e3f27
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
-milestone_name: Findling 1.8.0
 ---
 
 # Project State
@@ -25,10 +28,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 
 ## Current Position
 
-Phase: 48 (Wiederherstellung in Team Folders), Kontext und Upstream-Prüfung liegen vor, Planung angehalten
+Phase: 48 (Wiederherstellung in Team Folders), Kontext, Upstream-Prüfung und Forschung liegen vor, Planung läuft
 Plan: -
-Status: Planung der Phase 48 am 23.12.2026 ANGEHALTEN (Haltebedingung aus 48-CONTEXT.md D-20): die Upstream-Prüfung zeigt, dass groupfolders das Ereignis der Wiederherstellung auf master und auf stable33, stable34 und stable35 schon selbst sendet (noch in keinem Release) und dass der Fehler upstream gemeldet und behoben ist (groupfolders #5218, PR #5287). Der Zuschnitt der Phase 48 und RUECK-03 warten auf den Entscheid zwischen Weg A (Brücke über den Hook für die heute veröffentlichten groupfolders-Versionen) und Weg B (kein Hook-Listener, Probe und Doku gegen die kommenden Versionen). Roadmap v1.10 bleibt freigegeben (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen), 24/24 Anforderungen zugeordnet
-Last activity: 2026-12-23, Phase 48: Kontext zusammengetragen, Upstream-Prüfung aus Primärquellen abgeschlossen, Planung angehalten
+Status: Phase 48 wird auf Weg B geplant (Owner-Entscheid vom 23.12.2026): kein Listener auf den abgekündigten Hook post_restore, Kern ist der Befund F-1 (ein wartender Lösch-Auftrag darf eine Wiederherstellung nicht verschlucken), kein Fehlerbericht an groupfolders (Duplikat von #5218). Roadmap v1.10 bleibt freigegeben, 25/25 Anforderungen zugeordnet (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen)
+Last activity: 2026-12-23, Phase 48: Entscheid für Weg B, Anforderungen und Kriterien neu gefasst, Planung fortgesetzt
 
 ## Performance Metrics
 
@@ -41,6 +44,7 @@ Last activity: 2026-12-23, Phase 48: Kontext zusammengetragen, Upstream-Prüfung
 
 ### Roadmap Evolution
 
+- Phase 48 auf Weg B (Owner-Entscheid vom 23.12.2026, nach der Upstream-Prüfung): kein Hook-Listener, Kern F-1, das Ereignis kommt über groupfolders selbst. Dazu (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen): IDX-16 bis IDX-18, PRUEF-08, DOCS-05 und RUECK-03 neu gefasst, IDX-19 (Ordner mit wartenden Lösch-Aufträgen) aufgenommen, RUECK-03 als Notiz in Phase 48, F-1 gilt auch im gewöhnlichen Papierkorb, der erste Plan stellt F-1 an 1.7.2 nach, stable34 als leichter eigener CI-Auftrag, die groupfolders-Version wird in der Probe festgenagelt, und das Release-Tor der Phase 51 prüft, ob groupfolders die Backports veröffentlicht hat (sonst Weg A erneut zur Entscheidung). 25 Anforderungen
 - Roadmap v1.10 freigegeben am 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen): vier Phasen 48 bis 51 in Reihenfolge und Zuschnitt des Vorschlags; die zwei geschärften Kriterien der Phase 48 (Zwischenzustand aus 47-19, Negativprobe ohne Recht) und der Absatz Reihenfolge bleiben; Phase 51 bleibt eine Phase; Phase 50 darf mit 48 tauschen, sobald der Owner für die Sichtprüfung da ist; v1.10 bleibt die Milestone-Nummer; REL-16 bleibt. Aufgenommen: V-02 als DOCS-05 und V-03 als PRUEF-08 in Phase 48, V-01 als RUECK-03 und V-04 als RUECK-04 in Phase 49, V-05 als RUECK-05 in Phase 51, die drei letzten nur als Entwurfsdateien (in nextcloud/*-Repos postet nur der Owner). Die Frage, wie PHP_TREE_HASH_TODAY in den Squash von PR #84 kommt, bleibt offene Planungsfrage der Phase 50. Abdeckung 24 von 24
 - Roadmap v1.10 (2026-12-23, Vorschlag, Stand vor der Freigabe mit 19 Anforderungen): Phase 48 Wiederherstellung in Team Folders (IDX-16 bis 18), Phase 49 Feldsuche mit Umlaut und Antwortentwürfe (SRCH-05, RUECK-01/02), Phase 50 zh_TW-Texte aus PR #84 (KAT-05/06), Phase 51 Findling 1.8.0 (DOCS-03/04, STORE-05/06, REL-10 bis 16). 48 und 49 hängen an nichts und dürfen nebeneinander laufen; 50 folgt auf 48, weil beide PHP_TREE_HASH_TODAY verschieben und Docker brauchen; 51 hängt an 48, 49 und 50. Owner-Kontrollpunkte: Sichtprüfung PR #84 (50), Textentwürfe und Launch-Härtung (51), je eigene Freigabe für Push, Merge, Signatur, Tag, Store und jeden Kommentar; die Antwort in #61 erst nach dem Store-Release
 
@@ -165,6 +169,6 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-23T00:39:19.000Z
-Stopped at: Planung der Phase 48 angehalten nach der Upstream-Prüfung; als Nächstes Entscheid zwischen Weg A und Weg B, danach /gsd-plan-phase 48 fortsetzen
-Resume file: .planning/phases/48-wiederherstellung-in-team-folders/48-UPSTREAM-PRUEFUNG.md (Abschnitte Folgen für Phase 48 und Urteil)
+Last session: 2026-12-23T01:37:00.000Z
+Stopped at: Phase 48 wird auf Weg B geplant; als Nächstes Mustersuche, Planner und Checker
+Resume file: .planning/phases/48-wiederherstellung-in-team-folders/48-CONTEXT.md
