@@ -2,9 +2,9 @@
 gsd_state_version: "1.0"
 milestone: v1.10
 status: planning
-last_updated: "2026-12-22T23:55:41.000Z"
+last_updated: "2026-12-23T00:39:19.000Z"
 last_activity: 2026-12-23
-state_head: 132865e05cc318889d3b903d1bf8554cf165a4f7
+state_head: 8497cdad9c096416545b2125045ebcb4e65dfc43
 progress:
   total_phases: 4
   completed_phases: 0
@@ -25,10 +25,10 @@ Siehe .planning/PROJECT.md (Current Milestone v1.10 Findling 1.8.0, Stand 23.12.
 
 ## Current Position
 
-Phase: 48 (Wiederherstellung in Team Folders), noch nicht geplant
+Phase: 48 (Wiederherstellung in Team Folders), Kontext und Upstream-Prüfung liegen vor, Planung angehalten
 Plan: -
-Status: Roadmap freigegeben am 23.12.2026 (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen), Phasen 48 bis 51, 24/24 Anforderungen zugeordnet; als Nächstes /gsd-plan-phase 48, parallel möglich /gsd-plan-phase 49
-Last activity: 2026-12-23, Roadmap v1.10 freigegeben, dabei PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05 aufgenommen
+Status: Planung der Phase 48 am 23.12.2026 ANGEHALTEN (Haltebedingung aus 48-CONTEXT.md D-20): die Upstream-Prüfung zeigt, dass groupfolders das Ereignis der Wiederherstellung auf master und auf stable33, stable34 und stable35 schon selbst sendet (noch in keinem Release) und dass der Fehler upstream gemeldet und behoben ist (groupfolders #5218, PR #5287). Der Zuschnitt der Phase 48 und RUECK-03 warten auf den Entscheid zwischen Weg A (Brücke über den Hook für die heute veröffentlichten groupfolders-Versionen) und Weg B (kein Hook-Listener, Probe und Doku gegen die kommenden Versionen). Roadmap v1.10 bleibt freigegeben (Entscheidung der Hauptsitzung in Vertretung, vom Owner zu bestätigen), 24/24 Anforderungen zugeordnet
+Last activity: 2026-12-23, Phase 48: Kontext zusammengetragen, Upstream-Prüfung aus Primärquellen abgeschlossen, Planung angehalten
 
 ## Performance Metrics
 
@@ -55,7 +55,7 @@ Last activity: 2026-12-23, Roadmap v1.10 freigegeben, dabei PRUEF-08, DOCS-05, R
 - Issues #43, #53, #58: Wünsche, offen und so gewollt
 - Nachbesserungen ohne Eile: deploy-harp trennt HEAD-Fehler nicht von "Tag existiert nicht" (DNS-Fall 10.12.); shared_storage_64.sh zählt Aufrufe statt Job-Ausführungen beim Wartebudget (seit 47-18 vermerkt)
 - Teststapel der Dev-Instanz GESTOPPT, nicht abgebaut (Volumes findling-vt47_harp-certs, findling-vt47_nextcloud, nc_app_findling_backend_data); wird für nichts mehr gebraucht, kann bei Platzbedarf weg
-- Befund B-47-19-01 (groupfolders stellt an der Node-Schicht vorbei wieder her, abgekündigter Hook post_restore): Behebung per Owner-Entscheid in 1.8.0
+- Befund B-47-19-01 (groupfolders stellt an der Node-Schicht vorbei wieder her, abgekündigter Hook post_restore): Behebung per Owner-Entscheid in 1.8.0. Stand 23.12.2026 nach der Upstream-Prüfung (.planning/phases/48-wiederherstellung-in-team-folders/48-UPSTREAM-PRUEFUNG.md): in den veröffentlichten Versionen 21.0.17, 22.0.8 und 23.0.3 sendet groupfolders nur den Hook; auf master (seit 07.12., dort ohne Hook) und auf stable33 bis stable35 (seit 10.12., mit Hook) sendet es NodeRestoredEvent, auf das die Companion-App schon hört; upstream gemeldet als groupfolders #5218 (geschlossen), behoben mit PR #5287 und den Backports #5325 bis #5327, noch in keinem Release. Ein eigener Fehlerbericht wäre ein Duplikat
 - Stand 23.12.2026: PR #85 bis #90 sind gemergt, offen ist allein PR #84 (foolfitz, zh_TW, 18 Texte neu gefasst). pip-audit trägt eine benannte Ausnahme für CVE-2026-137940 (Pillow), gehalten von einem Wächtertest (PR #89, 1e6c2016). Der Zeitgrenzen-Fall tiff-of-100000-ifds misst gegen eine Kontrolldatei statt gegen die Engine (PR #90, 6d9ccb3a)
 - v1.7-Merkliste aus deferred-items.md der Phase 40 (Satz D bei Häufung, Endverdikt gateway_error, Kaltstart-Satz G1, Tombstones in indexed): beim new-milestone am 23.12.2026 gesichtet, nicht im Owner-Umfang von 1.8.0, bleibt in der Wiedervorlage
 - `.planning/state.json` (legt gsd-core seit dem Wechsel auf 1.25.0 bei Zustandsbefehlen an): wird nicht committet. gsd-core führt die Datei als kanonische Planungsdatei (bin/lib/artifacts.cjs, templates/README.md) und schließt sie anders als milestone.lock nicht selbst über info/exclude aus; ein Beleg, dass sie als Laufzeitdatei gedacht ist, fehlt, deshalb steht sie nicht in .gitignore. Owner entscheidet
@@ -165,6 +165,6 @@ Items acknowledged and deferred at milestone close on 2026-11-21 (Owner-Auftrag 
 
 ## Session Continuity
 
-Last session: 2026-12-22T23:55:41.000Z
-Stopped at: Roadmap v1.10 freigegeben (Phasen 48 bis 51, 24 Anforderungen); als Nächstes /gsd-plan-phase 48
-Resume file: .planning/ROADMAP.md (Abschnitt v1.10 Findling 1.8.0)
+Last session: 2026-12-23T00:39:19.000Z
+Stopped at: Planung der Phase 48 angehalten nach der Upstream-Prüfung; als Nächstes Entscheid zwischen Weg A und Weg B, danach /gsd-plan-phase 48 fortsetzen
+Resume file: .planning/phases/48-wiederherstellung-in-team-folders/48-UPSTREAM-PRUEFUNG.md (Abschnitte Folgen für Phase 48 und Urteil)
