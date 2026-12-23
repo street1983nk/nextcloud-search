@@ -42,7 +42,7 @@
 
 - [ ] **RUECK-01**: Für Issue #58 (Tippfehler-tolerante Volltextsuche, Manuel-Materazzo, seit dem 21.11.2026 ohne jede Antwort) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: kurz und menschlich, auf Englisch, ohne Zusage, die der Owner nicht gegeben hat. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei
 - [ ] **RUECK-02**: Für Issue #61 (FlattusBlastus) liegt ein Antwortentwurf als Datei im Planungsordner der Phase: er nennt, was 1.8.0 bringt (Arbeitsbestand je Art, #76) und was offen bleibt (der Stillstand vom 22.11., die Gründe der 1473 Fehler). Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe
-- [ ] **RUECK-03**: Für groupfolders liegt ein Fehlerbericht als Entwurfsdatei im Planungsordner der Phase, auf Englisch: die Wiederherstellung aus dem Papierkorb eines Team Folders löst kein `NodeRestoredEvent` aus, mit Version und Fundstelle belegt. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung; den Bericht sendet nur der Owner (aufgenommen am 23.12.2026 aus Vorschlag V-01)
+- [ ] **RUECK-03**: Ein Fehlerbericht an groupfolders entsteht erst nach genauer Prüfung und nur in dem Umfang, den sie trägt (Zusatzauftrag des Owners vom 23.12.2026: „Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“). Vorbedingungen: die Upstream-Prüfung aus der Forschung der Phase 48 (`48-UPSTREAM-PRUEFUNG.md`: Quelltext von groupfolders und Server je Version mit Fundstelle und Zitat, vorhandene Meldungen upstream, kleinste Nachstellung ohne Findling) und die Messung an aktuellen Versionen aus der Ausführung der Phase 48. Trägt die Prüfung einen Bericht, liegt er als englische Entwurfsdatei im Planungsordner der Phase, mit Version und Fundstelle belegt und ohne Wertung, die kein Beleg deckt; trägt sie keinen (kein Fehler upstream, schon gemeldet oder schon behoben), steht stattdessen die Begründung in einer kurzen Notiz. In nextcloud/*-Repos postet weder ein Agent noch die Hauptsitzung; den Bericht sendet der Owner selbst, wenn überhaupt (aufgenommen am 23.12.2026 aus Vorschlag V-01, am selben Tag nach dem Zusatzauftrag neu gefasst)
 - [ ] **RUECK-04**: Für PR #84 liegt ein Antwortentwurf an foolfitz als Datei im Planungsordner der Phase (Dank, Hinweis auf den Squash ohne Co-Authored-By-Zeile), kurz und auf Englisch. Gepostet wird nichts; den Entwurf sendet der Owner oder gibt ihn einzeln frei (aufgenommen am 23.12.2026 aus Vorschlag V-04)
 - [ ] **RUECK-05**: Für Issue #53 liegt ein Antwortentwurf als Datei im Planungsordner der Phase: Chinesisch-Suche und chi_tra sind mit 1.8.0 ausgeliefert. Gepostet wird erst NACH dem Store-Release von 1.8.0 und nur mit eigener Owner-Freigabe (aufgenommen am 23.12.2026 aus Vorschlag V-05)
 
@@ -72,7 +72,7 @@ Diese fünf Punkte waren beim Milestone-Start aufgefallen und standen zunächst 
 
 | Vorschlag | Worum es ging | Aufgenommen als | Phase |
 |-----------|---------------|-----------------|-------|
-| V-01 | Fehlerbericht an groupfolders, nur als Entwurfsdatei, der Owner sendet | RUECK-03 | Phase 49 |
+| V-01 | Fehlerbericht an groupfolders, nur als Entwurfsdatei und erst nach der Upstream-Prüfung und der Messung aus Phase 48; der Owner sendet selbst, wenn überhaupt | RUECK-03 | Phase 49 |
 | V-02 | `docs/reconcile.md` um den Hook und Team Folders ergänzen | DOCS-05 | Phase 48 |
 | V-03 | Die Probe zu IDX-16 dauerhaft in die CI-Strecke shared-storage-64 | PRUEF-08 | Phase 48 |
 | V-04 | Antwortentwurf an foolfitz für PR #84 | RUECK-04 | Phase 49 |
@@ -132,4 +132,4 @@ Zuordnung aus der Roadmap v1.10 vom 23.12.2026, freigegeben am 23.12.2026 (Entsc
 
 ---
 *Requirements defined: 2026-12-23 (Umfang: Owner-Entscheid 22.12.2026)*
-*Last updated: 2026-12-23, Roadmap-Freigabe: PRUEF-08, DOCS-05, RUECK-03, RUECK-04 und RUECK-05 aufgenommen, 24 Anforderungen*
+*Last updated: 2026-12-23, RUECK-03 nach dem Zusatzauftrag des Owners neu gefasst (erst prüfen und messen, dann Entwurf); 24 Anforderungen*

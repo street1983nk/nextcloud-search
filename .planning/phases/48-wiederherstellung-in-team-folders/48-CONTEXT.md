@@ -51,6 +51,11 @@ Nicht in dieser Phase: der Fehlerbericht an groupfolders (RUECK-03, Phase 49, nu
 - **D-17 [informational]:** Commits als street1983nk ohne KI- und Session-Zeilen, englische Betreffzeilen in der Form des Repos, nie ein close/fix/resolve-Wort direkt vor einer Issue-Nummer. Quelle: Dauerregel in STATE.md.
 - **D-18 [informational]:** Die Phase darf mit Phase 50 tauschen, sobald der Owner für die Sichtprüfung von PR #84 da ist; beide verschieben `PHP_TREE_HASH_TODAY`, die Konstante wird dann auf dem jeweils letzten Stand berechnet. Quelle: Roadmap-Freigabe vom 23.12.2026.
 
+### Upstream (Zusatzauftrag des Owners vom 23.12.2026: „Bevor wir den Fehlerbericht senden, prüfe die Sache genau, bevor wir vermuten“)
+
+- **D-19:** Die Ausführung dieser Phase misst das Verhalten an aktuellen Versionen (das neueste groupfolders je Nextcloud 33, 34 und 35) und hält es so fest, dass es ohne Findling nachvollziehbar ist: welches Signal bei einer Wiederherstellung im Team Folder kommt und welches nicht, mit Version und Zeitpunkt. Diese Messung ist neben der Upstream-Prüfung die zweite Vorbedingung für den Entwurf zu RUECK-03 (Phase 49): erst messen, dann Entwurf. Quelle: Zusatzauftrag des Owners vom 23.12.2026; RUECK-03 in REQUIREMENTS.md.
+- **D-20 [informational]:** Die Upstream-Prüfung selbst steht in `48-UPSTREAM-PRUEFUNG.md` (Teil der Forschung dieser Phase, nur aus Primärquellen mit Repo, Tag oder Commit, Datei, Zeile und wörtlichem Zitat). Ergibt sie, dass der Hook im Team-Folder-Weg gar nicht kommt oder dass ein neueres groupfolders das Ereignis schon sendet, ändert das den Zuschnitt der Phase: dann hält die Planung an und berichtet zuerst. Der Satz aus 47-19 „streng genommen ist das ein Fehler dort“ ist eine Wertung und kein Beleg; er gilt nicht als entschieden. Quelle: Zusatzauftrag des Owners vom 23.12.2026.
+
 ### Annahmen (selbst getroffen, mit Beleg; die Forschung bestätigt oder widerlegt sie)
 
 - **A-01:** Die Änderung liegt allein in der Companion-App (php/); Backend, Protokoll, Schema und Kataloge bleiben unverändert, es gibt keine neue Route und keine Migration. Beleg: der Zweig für `NodeRestoredEvent` in `php/lib/Listener/FileEventListener.php` stellt schon heute über `queueRestore` und den `QueueService` ein, und 47-VOLLTEST.md hält fest, dass der Container die eingereihte Inhaltsaufgabe verarbeitet (`claimed=1 indexed=1`). Widerlegt die Forschung das, gilt die Forschung.
@@ -86,6 +91,7 @@ Nicht in dieser Phase: der Fehlerbericht an groupfolders (RUECK-03, Phase 49, nu
 - `.planning/phases/47-findling-1-7-2/47-FREIGABEN.md`: Zeile „Entscheid Befund B-47-19-01 47-19“ (Owner-Entscheid vom 10.12.2026) und das Format der Freigabezeilen
 - `.planning/REQUIREMENTS.md`: IDX-16, IDX-17, IDX-18, PRUEF-08, DOCS-05
 - `.planning/ROADMAP.md`: Phase 48 mit sieben Erfolgskriterien
+- `.planning/phases/48-wiederherstellung-in-team-folders/48-UPSTREAM-PRUEFUNG.md`: was am Quelltext von groupfolders und Server je Version belegt ist, was schon upstream gemeldet ist, und das Urteil (entsteht in der Forschung dieser Phase)
 
 ### Code der Companion-App
 - `php/lib/AppInfo/Application.php`: Registrierung der Datei-Ereignisse (um Zeile 70 bis 88), mit dem Kommentar zu Ereignisklassen einer abgeschalteten App
