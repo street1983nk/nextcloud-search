@@ -51,9 +51,18 @@ Nicht in dieser Phase: eine Tippfehler-Toleranz (#58), jede Änderung an Schema,
 - **A-04 (Annahme, vom Owner zu bestätigen):** Der Entwurf zu #58 fragt nicht nach weiterer Arbeit und nennt keinen Termin; er sagt, dass der Wunsch offen bleibt, und nennt höchstens den fachlichen offenen Punkt, den der Melder selbst nennt (auf welchem Feld unscharf gesucht würde).
 - **A-05 (Annahme, vom Owner zu bestätigen):** Der Entwurf an foolfitz nennt die fünf umbrechenden Texte sachlich und bittet um nichts; ob er etwas kürzen will, bleibt ihm überlassen.
 
+- **A-06 (Annahme, vom Owner zu bestätigen):** „Nie größer“ aus D-06 gilt für jede Zeile ohne verschachtelte doppelte Verneinung. Die Forschung hat in 120.000 Zufallszeilen 18 solche gefunden, bei denen die richtige Antwort größer ist als die heutige falsche; das wird hingenommen, im SUMMARY benannt und liegt vollständig hinter der Rechteprüfung. Quelle der Messung: 49-RESEARCH.md, Q1.
+- **A-07 (Annahme, vom Owner zu bestätigen):** Zwei tote Klauseln nebeneinander (`notiz:wort notiz:sache`, `notiz:kuendigung notiz:mueller`) antworten auch nach der Korrektur mit allem, ganz ohne Zutun des Umlauts. Das ist ein eigener, älterer Fehler des nachsichtigen Parsers; er wird nicht mitbehoben, sondern als Eintrag in BACKLOG.md geführt und mit einem Test des heutigen Verhaltens festgehalten. Dorthin gehört auch der Nebenbefund, dass `!wort` für den Parser kein Ausschluss ist. Quelle: 49-RESEARCH.md, Q2; Owner-Regel „Umfang nicht ausweiten“ (als Eintrag im Backlog, nicht als Issue, STATE.md).
+
+### Nach der Forschung geklärt (23.12.2026)
+
+- A-01 und A-02 sind gemessen und tragen: `vertrag notiz:kuendigung` antwortet schon heute wie `vertrag notiz:kündigung`, und ein sehr langes Wort mit ausgeschriebenem Umlaut hat denselben Fehler, auch ohne Feld.
+- Zu D-03 und D-04: Rot vor Grün tragen die Suche und die Diagnose. Die Nullprobe der Ausschnitte ist schon vor der Korrektur grün; der Plan verlangt dort kein Rot, sondern die Positivkontrolle, und sagt es so. „Diagnose liefert nichts“ gilt für die lexikalische Hälfte.
+- Der Mechanismus ist festgelegt: Stufen, erst ohne Han-Varianten wie heute, dann die Zeile wie getippt; die erste Fassung ohne Reparatur gilt. Der Ersatz der Han-Stufe verstieße gegen D-02.
+
 ### Claude's Discretion
 
-- Der genaue Mechanismus der Korrektur (zweiter Parse-Lauf ohne jede Variante, stufenweise erst ohne Han und dann ohne Umlaut, oder die leere Gruppe als „findet nichts“), solange D-01, D-02 und D-06 gelten und kein zweites Regelwerk über Felder und Ketten entsteht.
+- Die Umsetzung der festgelegten Stufen im Einzelnen, solange D-01, D-02 und D-06 gelten und kein zweites Regelwerk über Felder und Ketten entsteht.
 - Ob die Tests in `test_han_variants.py` stehen oder in einer eigenen Datei.
 - Zuschnitt der Pläne; Dateinamen der Entwürfe.
 
