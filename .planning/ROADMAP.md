@@ -176,14 +176,14 @@ Entscheid zu Phase 48: Weg B (Owner-Entscheid vom 23.12.2026, nach der Upstream-
   7. docs/reconcile.md sagt Betreibern ehrlich und mit Versionsangabe, was gilt (mit einem groupfolders, das das Ereignis sendet, nach dem nächsten Durchgang; mit 21.0.17, 22.0.8 und 23.0.3 erst nach dem nächtlichen Abgleich), dazu Zwischenzustand und Ordnerfall, jede Angabe am Code oder an der Messung dieser Phase belegt. Im Planungsordner liegt die Notiz zu groupfolders statt eines Fehlerberichts (Duplikat von #5218), mit den Fundstellen und dem gemessenen Signal je Version.
   8. Jeder Commit dieser Phase, der etwas unter php/ ändert, zieht PHP_TREE_HASH_TODAY (und PHP_FILES_TODAY, wenn eine Datei hinzukommt) im selben Commit nach (Regel aus REL-15).
 
-**Plans**: 3/8 plans executed
+**Plans**: 4/8 plans executed
 
 Plans:
 - [x] 48-01-PLAN.md: F-1 an 1.7.2 messen, Papierkorb und Team Folder, mit Haltepunkt
 - [x] 48-02-PLAN.md: Wiederhergestellte Datei schlägt ihre wartende Löschung
 - [ ] 48-03-PLAN.md: Ordnerfall, Lebensprüfung im Teilbaum-Job
 - [x] 48-04-PLAN.md: Hook-Wächter, feste groupfolders-Stände, Workflow restore-probe
-- [ ] 48-05-PLAN.md: Probe auf alle Lagen erweitern, mit Wächter
+- [x] 48-05-PLAN.md: Probe auf alle Lagen erweitern, mit Wächter
 - [ ] 48-06-PLAN.md: Rot an 1.7.2, grün am Kandidaten, alle Gates, Audit
 - [ ] 48-07-PLAN.md: docs/reconcile.md und Notiz zu groupfolders
 - [ ] 48-08-PLAN.md: Push und Rotlauf in der CI, je mit eigener Owner-Freigabe
@@ -252,7 +252,7 @@ Plans:
 | 44-45 (Archiv) | v1.7 | 37/37 | Complete | 2026-11-26 |
 | 46 (Archiv) | v1.8 | 12/12 | Complete | 2026-11-28 |
 | 47 (Archiv) | v1.9 | 23/23 | Complete | 2026-12-10 |
-| 48. Wiederherstellung in Team Folders | v1.10 | 3/8 | In Progress | - |
+| 48. Wiederherstellung in Team Folders | v1.10 | 4/8 | In Progress | - |
 | 49. Feldsuche mit Umlaut und Antwortentwürfe | v1.10 | 0/2 | Planned | - |
 | 50. zh_TW-Texte aus PR #84 | v1.10 | ohne Plan | Complete | 2026-12-23 |
 | 51. Findling 1.8.0 | v1.10 | 0/TBD | Not started | - |
