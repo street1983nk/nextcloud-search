@@ -1673,8 +1673,12 @@ PHP_TREE_HASH = "4a4c6f62598e2db036c0f75bf4dc6c7040c9fdafe4fb36798a8f09bb7509d9e
 # sed and sha256sum over the same tree gave 71c6e652 as well; the recipe and the pipeline over git
 # archive of cb342169, the last commit before this change, gave 47bd0309 with 148 files (positive
 # control).
+# Moved on 2026-12-27 once more: the docblock of lib/Service/BackendCallerService.php names what
+# the check does not ask, no line of code moved and no file came or went. The recipe and the
+# independent pipeline gave 09c7d45f; both over git archive of f23e7744, the last commit before
+# this change, gave 71c6e652 with 151 files (positive control).
 PHP_FILES_TODAY = 151
-PHP_TREE_HASH_TODAY = "71c6e65224b87a171c9ebee37afb64f897981be3c60e4e73461d4c1a9872ba54"
+PHP_TREE_HASH_TODAY = "09c7d45fd09701a1924679cccf8dc11f2f217a440fd14f65ce7a0ea1adb143f2"
 
 # The python package needed no such split until 2026-09-11: nothing under
 # backend/src/findling had changed since the run, so the figure of the run WAS

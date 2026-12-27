@@ -31,6 +31,10 @@ use Psr\Log\LoggerInterface;
  * nobody is let through, and the answer is 503 and not 403: the container reads
  * 503 as an outage and tries again, while a 403 of the content gateway would be
  * taken for a statement about the file.
+ *
+ * What it does not ask is whether the backend is enabled. AppAPI does when it
+ * authenticates, and not again for a session it already knows: a backend that
+ * was disabled and still holds its session and its secret passes here.
  */
 final class BackendCallerService {
 	private const APP_API_EX_APPS = 'OCA\\AppAPI\\Service\\ExAppService';
