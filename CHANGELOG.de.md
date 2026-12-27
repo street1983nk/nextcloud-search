@@ -7,6 +7,8 @@ Deutsche Fassung ab 1.6.3; ältere Einträge stehen in [CHANGELOG.md](CHANGELOG.
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-27
+
 ## [1.7.2] - 2026-12-10
 
 ### Behoben
