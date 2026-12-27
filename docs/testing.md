@@ -530,7 +530,7 @@ property is what a reader is looking for.
 | 6 | `PlainText::bounded` replaces control characters with a single space, keeps the tab, caps at the given length, cuts on character boundaries and refuses invalid UTF-8. The replacement is one character for one character, and the preserved length is what number 12 relies on. | `PlainTextTest.php` | 05-15 |
 | 7 | `ExAppService::searchCandidates` refuses an empty term without a round trip and clamps the limit into 1..100. | `ExAppServiceTest.php` | 05-16 |
 | 8 | The answer body is refused above one megabyte, before it reaches `json_decode`. | `ExAppServiceTest.php` | 05-16 |
-| 9 | `GatewayController::getFileContents` answers 403 when `EX-APP-ID` is not `findling_backend`. | `GatewayControllerTest.php` | 05-16 |
+| 9 | `GatewayController::getFileContents` answers 403 when `EX-APP-ID` is not `findling_backend`, or when the request does not carry the secret of that app. | `GatewayControllerTest.php`, `BackendRoutesTest.php` | 05-16 |
 | 10 | `SearchService::run` asks at most as often as its caps allow, resolves at most `min(recheckAbsolute, pageSize * recheckPerHit)` nodes per run, and stops asking when the wall clock of its caps is used up. The dialog still hands down three rounds, 64 resolutions and two and a half seconds. | `SearchServiceTest.php` | 05-16, parametrised 09-03 |
 | 11 | It requests excerpts only after the recheck, only for the surviving file ids, and not at all when the budget is gone, in which case the caller falls back to the path of the hit. | `SearchServiceTest.php`, `ProviderTest.php` and `ExAppServiceTest.php` | 05-16 |
 | 12 | `ExAppService::filterSnippets` drops an excerpt for a file id that was not asked for, and drops the highlight ranges of a text the cleaning made shorter, because every offset behind the cut would point elsewhere. A text that only changed characters without changing its length keeps them. | `ExAppServiceTest.php` | 05-16 |
@@ -602,7 +602,9 @@ skipped, and `backend/tests/test_php_route_gate_presence.py` holds the shape of
 all three pieces from the Python side, the floor in lockstep with the number of
 test methods. What it does not claim: it reads attributes and docblocks, not
 method bodies, so the `rejectForeignCaller` call inside the ExApp endpoints
-stays the business of `test_php_trust_boundary.py`.
+stays the business of `test_php_trust_boundary.py`, and what that call answers
+the business of `BackendRoutesTest.php`: it finds every route with
+`ExAppRequired` itself and asks each one as a stranger and as the backend.
 
 ## What closed it
 
