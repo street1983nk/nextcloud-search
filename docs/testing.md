@@ -604,7 +604,9 @@ test methods. What it does not claim: it reads attributes and docblocks, not
 method bodies, so the `rejectForeignCaller` call inside the ExApp endpoints
 stays the business of `test_php_trust_boundary.py`, and what that call answers
 the business of `BackendRoutesTest.php`: it finds every route with
-`ExAppRequired` itself and asks each one as a stranger and as the backend.
+`ExAppRequired` itself and asks each one as a stranger and as the backend. The
+same step of `php.yml` and the same Python file hold it, with the floor
+`BACKEND_ROUTES_MIN_TESTS`.
 
 ## What closed it
 

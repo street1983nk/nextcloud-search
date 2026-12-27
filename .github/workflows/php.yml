@@ -586,32 +586,40 @@ jobs:
           # MINIMUM_TESTS: a new test method may raise it, and deleting,
           # renaming or skipping the gate makes it tear.
           ROUTE_GATE_MIN_TESTS: 40
+          # The same for BackendRoutesTest, which asks every container route as
+          # a stranger and as the backend.
+          BACKEND_ROUTES_MIN_TESTS: 6
         run: |
           # shellcheck disable=SC2016 # E-13: PHP-Code im Einzelzitat, $ ist gewollt
           php -r '
             $file = getenv("JUNIT_FILE");
             if ($file === false || $file === "") { fwrite(STDERR, "JUNIT_FILE is not set\n"); exit(1); }
-            $min = getenv("ROUTE_GATE_MIN_TESTS");
-            if ($min === false || $min === "" || !ctype_digit($min) || (int)$min <= 0) {
-              fwrite(STDERR, "ROUTE_GATE_MIN_TESTS is missing or not a positive integer\n"); exit(1);
-            }
             $log = @simplexml_load_file($file);
             if ($log === false) { fwrite(STDERR, "$file is not readable\n"); exit(1); }
             $suites = $log->xpath("//testsuite");
-            $suite = null;
-            foreach (is_array($suites) ? $suites : [] as $s) {
-              if ((string)$s["name"] === "OCA\Findling\Tests\Unit\RouteSecurityTest") { $suite = $s; break; }
+            $floors = [
+              "OCA\Findling\Tests\Unit\RouteSecurityTest" => getenv("ROUTE_GATE_MIN_TESTS"),
+              "OCA\Findling\Tests\Unit\BackendRoutesTest" => getenv("BACKEND_ROUTES_MIN_TESTS"),
+            ];
+            foreach ($floors as $name => $min) {
+              if ($min === false || $min === "" || !ctype_digit($min) || (int)$min <= 0) {
+                fwrite(STDERR, "the floor of $name is missing or not a positive integer\n"); exit(1);
+              }
+              $suite = null;
+              foreach (is_array($suites) ? $suites : [] as $s) {
+                if ((string)$s["name"] === $name) { $suite = $s; break; }
+              }
+              if ($suite === null) { fwrite(STDERR, "no testsuite $name in $file, the gate did not run\n"); exit(1); }
+              $tests = (int)$suite["tests"];
+              if ($tests < (int)$min) { fwrite(STDERR, "$name ran $tests tests, fewer than the floor $min\n"); exit(1); }
+              $skipped = (int)$suite["skipped"];
+              $failures = (int)$suite["failures"];
+              $errors = (int)$suite["errors"];
+              if ($skipped !== 0 || $failures !== 0 || $errors !== 0) {
+                fwrite(STDERR, "$name has $skipped skipped, $failures failures and $errors errors\n"); exit(1);
+              }
+              echo "$name ran $tests tests, the floor is $min\n";
             }
-            if ($suite === null) { fwrite(STDERR, "no testsuite RouteSecurityTest in $file, the route attribute gate did not run\n"); exit(1); }
-            $tests = (int)$suite["tests"];
-            if ($tests < (int)$min) { fwrite(STDERR, "the route attribute gate ran $tests tests, fewer than the floor $min\n"); exit(1); }
-            $skipped = (int)$suite["skipped"];
-            $failures = (int)$suite["failures"];
-            $errors = (int)$suite["errors"];
-            if ($skipped !== 0 || $failures !== 0 || $errors !== 0) {
-              fwrite(STDERR, "the route attribute gate has $skipped skipped, $failures failures and $errors errors\n"); exit(1);
-            }
-            echo "the route attribute gate ran $tests tests, the floor is $min\n";
             exit(0);
           '
           rm -f junit.xml

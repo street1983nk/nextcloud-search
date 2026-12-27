@@ -31,6 +31,9 @@ removes what it guards is no gate, so each piece is checked here:
 5. Since plan 42-08 the registration allowlist php/tests/app-surface.json is
    valid JSON with a non empty list of strings, and its helper
    php/tests/RouteSecurity/AppSurface.php exists.
+6. BackendRoutesTest.php, which asks every container route as a stranger and as
+   the backend, is held like RouteSecurityTest.php: points 1 and 2, and in the
+   same step of php.yml its own floor in lockstep with its test methods.
 
 **The limit.** This reads text and YAML. Whether the PHP expression is correct
 is proven by running it, which plan 42-02 did locally and php.yml does on
@@ -44,11 +47,13 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PHP_ROOT = REPO_ROOT / "php"
 GATE_TEST = PHP_ROOT / "tests" / "Unit" / "RouteSecurityTest.php"
+BACKEND_TEST = PHP_ROOT / "tests" / "Unit" / "BackendRoutesTest.php"
 ALLOWLIST = PHP_ROOT / "tests" / "route-security.json"
 PHPUNIT_XML = PHP_ROOT / "phpunit.xml"
 CONTROLLER_ROOT = PHP_ROOT / "lib" / "Controller"
@@ -57,9 +62,16 @@ APP_SURFACE = PHP_ROOT / "tests" / "app-surface.json"
 APP_SURFACE_HELPER = PHP_ROOT / "tests" / "RouteSecurity" / "AppSurface.php"
 
 CLASS_LINE = "final class RouteSecurityTest extends TestCase"
-SUITE_NAME = "OCA\\Findling\\Tests\\Unit\\RouteSecurityTest"
+SUITE_PREFIX = "OCA\\Findling\\Tests\\Unit\\"
 STEP_NAME = "The route attribute gate ran"
 MIN_FLOOR = 40
+BACKEND_MIN_FLOOR = 6
+
+# Test class, env name of its floor in php.yml, and the floor itself.
+GATES = {
+    "RouteSecurityTest": ("ROUTE_GATE_MIN_TESTS", MIN_FLOOR),
+    "BackendRoutesTest": ("BACKEND_ROUTES_MIN_TESTS", BACKEND_MIN_FLOOR),
+}
 
 SKIP_MARKERS = (
     "markTestSkipped",
@@ -75,15 +87,14 @@ _PHP_R = "php -r '"
 _TEST_METHOD = re.compile(r"^\s*public function test", re.MULTILINE)
 
 
-def scan_test_source(source: str) -> list[str]:
-    """Findings about the content of RouteSecurityTest.php."""
+def scan_test_source(source: str, name: str = "RouteSecurityTest") -> list[str]:
+    """Findings about the content of the test file of one gate."""
     findings: list[str] = []
-    if CLASS_LINE not in source:
-        findings.append(f"RouteSecurityTest.php does not declare '{CLASS_LINE}'")
+    class_line = f"final class {name} extends TestCase"
+    if class_line not in source:
+        findings.append(f"{name}.php does not declare '{class_line}'")
     findings.extend(
-        f"RouteSecurityTest.php carries {marker!r}, which can skip the gate"
-        for marker in SKIP_MARKERS
-        if marker in source
+        f"{name}.php carries {marker!r}, which can skip the gate" for marker in SKIP_MARKERS if marker in source
     )
     return findings
 
@@ -93,11 +104,11 @@ def count_test_methods(source: str) -> int:
     return len(_TEST_METHOD.findall(source))
 
 
-def workflow_floor(text: str) -> object:
-    """ROUTE_GATE_MIN_TESTS of the JUnit step of php.yml, None when absent."""
+def workflow_floor(text: str, variable: str = "ROUTE_GATE_MIN_TESTS") -> object:
+    """One floor of the JUnit step of php.yml, None when absent."""
     step = _gate_step(yaml.safe_load(text))
     env = step.get("env") if step is not None else None
-    return env.get("ROUTE_GATE_MIN_TESTS") if isinstance(env, dict) else None
+    return env.get(variable) if isinstance(env, dict) else None
 
 
 def count_route_lines(sources: list[str]) -> int:
@@ -176,11 +187,12 @@ def scan_workflow(text: str) -> list[str]:
     junit = env.get("JUNIT_FILE")
     if not isinstance(junit, str) or not junit:
         findings.append("the step sets no JUNIT_FILE in its env")
-    floor = env.get("ROUTE_GATE_MIN_TESTS")
-    if "ROUTE_GATE_MIN_TESTS" not in env:
-        findings.append("the step sets no ROUTE_GATE_MIN_TESTS in its env")
-    elif isinstance(floor, bool) or not isinstance(floor, int) or floor < MIN_FLOOR:
-        findings.append(f"ROUTE_GATE_MIN_TESTS is {floor!r}, it has to be an integer of at least {MIN_FLOOR}")
+    for variable, minimum in GATES.values():
+        floor = env.get(variable)
+        if variable not in env:
+            findings.append(f"the step sets no {variable} in its env")
+        elif isinstance(floor, bool) or not isinstance(floor, int) or floor < minimum:
+            findings.append(f"{variable} is {floor!r}, it has to be an integer of at least {minimum}")
 
     run = step.get("run")
     run = run if isinstance(run, str) else ""
@@ -192,11 +204,13 @@ def scan_workflow(text: str) -> list[str]:
     expression = run[start:end] if end > start else ""
     if "'" in expression:
         findings.append("the php -r expression contains a single quote")
-    if SUITE_NAME not in expression:
-        findings.append(f"the php -r expression does not name {SUITE_NAME}")
-    for name in ("JUNIT_FILE", "ROUTE_GATE_MIN_TESTS"):
-        if f'getenv("{name}")' not in expression:
-            findings.append(f'the php -r expression does not read getenv("{name}")')
+    if 'getenv("JUNIT_FILE")' not in expression:
+        findings.append('the php -r expression does not read getenv("JUNIT_FILE")')
+    findings.extend(
+        f"the php -r expression does not hold {name} against {variable}"
+        for name, (variable, _) in GATES.items()
+        if f'"{SUITE_PREFIX}{name}" => getenv("{variable}")' not in expression
+    )
     if "junit.xml" in expression:
         findings.append("the php -r expression names a fixed junit.xml instead of reading JUNIT_FILE")
     return findings
@@ -205,16 +219,18 @@ def scan_workflow(text: str) -> list[str]:
 # The real tree.
 
 
-def test_the_gate_test_lies_where_phpunit_looks() -> None:
-    assert GATE_TEST.is_file(), GATE_TEST
-    assert GATE_TEST.name.endswith("Test.php")
+@pytest.mark.parametrize("path", [GATE_TEST, BACKEND_TEST])
+def test_the_gate_test_lies_where_phpunit_looks(path: Path) -> None:
+    assert path.is_file(), path
+    assert path.name.endswith("Test.php")
     phpunit = PHPUNIT_XML.read_text(encoding="utf-8")
     assert "<directory>tests/Unit</directory>" in phpunit
-    assert GATE_TEST.parent == PHP_ROOT / "tests" / "Unit"
+    assert path.parent == PHP_ROOT / "tests" / "Unit"
 
 
-def test_the_gate_test_cannot_skip_itself() -> None:
-    assert scan_test_source(GATE_TEST.read_text(encoding="utf-8")) == []
+@pytest.mark.parametrize("path", [GATE_TEST, BACKEND_TEST])
+def test_the_gate_test_cannot_skip_itself(path: Path) -> None:
+    assert scan_test_source(path.read_text(encoding="utf-8"), path.stem) == []
 
 
 def test_the_allowlist_has_one_entry_per_route() -> None:
@@ -247,13 +263,15 @@ def test_php_yml_proves_the_gate_ran() -> None:
     assert scan_workflow(PHP_WORKFLOW.read_text(encoding="utf-8")) == []
 
 
-def test_the_floors_equal_the_number_of_test_methods() -> None:
-    source = GATE_TEST.read_text(encoding="utf-8")
+@pytest.mark.parametrize("path", [GATE_TEST, BACKEND_TEST])
+def test_the_floors_equal_the_number_of_test_methods(path: Path) -> None:
+    variable, minimum = GATES[path.stem]
+    source = path.read_text(encoding="utf-8")
     methods = count_test_methods(source)
-    assert methods == workflow_floor(PHP_WORKFLOW.read_text(encoding="utf-8")) == MIN_FLOOR
+    assert methods == workflow_floor(PHP_WORKFLOW.read_text(encoding="utf-8"), variable) == minimum
     # Negative probe: one test method more breaks the equality.
     grown = source + "\n\tpublic function testOneMore(): void {\n\t}\n"
-    assert count_test_methods(grown) == methods + 1 != MIN_FLOOR
+    assert count_test_methods(grown) == methods + 1 != minimum
 
 
 # Probes: every finding is reported.
@@ -271,6 +289,14 @@ final class RouteSecurityTest extends TestCase {
 
 def test_a_clean_test_source_is_clean() -> None:
     assert scan_test_source(_CLEAN_TEST) == []
+
+
+def test_the_backend_gate_is_held_by_its_own_name() -> None:
+    source = _CLEAN_TEST.replace("RouteSecurityTest", "BackendRoutesTest")
+    assert scan_test_source(source, "BackendRoutesTest") == []
+    assert len(scan_test_source(_CLEAN_TEST, "BackendRoutesTest")) == 1
+    skipped = source.replace("$this->assertTrue(true);", "self::markTestSkipped('later');")
+    assert len(scan_test_source(skipped, "BackendRoutesTest")) == 1
 
 
 def test_mark_test_skipped_is_reported() -> None:
@@ -393,11 +419,14 @@ jobs:
         env:
           JUNIT_FILE: junit.xml
           ROUTE_GATE_MIN_TESTS: {MIN_FLOOR}
+          BACKEND_ROUTES_MIN_TESTS: {BACKEND_MIN_FLOOR}
         run: |
           php -r '
             $file = getenv("JUNIT_FILE");
-            $min = getenv("ROUTE_GATE_MIN_TESTS");
-            $name = "OCA\\Findling\\Tests\\Unit\\RouteSecurityTest";
+            $floors = [
+              "OCA\\Findling\\Tests\\Unit\\RouteSecurityTest" => getenv("ROUTE_GATE_MIN_TESTS"),
+              "OCA\\Findling\\Tests\\Unit\\BackendRoutesTest" => getenv("BACKEND_ROUTES_MIN_TESTS"),
+            ];
           '
           rm -f junit.xml
 """
@@ -419,6 +448,17 @@ def test_a_step_without_the_floor_is_reported() -> None:
     findings = scan_workflow(source)
     assert len(findings) == 1
     assert "sets no ROUTE_GATE_MIN_TESTS" in findings[0]
+
+
+def test_a_step_that_forgets_the_backend_gate_is_reported() -> None:
+    without_floor = _CLEAN_WORKFLOW.replace(f"          BACKEND_ROUTES_MIN_TESTS: {BACKEND_MIN_FLOOR}\n", "")
+    assert scan_workflow(without_floor) == ["the step sets no BACKEND_ROUTES_MIN_TESTS in its env"]
+    low = _CLEAN_WORKFLOW.replace(f"BACKEND_ROUTES_MIN_TESTS: {BACKEND_MIN_FLOOR}", "BACKEND_ROUTES_MIN_TESTS: 1")
+    assert len(scan_workflow(low)) == 1
+    without_suite = _CLEAN_WORKFLOW.replace("BackendRoutesTest", "SomethingElse")
+    assert scan_workflow(without_suite) == [
+        "the php -r expression does not hold BackendRoutesTest against BACKEND_ROUTES_MIN_TESTS"
+    ]
 
 
 def test_a_floor_of_zero_is_reported() -> None:
