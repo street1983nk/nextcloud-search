@@ -5,8 +5,9 @@ the instance, and that is the threat this gate exists for. An AI assistant an
 admin installed last week is a registered ExApp, so it passes ``ExAppRequired``
 without any trouble at all: that attribute answers "is this a registered
 external app", never "is this *our* external app". The second question is
-answered by ``rejectForeignCaller``, which compares the ``EX-APP-ID`` header
-against the backend app id of this app, and only by that. A route that carries
+answered by ``rejectForeignCaller``, which hands the request to
+``BackendCallerService``: the id in ``EX-APP-ID`` and the secret in the same
+request have to be the ones of our backend. A route that carries
 the attribute and forgets the comparison hands the work stock, the file list of
 the whole instance, or the content gateway to a foreign container.
 
@@ -59,10 +60,9 @@ apart is that both lowering attributes are *mandatory* on the new class: an
 admin route somebody hangs ``NoAdminRequired`` on does not quietly move into the
 looser class, it becomes an incomplete user page and stays red.
 
-**What this gate does not claim.** It says nothing about whether AppAPI
-authenticated the caller before the request arrived. That residual risk is
-written down at every ``rejectForeignCaller`` in the PHP sources: whoever can
-forge the header has broken the AppAPI trust model itself.
+**What this gate does not claim.** It reads the call and not the answers.
+``BackendRoutesTest.php`` finds the same routes through PHP itself and asks each
+of them as a stranger and as the backend.
 """
 
 from __future__ import annotations
@@ -114,6 +114,9 @@ USER_PAGE_REQUIRED = ("NoAdminRequired", "NoCSRFRequired")
 FORBIDDEN_ON_USER_PAGE_ROUTE = ("PublicPage", EXAPP_ATTRIBUTE)
 
 _FUNCTION = re.compile(r"^\s*(?:public|protected|private)\s+(?:static\s+)?function\s+(\w+)\s*\(")
+
+# What the guard returns, as long as returning it is all the guard does.
+_GUARD_BODY = re.compile(r"function rejectForeignCaller\(\): \?DataResponse \{\s*return ([^;]+);\s*\}")
 
 # Lines that are not a statement: blank, and the three comment shapes PHP uses.
 # ``#`` covers an attribute inside a body as well, which is the safe direction:
@@ -329,6 +332,14 @@ def test_the_gate_sees_every_route_the_sources_declare() -> None:
         assert len(routes) >= 21  # plan 43-15: twenty routes plus /reconcile/doc-keys
     else:
         assert len(routes) >= 20  # plan 43-15: twenty routes plus /reconcile/doc-keys
+
+
+def test_every_guard_hands_the_request_to_the_one_check() -> None:
+    # The name of the guard says nothing about what it does. A controller that
+    # goes back to a comparison of its own would keep every rule above green.
+    for name, source in _controller_sources():
+        if any(route.kind == "exapp" for route in routes_of(name, source)):
+            assert _GUARD_BODY.findall(source) == ["$this->backendCaller->refusal($this->request)"], name
 
 
 def test_every_controller_of_the_app_carries_at_least_one_route() -> None:
