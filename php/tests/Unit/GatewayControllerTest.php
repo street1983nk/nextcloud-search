@@ -116,9 +116,7 @@ final class GatewayControllerTest extends TestCase {
 	 */
 	private function controller(string $callerAppId): GatewayController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === 'EX-APP-ID' ? $callerAppId : '',
-		);
+		$request->method('getHeader')->willReturnCallback(BackendSignature::headers($callerAppId));
 
 		return new GatewayController(
 			$request,
@@ -138,6 +136,7 @@ final class GatewayControllerTest extends TestCase {
 					$this->clock += $microseconds / 1_000_000;
 				},
 			),
+			BackendSignature::check($this->logger),
 		);
 	}
 
@@ -250,15 +249,15 @@ final class GatewayControllerTest extends TestCase {
 	}
 
 	public function testTheRefusalIsLoggedWithTheCallerAppIdAndWithNothingElse(): void {
-		// The app id is the one thing worth logging here and the only thing that
-		// is logged: no user id, no file id, no path. A gateway refusal that
+		// The app id and the reason are the only things worth logging here and
+		// the only things that are logged: no user id, no file id, no path. A gateway refusal that
 		// carried the path would move the disclosure it prevents into the
 		// Nextcloud log.
 		$this->logger->expects(self::once())
 			->method('warning')
 			->with(
-				'Findling: content gateway called by a foreign ExApp',
-				['app' => 'some_other_backend'],
+				'Findling: a route of the backend refused a caller',
+				['app' => 'some_other_backend', 'reason' => 'app'],
 			);
 
 		$this->controller('some_other_backend')->getFileContents(11, 'alice');

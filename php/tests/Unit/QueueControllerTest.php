@@ -55,15 +55,14 @@ final class QueueControllerTest extends TestCase {
 
 	private function controller(string $callerAppId, ?CrawlAdvanceService $crawlAdvance = null): QueueController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === 'EX-APP-ID' ? $callerAppId : '',
-		);
+		$request->method('getHeader')->willReturnCallback(BackendSignature::headers($callerAppId));
 
 		return new QueueController(
 			$request,
 			$this->queueService,
 			$crawlAdvance ?? $this->createMock(CrawlAdvanceService::class),
 			$this->logger,
+			BackendSignature::check($this->logger),
 		);
 	}
 

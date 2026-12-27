@@ -7,6 +7,7 @@ namespace OCA\Findling\Controller;
 use OCA\Findling\AppInfo\Application;
 use OCA\Findling\Http\BoundedStreamReader;
 use OCA\Findling\Http\BoundedStreamResponse;
+use OCA\Findling\Service\BackendCallerService;
 use OCA\Findling\Service\GatewayReader;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
@@ -57,6 +58,7 @@ final class GatewayController extends OCSController {
 		private LoggerInterface $logger,
 		private GatewayReader $gatewayReader,
 		private BoundedStreamReader $streamReader,
+		private BackendCallerService $backendCaller,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -258,38 +260,16 @@ final class GatewayController extends OCSController {
 	}
 
 	/**
-	 * The attribute on the method above answers "is this a registered external
-	 * app", not "is this our external app". Every other backend on the instance
-	 * passes that test, so without this comparison any other container, for
-	 * instance an AI assistant a user installed last week, could read any file of
-	 * any user through this route. AppAPI puts the calling app id into this
-	 * header.
+	 * Null for the backend of this app, else the answer to return at once.
 	 *
-	 * Threat model note, and a deliberate residual risk: this trusts AppAPI to
-	 * have authenticated the caller before the request arrives, exactly as the
-	 * attribute does. Whoever can forge that header has broken the AppAPI trust
-	 * model itself and then owns the gateway of every other ExApp on the instance
-	 * too. The alternative would be a second implementation of AppAPI's shared
-	 * secret handling inside this app, with a second copy of the secret store.
-	 * Not worth it, so it is written down instead of pretended away.
+	 * ExAppRequired answers "has some external app been authenticated in this
+	 * session", not "did our external app send this request". What answers the
+	 * second question, and why, stands at BackendCallerService.
 	 *
-	 * It is a method of its own rather than an inline comparison since plan
-	 * 03-14, and that is not cosmetics. The trust boundary gate reads the first
-	 * statement of every route and asks for this call by name; a boundary that
-	 * exists in three different shapes cannot be checked, and the one shape that
-	 * differed was this one.
+	 * A method of its own in every controller, because the trust boundary gate
+	 * reads the first statement of every route and asks for this call by name.
 	 */
 	private function rejectForeignCaller(): ?DataResponse {
-		$callerAppId = $this->request->getHeader('EX-APP-ID');
-		if ($callerAppId === Application::BACKEND_APP_ID) {
-			return null;
-		}
-
-		$this->logger->warning('Findling: content gateway called by a foreign ExApp', ['app' => $callerAppId]);
-
-		return new DataResponse(
-			['error' => 'This route is reserved for the Findling backend.'],
-			Http::STATUS_FORBIDDEN,
-		);
+		return $this->backendCaller->refusal($this->request);
 	}
 }

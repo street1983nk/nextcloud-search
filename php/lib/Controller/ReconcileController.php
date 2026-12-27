@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Findling\Controller;
 
 use OCA\Findling\AppInfo\Application;
+use OCA\Findling\Service\BackendCallerService;
 use OCA\Findling\Service\DocKeyService;
 use OCA\Findling\Service\ExclusionService;
 use OCA\Findling\Service\FileStateService;
@@ -120,6 +121,7 @@ final class ReconcileController extends OCSController {
 		private ExclusionService $exclusionService,
 		private LoggerInterface $logger,
 		private DocKeyService $docKeyService,
+		private BackendCallerService $backendCaller,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -484,30 +486,17 @@ final class ReconcileController extends OCSController {
 	}
 
 	/**
-	 * The attribute on every route of this class answers "is this a registered
-	 * external app", not "is this our external app". Every other backend on the
-	 * instance passes that test, so without this comparison an unrelated
-	 * container could read the file list of the whole instance or ask about its
-	 * storages through these routes (T-03-1101, T-36-09). AppAPI puts the
-	 * calling app id into this header.
+	 * Null for the backend of this app, else the answer to return at once.
 	 *
-	 * The same deliberate residual risk as in GatewayController and
-	 * QueueController applies: this trusts AppAPI to have authenticated the caller
-	 * before the request arrives. Whoever can forge that header has broken the
-	 * AppAPI trust model itself.
+	 * ExAppRequired answers "has some external app been authenticated in this
+	 * session", not "did our external app send this request". What answers the
+	 * second question, and why, stands at BackendCallerService.
+	 *
+	 * A method of its own in every controller, because the trust boundary gate
+	 * reads the first statement of every route and asks for this call by name.
 	 */
 	private function rejectForeignCaller(): ?DataResponse {
-		$callerAppId = $this->request->getHeader('EX-APP-ID');
-		if ($callerAppId === Application::BACKEND_APP_ID) {
-			return null;
-		}
-
-		$this->logger->warning('Findling: reconcile called by a foreign ExApp', ['app' => $callerAppId]);
-
-		return new DataResponse(
-			['error' => 'This route is reserved for the Findling backend.'],
-			Http::STATUS_FORBIDDEN,
-		);
+		return $this->backendCaller->refusal($this->request);
 	}
 
 	/**

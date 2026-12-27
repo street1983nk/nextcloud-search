@@ -88,9 +88,7 @@ final class ReconcileControllerTest extends TestCase {
 	private function controller(array $prefixes, array $patterns = []): ReconcileController {
 		$request = $this->createMock(IRequest::class);
 		$callerAppId = $this->backendAppId();
-		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === 'EX-APP-ID' ? $callerAppId : '',
-		);
+		$request->method('getHeader')->willReturnCallback(BackendSignature::headers($callerAppId));
 
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueArray')->willReturnCallback(
@@ -109,6 +107,7 @@ final class ReconcileControllerTest extends TestCase {
 			new ExclusionService($appConfig, $this->storageService, $this->createMock(IJobList::class), $logger),
 			$logger,
 			$this->docKeyService,
+			BackendSignature::check($logger),
 		);
 	}
 
@@ -315,9 +314,7 @@ final class ReconcileControllerTest extends TestCase {
 	 */
 	private function storageController(string $callerAppId, mixed $ids, ?DocKeyService $docKeys = null): ReconcileController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === 'EX-APP-ID' ? $callerAppId : '',
-		);
+		$request->method('getHeader')->willReturnCallback(BackendSignature::headers($callerAppId));
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => $key === 'ids' ? $ids : $default,
 		);
@@ -338,6 +335,7 @@ final class ReconcileControllerTest extends TestCase {
 			new ExclusionService($this->createMock(IAppConfig::class), $this->storageService, $this->createMock(IJobList::class), $logger),
 			$logger,
 			$docKeys ?? $this->docKeyService,
+			BackendSignature::check($logger),
 		);
 	}
 

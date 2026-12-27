@@ -83,13 +83,11 @@ final class ProfileControllerTest extends TestCase {
 
 	private function controller(string $callerAppId): ProfileController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => $name === 'EX-APP-ID' ? $callerAppId : '',
-		);
+		$request->method('getHeader')->willReturnCallback(BackendSignature::headers($callerAppId));
 
 		$settings = new SettingsService($this->appConfig, $this->logger, $this->createMock(ITimeFactory::class));
 
-		return new ProfileController($request, $settings, $this->logger);
+		return new ProfileController($request, $settings, $this->logger, BackendSignature::check($this->logger));
 	}
 
 	public function testTheBackendGetsTheStoredProfile(): void {

@@ -1665,8 +1665,16 @@ PHP_TREE_HASH = "4a4c6f62598e2db036c0f75bf4dc6c7040c9fdafe4fb36798a8f09bb7509d9e
 # tests/Unit/SubtreeExpandJobTest.php and tests/Unit/StorageServiceTest.php hold both halves. No
 # file came or went. The recipe gave 47bd0309; the recipe over git archive of 54e5942e, the last
 # commit on main before this change, gave 96c6dafc with 148 files (positive control).
-PHP_FILES_TODAY = 148
-PHP_TREE_HASH_TODAY = "47bd0309efc53ffed3cbf5f82fe9ac1eba0ac0cf6d740c969c40b6748579af18"
+# Moved on 2026-12-27 by the shared check of the container routes: three files came,
+# lib/Service/BackendCallerService.php, tests/Unit/BackendRoutesTest.php and
+# tests/Unit/BackendSignature.php (the stand-in for AppAPI); the four controllers with container
+# routes hand the request to that service, and their four unit tests follow. No file went, so
+# PHP_FILES_TODAY moves to 151. The recipe gave 71c6e652; the independent pipeline of find, sort,
+# sed and sha256sum over the same tree gave 71c6e652 as well; the recipe and the pipeline over git
+# archive of cb342169, the last commit before this change, gave 47bd0309 with 148 files (positive
+# control).
+PHP_FILES_TODAY = 151
+PHP_TREE_HASH_TODAY = "71c6e65224b87a171c9ebee37afb64f897981be3c60e4e73461d4c1a9872ba54"
 
 # The python package needed no such split until 2026-09-11: nothing under
 # backend/src/findling had changed since the run, so the figure of the run WAS
