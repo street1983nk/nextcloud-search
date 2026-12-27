@@ -71,6 +71,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 CONTROLLER_ROOT = Path(__file__).resolve().parents[2] / "php" / "lib" / "Controller"
 
 # The controller of the user page class, named here for one purpose: the anti
@@ -93,13 +95,21 @@ ROUTE_ATTRIBUTES = (ROUTE_ATTRIBUTE, ADMIN_ROUTE_ATTRIBUTE)
 # them answers a question the other one does not.
 EXAPP_ATTRIBUTE = "ExAppRequired"
 GUARD_CALL = "rejectForeignCaller"
+GUARD_STATEMENT = "$foreign = $this->rejectForeignCaller();"
 
 # What an admin route may never carry. The first three each remove one half of
 # what SecurityMiddleware would otherwise demand, and the fourth would hand the
-# route to every registered container while locking the admin out of it. None of
+# route to every registered container while locking the admin out of it. The fifth
+# lets an ExApp through as an admin without any user behind it. None of
 # them is a weakening that can be argued for on a settings page, so the list is
 # checked as a whole and every hit is named.
-FORBIDDEN_ON_ADMIN_ROUTE = ("NoAdminRequired", "PublicPage", "NoCSRFRequired", EXAPP_ATTRIBUTE)
+FORBIDDEN_ON_ADMIN_ROUTE = (
+    "NoAdminRequired",
+    "PublicPage",
+    "NoCSRFRequired",
+    EXAPP_ATTRIBUTE,
+    "AppApiAdminAccessWithoutUser",
+)
 
 # What a user page route must carry, and what it may never carry. The first list
 # is the reason the second one can be this short and the admin list above could
@@ -118,11 +128,13 @@ _FUNCTION = re.compile(r"^\s*(?:public|protected|private)\s+(?:static\s+)?functi
 # What the guard returns, as long as returning it is all the guard does.
 _GUARD_BODY = re.compile(r"function rejectForeignCaller\(\): \?DataResponse \{\s*return ([^;]+);\s*\}")
 
-# Lines that are not a statement: blank, and the three comment shapes PHP uses.
-# ``#`` covers an attribute inside a body as well, which is the safe direction:
-# an attribute is never the guard call, so skipping it can only make the gate
-# look further, never make it pass earlier.
-_NOT_A_STATEMENT = ("//", "/*", "*", "#")
+# A comment, or a string that may hold the marks of one. A line comment ends at
+# a closing PHP tag as well, and ``#[`` opens an attribute and no comment.
+_STRING = r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\""
+_COMMENT_OR_STRING = re.compile(rf"/\*.*?\*/|(?://|#(?!\[)).*?(?=\n|\?>|\Z)|{_STRING}", re.DOTALL)
+
+# A declaration up to its opening brace, and the first statement behind it.
+_FIRST_STATEMENT = re.compile(rf"(?:[^{{;'\"]|{_STRING})*\{{(.*?[;{{}}])", re.DOTALL)
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,22 +166,17 @@ def _attributes_above(lines: list[str], function_index: int) -> list[str]:
     return collected
 
 
-def _body_start(lines: list[str], function_index: int) -> int:
-    """The index of the first line inside the method body."""
-    for index in range(function_index, len(lines)):
-        if lines[index].rstrip().endswith("{"):
-            return index + 1
-    return len(lines)
+def _first_statement(lines: list[str], function_index: int) -> str:
+    """The first statement behind the opening brace, without comments, on one line.
 
-
-def _first_statement(lines: list[str], start: int) -> str:
-    """The first line of a body that is neither blank nor a comment."""
-    for line in lines[start:]:
-        stripped = line.strip()
-        if not stripped or stripped.startswith(_NOT_A_STATEMENT):
-            continue
-        return stripped
-    return ""
+    Read from the brace on and not from the next line, so code on the line of the
+    brace or behind a block comment is the first statement. What this cannot read
+    comes back as something else than the guard, which is the safe direction.
+    """
+    code = "\n".join(lines[function_index:])
+    code = _COMMENT_OR_STRING.sub(lambda match: match[0] if match[0][0] in "'\"" else " ", code)
+    match = _FIRST_STATEMENT.match(code)
+    return " ".join(match[1].split()) if match else ""
 
 
 def routes_of(relative_path: str, source: str) -> list[Route]:
@@ -256,8 +263,7 @@ def scan_source(relative_path: str, source: str) -> list[str]:
                 "so any browser session reaches it"
             )
 
-        statement = _first_statement(lines, _body_start(lines, route.line - 1))
-        if GUARD_CALL not in statement:
+        if _first_statement(lines, route.line - 1) != GUARD_STATEMENT:
             violations.append(
                 f"{route.file}:{route.line}: {route.method}() does not call {GUARD_CALL} as its first "
                 "statement, so a foreign ExApp reaches it"
@@ -418,6 +424,56 @@ def test_the_guard_has_to_be_the_first_statement() -> None:
     assert "first" in violations[0]
 
 
+_GUARD_LINE = f"\t\t{GUARD_STATEMENT}\n"
+_BRACE_LINE = "\tpublic function things(): DataResponse {\n"
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (_GUARD_LINE, f"\t\t/* x */ $this->doIt();\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t/* x\n\t\t * y\n\t\t */ $this->doIt();\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t/** x */ /* y */ $this->doIt();\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t// x ?><?php $this->doIt();\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t# x ?><?php $this->doIt();\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t$this->doIt(); {GUARD_STATEMENT}\n"),
+        (_GUARD_LINE, "\t\t$foreign = $this->doIt() ?? $this->rejectForeignCaller();\n"),
+        (_GUARD_LINE, "\t\t$foreign = $this->rejectForeignCaller() ?? $this->doIt();\n"),
+        (_GUARD_LINE, "\t\t$this->rejectForeignCaller();\n"),
+        (_GUARD_LINE, "\t\t$foreign = null; // $this->rejectForeignCaller();\n"),
+        (_GUARD_LINE, f"\t\t/* {GUARD_STATEMENT} */\n"),
+        (_GUARD_LINE, f"\t\tif ($this->doIt()) {{\n\t{_GUARD_LINE}\t\t}}\n"),
+        (_BRACE_LINE, "\tpublic function things(): DataResponse { $this->doIt();\n"),
+        (_BRACE_LINE, "\tpublic function things(): DataResponse { /* x */ $this->doIt();\n"),
+        (_BRACE_LINE, "\tpublic function things(string $a = '{ // /*'): DataResponse { $this->doIt();\n"),
+        (_BRACE_LINE, "\tpublic function things(): DataResponse\n\t{ $this->doIt();\n"),
+    ],
+)
+def test_code_in_front_of_the_guard_is_reported(old: str, new: str) -> None:
+    assert _GUARDED.count(old) == 1
+
+    violations = scan_source("ExampleController.php", _GUARDED.replace(old, new))
+
+    assert len(violations) == 1
+    assert "first" in violations[0]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (_GUARD_LINE, f"\t\t/* x; */ // y; {{\n\t\t# z;\n\n{_GUARD_LINE}"),
+        (_GUARD_LINE, f"\t\t/* x */ {GUARD_STATEMENT} // y\n"),
+        (_BRACE_LINE, "\tpublic function things(): DataResponse { // x\n"),
+        (_BRACE_LINE, "\tpublic function things(string $a = '{ // /*'): DataResponse {\n"),
+        (_BRACE_LINE, "\tpublic function things(\n\t\tint $a, // it's { here\n\t): DataResponse {\n"),
+    ],
+)
+def test_a_comment_in_front_of_the_guard_is_no_statement(old: str, new: str) -> None:
+    assert _GUARDED.count(old) == 1
+
+    assert scan_source("ExampleController.php", _GUARDED.replace(old, new)) == []
+
+
 # -- self tests: the admin class has its own, stricter rule ----------------
 
 _ADMIN = """<?php
@@ -540,6 +596,14 @@ def test_exapp_required_on_an_admin_route_is_reported() -> None:
     assert "index()" in violations[0]
 
 
+def test_admin_access_without_a_user_on_an_admin_route_is_reported() -> None:
+    violations = scan_source("AdminSettingsController.php", _admin_route_carrying("AppApiAdminAccessWithoutUser"))
+
+    assert len(violations) == 1
+    assert "AppApiAdminAccessWithoutUser" in violations[0]
+    assert "index()" in violations[0]
+
+
 # -- self tests: the third class, the user page ----------------------------
 
 _USER_PAGE = """<?php
@@ -653,8 +717,9 @@ def test_the_admin_class_did_not_get_softer() -> None:
         "PublicPage",
         "NoCSRFRequired",
         "ExAppRequired",
+        "AppApiAdminAccessWithoutUser",
     }
-    assert len(FORBIDDEN_ON_ADMIN_ROUTE) == 4
+    assert len(FORBIDDEN_ON_ADMIN_ROUTE) == 5
 
 
 def test_a_method_without_the_route_attribute_is_not_judged() -> None:
