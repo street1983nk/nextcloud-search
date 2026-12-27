@@ -6,6 +6,7 @@ namespace OCA\Findling\Controller;
 
 use OCA\Findling\AppInfo\Application;
 use OCA\Findling\Db\QueueMapper;
+use OCA\Findling\Service\BackendCallerService;
 use OCA\Findling\Service\CrawlAdvanceService;
 use OCA\Findling\Service\FileStateService;
 use OCA\Findling\Service\QueueService;
@@ -86,6 +87,7 @@ final class QueueController extends OCSController {
 		private QueueService $queueService,
 		private CrawlAdvanceService $crawlAdvanceService,
 		private LoggerInterface $logger,
+		private BackendCallerService $backendCaller,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -401,28 +403,17 @@ final class QueueController extends OCSController {
 	}
 
 	/**
-	 * The attribute on every method above answers "is this a registered external
-	 * app", not "is this our external app". Every other backend on the instance
-	 * passes that test, so without this comparison an unrelated container could
-	 * drain the work stock or write states for files it has never seen. AppAPI
-	 * puts the calling app id into this header.
+	 * Null for the backend of this app, else the answer to return at once.
 	 *
-	 * The same deliberate residual risk as in GatewayController applies: this
-	 * trusts AppAPI to have authenticated the caller before the request arrives.
-	 * Whoever can forge that header has broken the AppAPI trust model itself.
+	 * ExAppRequired answers "has some external app been authenticated in this
+	 * session", not "did our external app send this request". What answers the
+	 * second question, and why, stands at BackendCallerService.
+	 *
+	 * A method of its own in every controller, because the trust boundary gate
+	 * reads the first statement of every route and asks for this call by name.
 	 */
 	private function rejectForeignCaller(): ?DataResponse {
-		$callerAppId = $this->request->getHeader('EX-APP-ID');
-		if ($callerAppId === Application::BACKEND_APP_ID) {
-			return null;
-		}
-
-		$this->logger->warning('Findling: queue called by a foreign ExApp', ['app' => $callerAppId]);
-
-		return new DataResponse(
-			['error' => 'This route is reserved for the Findling backend.'],
-			Http::STATUS_FORBIDDEN,
-		);
+		return $this->backendCaller->refusal($this->request);
 	}
 
 	/**

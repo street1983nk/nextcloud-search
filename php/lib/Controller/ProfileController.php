@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Findling\Controller;
 
 use OCA\Findling\AppInfo\Application;
+use OCA\Findling\Service\BackendCallerService;
 use OCA\Findling\Service\SettingsService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
@@ -80,6 +81,7 @@ final class ProfileController extends OCSController {
 		IRequest $request,
 		private SettingsService $settingsService,
 		private LoggerInterface $logger,
+		private BackendCallerService $backendCaller,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -141,23 +143,16 @@ final class ProfileController extends OCSController {
 	}
 
 	/**
-	 * ExAppRequired answers "is this a registered external app", not "is this
-	 * our external app". Without this comparison any other backend on the
-	 * instance could read the profile. A copy of the guard in
-	 * ReconcileController rather than a shared trait, the smallest change to
-	 * released code; the same residual trust in AppAPI applies.
+	 * Null for the backend of this app, else the answer to return at once.
+	 *
+	 * ExAppRequired answers "has some external app been authenticated in this
+	 * session", not "did our external app send this request". What answers the
+	 * second question, and why, stands at BackendCallerService.
+	 *
+	 * A method of its own in every controller, because the trust boundary gate
+	 * reads the first statement of every route and asks for this call by name.
 	 */
 	private function rejectForeignCaller(): ?DataResponse {
-		$callerAppId = $this->request->getHeader('EX-APP-ID');
-		if ($callerAppId === Application::BACKEND_APP_ID) {
-			return null;
-		}
-
-		$this->logger->warning('Findling: profile called by a foreign ExApp', ['app' => $callerAppId]);
-
-		return new DataResponse(
-			['error' => 'This route is reserved for the Findling backend.'],
-			Http::STATUS_FORBIDDEN,
-		);
+		return $this->backendCaller->refusal($this->request);
 	}
 }
