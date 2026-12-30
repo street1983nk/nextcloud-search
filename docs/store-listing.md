@@ -3567,6 +3567,53 @@ der Anforderungszeile (Wortlaut aus den READMEs) und die Zeile
 "Dokumentation" mit dem README-Link. Der Datenschutz-Satz steht als eigene
 Zeile statt als Listenpunkt, Wortlaut unverändert.
 
+# Release 1.7.3 (30.12.2026): Sicherheitsupdate
+
+Sicherheitsupdate ohne neue Funktion: die Begleit-App prüft jede Anfrage an
+die internen Routen ihres Backends strenger. Kein neuer Index, keine
+Migration. Gebaut vom Zweig `release/1.7.3` ab Tag v1.7.2, nach dem Release
+nach main übernommen. Store-Texte unverändert bis auf die Links blob/v1.7.3.
+
+Belegkette:
+
+1. `git rev-list -n 1 v1.7.3` = `7b6c4359d8d67c6ce9a8b7c93fb363bc7d6c65cb`,
+   `git cat-file -t v1.7.3` = tag (annotiert, Objekt
+   41ac61df06239202ca8e591822e90697d8d03a0b), Nachricht "Findling 1.7.3",
+   Tag-Läufe gestartet 2026-12-30 06:12:53 UTC.
+2. Tag-Läufe auf 7b6c4359: Paketbau für den App Store 52692789712,
+   PHP and store metadata gates 52692789797, Python gates 52692789723,
+   Integration 52692789794, Resilience 52692789758, Multi-arch image
+   52692789699, HaRP deploy 52692789780, Workflow security lint 52692789871,
+   alle success, der letzte fertig um 06:41:11Z.
+3. Aus dem Log des Release-Laufs 52692789712: zweimal `Verified OK`
+   (06:14:20Z); findling.tar.gz 813376 Bytes, findling_backend.tar.gz 54228
+   Bytes, beide unter dem Store-Limit 20971520; die Companion trägt ihre
+   `appinfo/signature.json`, die Container-Hälfte richtigerweise keine.
+4. `gh release view v1.7.3`: `isImmutable` true, kein Draft, neun Assets.
+   SHA-256 findling.tar.gz
+   48a9d43b7630f5da2124f671213bb8f9e427b06d92fcecf07bd9a860ccebb10f,
+   findling_backend.tar.gz
+   04096e1341fda03af3897b43cc6f2ead5d14bb983be2fcf310bf8911f1ea2b2a
+   (beide Pakete aus dem Release geladen und lokal geprüft).
+5. Image ghcr.io/street1983nk/findling_backend:1.7.3, Index-Digest
+   sha256:fc28607c1bbd6deb1d1fee0cd33680851b02e5b97147a14611cdeb70e621accc,
+   linux/amd64
+   sha256:8a8de437c9f748f0d20f1be567db1ad434cecac660be25a6351117f9d947c2b0,
+   linux/arm64
+   sha256:c94fc4d5b4955b72ff9385030af81d9b7095eaa9f28c5519093fa8c095b0c7f6,
+   gebaut im Lauf 52692789699.
+6. blob/v1.7.3-Links: README.md, README.en.md, README.fr.md und
+   docs/migrate-from-fulltextsearch.md/.en.md/.fr.md liefern je 200.
+7. Fremdinstallation (deploy-harp mit release_tag=v1.7.3): noch nicht
+   gelaufen, Stand 2026-12-30.
+8. store-submit.yml 52696689532 success, Antwortcodes aus dem Log:
+   - release findling v1.7.3: HTTP 201, 06:41:53Z
+   - release findling_backend v1.7.3: HTTP 201, 06:41:59Z
+9. Gegenprobe: `api/v1/appapi_apps.json` führt für id `findling_backend`
+   1.7.3 (06:50:38Z). `api/v1/apps.json` nannte für id `findling` um
+   06:50:37Z noch 1.7.2; den Store hat der Owner am 30.12. selbst geprüft,
+   1.7.3 ist dort.
+
 # Release 1.7.2 (10.12.2026)
 
 Hotfix ohne neue Funktion: mehrere Team Folders auf demselben Storage werden
