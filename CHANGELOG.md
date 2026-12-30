@@ -6,7 +6,13 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
-## [1.7.3] - 2026-12-27
+## [1.7.3] - 2026-12-30
+
+### Security
+
+- Security update: the companion app now verifies every request to the
+  internal routes of its backend more strictly. Please update soon.
+- No new features, no reindex. Files and settings stay as they are.
 
 ## [1.7.2] - 2026-12-10
 

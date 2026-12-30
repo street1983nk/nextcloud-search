@@ -7,7 +7,14 @@ Deutsche Fassung ab 1.6.3; ältere Einträge stehen in [CHANGELOG.md](CHANGELOG.
 
 ## [Unreleased]
 
-## [1.7.3] - 2026-12-27
+## [1.7.3] - 2026-12-30
+
+### Sicherheit
+
+- Sicherheitsupdate: Die Begleit-App prüft jede Anfrage an die internen Routen
+  ihres Backends jetzt strenger. Bitte zeitnah aktualisieren.
+- Keine neuen Funktionen, kein neuer Index. Dateien und Einstellungen bleiben,
+  wie sie sind.
 
 ## [1.7.2] - 2026-12-10
 
