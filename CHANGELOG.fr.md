@@ -8,6 +8,16 @@ dans [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-30
+
+### Sécurité
+
+- Mise à jour de sécurité : l'app compagnon vérifie désormais plus strictement
+  chaque requête adressée aux routes internes de son backend. Merci de mettre à
+  jour rapidement.
+- Aucune nouvelle fonction, aucune réindexation. Les fichiers et les réglages
+  restent inchangés.
+
 ## [1.7.2] - 2026-12-10
 
 ### Corrigé

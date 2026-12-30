@@ -24,6 +24,14 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
   line beside it is the second case, and on the economy profile it is worked
   off one file at a time.
 
+## [1.7.3] - 2026-12-30
+
+### Security
+
+- Security update: the companion app now verifies every request to the
+  internal routes of its backend more strictly. Please update soon.
+- No new features, no reindex. Files and settings stay as they are.
+
 ## [1.7.2] - 2026-12-10
 
 ### Fixed
@@ -474,6 +482,7 @@ same version. The format follows [Keep a Changelog](https://keepachangelog.com/e
   and every result permission checked by Nextcloud. The patch releases 1.0.1
   to 1.0.3 of the same days carried store metadata and packaging fixes.
 
+[1.7.3]: https://github.com/street1983nk/nextcloud-search/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/street1983nk/nextcloud-search/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/street1983nk/nextcloud-search/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/street1983nk/nextcloud-search/compare/v1.6.5...v1.7.0
